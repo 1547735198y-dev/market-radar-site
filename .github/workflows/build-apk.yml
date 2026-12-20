@@ -1,0 +1,64 @@
+name: Build Fupan Radar APK
+
+on:
+  push:
+    branches:
+      - apk-builder
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout apk-builder
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Generate Release Signing Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -storepass RadarSign2026! \
+            -alias fupanradar \
+            -keypass RadarSign2026! \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=FupanRadar, OU=Personal, O=MarketRadar, L=CN, S=CN, C=CN"
+
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/release.keystore
+          KEYSTORE_PASS: RadarSign2026!
+          KEY_ALIAS: fupanradar
+          KEY_PASS: RadarSign2026!
+        run: |
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk fupan-radar.apk
+          ls -lh fupan-radar.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fupan-radar-apk
+          path: fupan-radar.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete apk-v1 --yes --cleanup-tag || true
+          gh release create apk-v1 fupan-radar.apk \
+            --title "复盘雷达 Android APK v1.0.0" \
+            --notes "复盘雷达安卓原生外壳（加载 https://market-radar-site.1547735198y.workers.dev ，每日数据与界面全自动云端更新，免重装）"
