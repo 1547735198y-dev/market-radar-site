@@ -896,14 +896,10 @@
   /* 自动化任务状态条与智研简报阅读器 */
   .auto-hub-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-  }
-  @media (max-width: 719px) {
-    .auto-hub-grid .auto-slot:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
   }
   @media (min-width: 720px) {
-    .auto-hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     #briefChips, #zsetfChips { flex-wrap: wrap; overflow-x: visible; }
   }
   .auto-slot {
@@ -1607,25 +1603,29 @@
   .cmd-hero.is-bull::after {
     background: radial-gradient(circle, rgba(244, 63, 94, 0.28), transparent 68%);
   }
-  .cmd-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .cmd-top { display: flex; flex-direction: column; align-items: stretch; gap: 11px; position: relative; z-index: 1; }
+  @media (min-width: 580px) {
+    .cmd-top { flex-direction: row; justify-content: space-between; align-items: flex-start; flex-wrap: nowrap; }
+  }
   .cmd-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #93c5fd; letter-spacing: 0.4px; }
   .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.24); display: inline-block; }
   .cmd-hero.is-bull .pulse-dot { background: #fb7185; box-shadow: 0 0 0 4px rgba(251, 113, 133, 0.28); }
-  .cmd-regime-row { display: flex; align-items: baseline; gap: 10px; margin-top: 5px; flex-wrap: wrap; }
-  .cmd-regime-big { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: #fff; line-height: 1.15; }
+  .cmd-regime-row { display: flex; align-items: center; gap: 9px; margin-top: 5px; flex-wrap: wrap; }
+  .cmd-regime-big { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; color: #fff; line-height: 1.15; white-space: nowrap; }
   .cmd-cap-pill {
-    font-size: 12px; font-weight: 800; font-family: var(--mono);
-    padding: 3px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; font-family: var(--mono);
+    padding: 3px 10px; border-radius: 999px; white-space: nowrap;
     background: rgba(251, 191, 36, 0.18); color: #fcd34d; border: 1px solid rgba(251, 191, 36, 0.34);
   }
   .cmd-hero.is-bull .cmd-cap-pill { background: rgba(251, 113, 133, 0.22); color: #fda4af; border-color: rgba(251, 113, 133, 0.4); }
   .cmd-score-box {
-    display: flex; align-items: center; gap: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 13px; padding: 9px 14px;
+    border-radius: 13px; padding: 9px 14px; flex-shrink: 0;
     backdrop-filter: blur(8px);
   }
+  .bento-3 .idx-pills { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .cmd-score-col span { display: block; font-size: 10.5px; color: #94a3b8; }
   .cmd-score-col b { font-size: 20px; font-weight: 800; font-family: var(--mono); letter-spacing: -0.5px; color: #fff; }
   .cmd-score-div { width: 1px; height: 32px; background: rgba(255, 255, 255, 0.14); }
@@ -2842,12 +2842,14 @@ function renderTaoMidHero() {
     + (zs.broad_1d_yi != null ? `<span class="cmd-chip" onclick="openFundSub('zsetf')">宽基1日 ${Number(zs.broad_1d_yi) >= 0 ? '+' : ''}${Number(zs.broad_1d_yi).toFixed(1)}亿</span>` : '')
     + `<span class="cmd-chip" onclick="openStockSub('attack')">柳叶刀：${esc(reg.scalpel_state || '—')}</span>`;
 
-  const checksHtml = (tm.checks || []).map(c =>
-    `<div class="cmd-chk ${c.passed ? 'pass' : ''} ${c.is_key ? 'is-key' : ''}">`
-    + `<span>${c.passed ? '✓' : '·'} ${esc(c.label)}</span>`
-    + `<span class="mono" style="opacity:0.85;">${esc(c.target)}</span>`
-    + `</div>`
-  ).join('');
+  const checksHtml = (tm.checks || []).map(c => {
+    const shortLbl = String(c.label || '').replace('站上', '').replace('周线RSI(6)翻多≥50', '周RSI≥50');
+    const shortTgt = String(c.target || '').replace(/\s*·\s*约/, '/').replace('点', '');
+    return `<div class="cmd-chk ${c.passed ? 'pass' : ''} ${c.is_key ? 'is-key' : ''}">`
+      + `<span style="white-space:nowrap;">${c.passed ? '✓' : '·'} ${esc(shortLbl)}</span>`
+      + `<span class="mono" style="opacity:0.85;white-space:nowrap;">${esc(shortTgt)}</span>`
+      + `</div>`;
+  }).join('');
 
   el.innerHTML = `<div class="cmd-hero ${isBull ? 'is-bull' : ''}">`
     + `<div class="cmd-top">`
@@ -3041,23 +3043,29 @@ function renderBreadthCard() {
     ? `<span class="badge b-red-solid">顶背离警钟</span>`
     : (pct50 <= 28 ? `<span class="badge b-green">近25%冰点底</span>` : (pct50 >= 75 ? `<span class="badge b-up">过热贪婪区</span>` : `<span class="badge b-brand">${esc(br.breadth_state || '中性')}</span>`));
 
-  // 180度半圆弧形 SVG 广度仪表盘（圆心 110,104，半径 80）
+  // 180度半圆弧形 SVG 广度仪表盘（圆心 110,104，半径 80；用弧边外发光指示点+短外刻度，中心文字100%无遮挡！）
   const rad = Math.PI * (1 - pct50 / 100);
-  const nx = (110 + 68 * Math.cos(rad)).toFixed(1);
-  const ny = (104 - 68 * Math.sin(rad)).toFixed(1);
   const dx = (110 + 80 * Math.cos(rad)).toFixed(1);
   const dy = (104 - 80 * Math.sin(rad)).toFixed(1);
+  const tx1 = (110 + 66 * Math.cos(rad)).toFixed(1);
+  const ty1 = (104 - 66 * Math.sin(rad)).toFixed(1);
+  const tx2 = (110 + 73 * Math.cos(rad)).toFixed(1);
+  const ty2 = (104 - 73 * Math.sin(rad)).toFixed(1);
   const arcCol = pct50 <= 25 ? 'var(--down)' : (pct50 >= 75 ? 'var(--up)' : 'var(--brand)');
+  const largeArc = pct50 > 50 ? 1 : 0;
+  const activeArc = pct50 > 0.5
+    ? `<path d="M 30 104 A 80 80 0 ${largeArc} 1 ${dx} ${dy}" fill="none" stroke="${arcCol}" stroke-width="11" stroke-linecap="round" opacity="0.88"/>`
+    : '';
 
-  const gaugeSvg = `<svg viewBox="0 0 220 124" style="width:100%;max-width:236px;height:auto;display:block;margin:2px auto;">`
-    + `<path d="M 30 104 A 80 80 0 0 1 53.4 47.4" fill="none" stroke="var(--down)" stroke-width="11" stroke-linecap="round" opacity="0.28"/>`
-    + `<path d="M 56 45 A 80 80 0 0 1 164 45" fill="none" stroke="var(--brand)" stroke-width="11" opacity="0.22"/>`
-    + `<path d="M 166.6 47.4 A 80 80 0 0 1 190 104" fill="none" stroke="var(--up)" stroke-width="11" stroke-linecap="round" opacity="0.28"/>`
-    + `<line x1="110" y1="104" x2="${nx}" y2="${ny}" stroke="${arcCol}" stroke-width="3" stroke-linecap="round"/>`
-    + `<circle cx="110" cy="104" r="5" fill="${arcCol}"/>`
-    + `<circle cx="${dx}" cy="${dy}" r="5.5" fill="var(--surface)" stroke="${arcCol}" stroke-width="3"/>`
-    + `<text x="110" y="84" text-anchor="middle" font-size="24" font-weight="800" font-family="var(--mono)" fill="var(--text)">${pct50.toFixed(1)}%</text>`
-    + `<text x="110" y="99" text-anchor="middle" font-size="10" font-weight="600" fill="var(--sub)">MA50 上方个股占比</text>`
+  const gaugeSvg = `<svg viewBox="0 0 220 124" style="width:100%;max-width:242px;height:auto;display:block;margin:2px auto;">`
+    + `<path d="M 30 104 A 80 80 0 0 1 53.4 47.4" fill="none" stroke="var(--down)" stroke-width="11" stroke-linecap="round" opacity="0.22"/>`
+    + `<path d="M 56 45 A 80 80 0 0 1 164 45" fill="none" stroke="var(--brand)" stroke-width="11" opacity="0.16"/>`
+    + `<path d="M 166.6 47.4 A 80 80 0 0 1 190 104" fill="none" stroke="var(--up)" stroke-width="11" stroke-linecap="round" opacity="0.22"/>`
+    + activeArc
+    + `<line x1="${tx1}" y1="${ty1}" x2="${tx2}" y2="${ty2}" stroke="${arcCol}" stroke-width="2.5" stroke-linecap="round"/>`
+    + `<circle cx="${dx}" cy="${dy}" r="6.5" fill="var(--surface)" stroke="${arcCol}" stroke-width="3.5"/>`
+    + `<text x="110" y="83" text-anchor="middle" font-size="25" font-weight="800" font-family="var(--mono)" fill="var(--text)">${pct50.toFixed(1)}%</text>`
+    + `<text x="110" y="100" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--sub)">MA50 上方个股占比</text>`
     + `<text x="24" y="119" text-anchor="middle" font-size="9.5" fill="var(--down)" font-family="var(--mono)">0%</text>`
     + `<text x="46" y="39" text-anchor="end" font-size="9.5" fill="var(--down)" font-family="var(--mono)">25%</text>`
     + `<text x="174" y="39" text-anchor="start" font-size="9.5" fill="var(--up)" font-family="var(--mono)">75%</text>`
