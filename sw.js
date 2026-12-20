@@ -1,5 +1,6 @@
-/* A股复盘雷达 PWA Service Worker — Network-First 确保每日数据实时更新，断网兜底缓存 */
-const CACHE_NAME = 'market-radar-pwa-v1';
+/* A股复盘雷达 PWA Service Worker v2 — 2.5秒弱网超时兜底（防止地铁/电梯假连接卡白屏，后台静默更新缓存） */
+const CACHE_NAME = 'market-radar-pwa-v2';
+const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -23,6 +24,30 @@ self.addEventListener('activate', event => {
   );
 });
 
+async function networkWithTimeoutFallback(req) {
+  const cache = await caches.open(CACHE_NAME);
+  const netPromise = fetch(req).then(res => {
+    if (res && res.ok) {
+      cache.put(req, res.clone()).catch(() => {});
+    }
+    return res;
+  });
+
+  // 弱网假连接保护：2.5 秒内网络未响应则立刻先出本地缓存，同时放任网络请求在后台刷新缓存
+  const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
+  try {
+    const winner = await Promise.race([netPromise.catch(() => null), timeoutPromise]);
+    if (winner && winner.ok) return winner;
+    const cached = await cache.match(req, { ignoreSearch: req.url.includes('/data/') });
+    if (cached) return cached;
+    return await netPromise;
+  } catch (_) {
+    const cached = await cache.match(req, { ignoreSearch: req.url.includes('/data/') });
+    if (cached) return cached;
+    throw new Error('Network unavailable and no cached snapshot');
+  }
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -45,14 +70,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 页面与每日 JSON/JS 数据严格 Network-First（每次打开优先获取云端最新数据，断网再用缓存）
-  event.respondWith(
-    fetch(req).then(res => {
-      if (res && res.ok) {
-        const cp = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(req, cp)).catch(() => {});
-      }
-      return res;
-    }).catch(() => caches.match(req))
-  );
+  // 页面与每日 JSON/JS 数据走 2.5s 超时竞速 Network-First + 缓存秒开兜底
+  event.respondWith(networkWithTimeoutFallback(req));
 });

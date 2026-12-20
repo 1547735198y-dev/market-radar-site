@@ -1233,6 +1233,246 @@
     white-space: nowrap;
   }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ================= V2 五路实证合龙新增样式 ================= */
+  .b-green { background: var(--down-bg); color: var(--down); }
+  .b-red-solid { background: var(--up); color: #fff; }
+  .f5d-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0 7px;
+    font-size: 10.8px;
+  }
+  .f5d-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--sub);
+    font-family: var(--mono);
+  }
+  .f5d-pill.ok { border-color: rgba(22, 163, 74, 0.35); color: var(--down); background: var(--down-bg); }
+  .f5d-pill.bad { border-color: rgba(225, 29, 72, 0.38); color: var(--up); background: var(--up-bg); font-weight: 700; }
+  .f5d-pill.warn { border-color: rgba(217, 119, 6, 0.38); color: var(--warn); background: var(--warn-bg); font-weight: 600; }
+
+  .rt-btn {
+    border: 1px solid rgba(124, 58, 237, 0.35);
+    background: var(--purple-bg);
+    color: var(--purple);
+    border-radius: 7px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .rt-btn:hover { background: var(--purple); color: #fff; }
+
+  /* 埃尔德全市场广度温度计 */
+  .breadth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 11px;
+  }
+  .breadth-bar-track {
+    position: relative;
+    height: 11px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, rgba(22,163,74,0.22) 0%, rgba(22,163,74,0.22) 25%, rgba(37,99,235,0.14) 25%, rgba(37,99,235,0.14) 75%, rgba(225,29,72,0.24) 75%, rgba(225,29,72,0.24) 100%);
+    border: 1px solid var(--border);
+    margin: 9px 0 5px;
+  }
+  .breadth-mark { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: var(--sub); opacity: 0.55; }
+  .breadth-dot {
+    position: absolute;
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--brand);
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--brand);
+    transform: translate(-50%, -50%);
+  }
+  .breadth-lbls { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--sub); font-family: var(--mono); }
+
+  /* S4 股债配置水位条 */
+  .s4-strip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid #0d9488;
+    border-radius: var(--radius);
+    padding: 11px 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 11px;
+  }
+  .s4-alloc-bar {
+    display: flex;
+    height: 12px;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--surface-2);
+    margin: 8px 0 6px;
+  }
+  .s4-eq { background: linear-gradient(90deg, var(--brand), var(--purple)); }
+  .s4-bd { background: linear-gradient(90deg, #10b981, #0d9488); }
+
+  /* 申万行业 5 日扩散梯度卡片 */
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 680px) { .diff-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .diff-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+  .spark-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; vertical-align: middle; margin-left: 6px; }
+  .spark-b { width: 6px; border-radius: 2px 2px 0 0; background: var(--brand); opacity: 0.78; }
+  .spark-b:last-child { background: var(--up); opacity: 1; }
+
+  /* V2 有效仓位叠加条 & 实盘手术刀动作框 */
+  .port-bar-eff {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #10b981, #2563eb);
+    z-index: 2;
+  }
+  .port-alerts { display: flex; flex-direction: column; gap: 5px; margin: 8px 0 10px; }
+  .port-alert-item {
+    font-size: 11.4px;
+    line-height: 1.45;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: var(--up-bg);
+    color: var(--text);
+    border-left: 3px solid var(--up);
+  }
+  .hold-action-box {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    font-size: 11.2px;
+    line-height: 1.45;
+  }
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--up-bg);
+    color: var(--up);
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* 个人 6 年账本五条军规折叠卡 */
+  .rules-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--warn);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 11px;
+  }
+  .rules-body { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .rules-card.open .rules-body { display: block; }
+  .rule-item {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+
+  /* 天阶高股息二次排雷警示条 */
+  .trap-grid { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  @media (min-width: 680px) { .trap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .trap-item {
+    background: var(--up-bg);
+    border: 1px solid rgba(225, 29, 72, 0.25);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 11.6px;
+    line-height: 1.45;
+  }
+
+  /* 多智能体红队尽调滑出抽屉 */
+  .rt-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 14, 26, 0.56);
+    backdrop-filter: blur(3px);
+    z-index: 90;
+  }
+  .rt-drawer {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: 86vh;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    z-index: 95;
+    overflow-y: auto;
+    padding: 16px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.28);
+  }
+  @media (min-width: 760px) {
+    .rt-drawer {
+      top: 0;
+      left: auto;
+      width: 520px;
+      max-height: 100vh;
+      border-radius: 16px 0 0 16px;
+      border-top: none;
+      border-left: 1px solid var(--border);
+      padding: 20px 20px 28px;
+    }
+  }
+  .rt-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .rt-close {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .rt-score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 11px; }
+  .rt-sec {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+    margin-bottom: 9px;
+    font-size: 12.2px;
+    line-height: 1.55;
+  }
+  .rt-sec h4 { margin: 0 0 5px; font-size: 12.5px; }
 </style>
 </head>
 <body>
@@ -1258,17 +1498,27 @@
   <nav class="desk-tabs" id="deskTabs">
     <button class="desk-tab active" data-tab="overview">📊 市场总览</button>
     <button class="desk-tab" data-tab="sector_etf">📡 行业ETF雷达</button>
-    <button class="desk-tab" data-tab="boshi">🎯 双引擎选股</button>
+    <button class="desk-tab" data-tab="boshi">🎯 攻守选股</button>
     <button class="desk-tab" data-tab="amount">💰 资金与宽基</button>
-    <button class="desk-tab" data-tab="briefs">🤖 智研简报</button>
+    <button class="desk-tab" data-tab="briefs">🤖 简报与持仓</button>
   </nav>
 
-  <!-- TAB 1: 市场总览（去短线涨停噪音，聚焦深证综指2100中期哨兵 × 行业ETF小黄人 × 双引擎） -->
+  <!-- TAB 1: 市场总览（动态中期哨兵 × 埃尔德NH-NL广度 × S4股债水位 × 行业扩散梯度 × 行业ETF） -->
   <section id="tab-overview">
     <div class="pill-row" id="statusPills"></div>
     <div id="taoMidHero"></div>
     <div class="kpi-grid" id="kpiGrid"></div>
     <div class="guidance" id="guidanceBox"></div>
+    <div id="breadthCard"></div>
+    <div id="s4OverviewStrip"></div>
+
+    <div class="card hidden" id="diffusionQuickCard">
+      <div class="card-hd">
+        <div class="card-title">🌊 申万行业 5 日信号扩散梯度（领头羊 → 中军共振）</div>
+        <span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="openStockSub('attack')">查看选股与蓄势 ›</span>
+      </div>
+      <div class="diff-grid" id="diffusionQuickGrid"></div>
+    </div>
 
     <div class="card" id="etfQuickCard">
       <div class="card-hd">
@@ -1351,39 +1601,99 @@
     </div>
   </section>
 
-  <!-- TAB 3: 双引擎选股（陶博士2006 原版全家桶 × 博士之路2018 重构版 + 四年回测实证） -->
+  <!-- TAB 3: 攻守双账户选股（进攻·双引擎含排雷五维 vs 防守·天阶高股息Top16与十年赛马） -->
   <section id="tab-boshi" class="hidden">
-    <div class="kpi-grid" id="boshiThermGrid"></div>
-    <div class="card" style="margin-bottom:10px;">
-      <div class="card-hd" style="margin-bottom:6px;">
-        <div class="card-title">🎯 陶博士2006 × 博士之路2018 · 双引擎选股池</div>
-        <span class="card-meta" id="boshiMeta"></span>
-      </div>
-      <div class="dual-legend">
-        <span><b style="color:var(--purple);">■</b> 双引擎共振（最高优先）</span>
-        <span><b style="color:var(--up);">■</b> 陶博士原版体系</span>
-        <span><b style="color:var(--brand);">■</b> 博士之路重构体系</span>
-        <span><b style="color:var(--warn);">■</b> 蓝色钻石仅长线观察</span>
-      </div>
-      <div class="chips" id="dualChips"></div>
-      <input type="text" class="search-box" id="dualSearch" placeholder="搜索个股名称 / 代码 / 所属行业…" />
-      <div id="dualWarnBox" class="hidden"></div>
-      <div class="card-grid-2" id="boshiList"></div>
-      <div id="dualMore"></div>
+    <div class="sub-nav cols-2" id="stockSubTabs">
+      <button class="sub-tab active" data-ssub="attack">🚀 进攻·双引擎（排雷×五维）</button>
+      <button class="sub-tab" data-ssub="defense">🛡️ 防守·天阶高股息（Top 16）</button>
     </div>
-    <div class="card hidden" id="btSummaryCard">
-      <div class="card-hd">
-        <div class="card-title">🧪 双引擎 2023–2026 四年严格回测实证</div>
-        <span class="card-meta" id="btMeta">零未来函数 · 含实盘成本</span>
+
+    <!-- 子页 A：进攻·双引擎 -->
+    <div id="stock-panel-attack">
+      <div class="kpi-grid" id="boshiThermGrid"></div>
+      <div class="card" style="margin-bottom:10px;">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div class="card-title">🎯 陶博士2006 × 博士之路2018 · 双引擎选股池</div>
+          <span class="card-meta" id="boshiMeta"></span>
+        </div>
+        <div class="dual-legend">
+          <span><b style="color:var(--purple);">■</b> 双引擎共振</span>
+          <span><b style="color:var(--down);">■</b> 🟢唐朝净白 / 🏆精锐5维</span>
+          <span><b style="color:var(--up);">■</b> 🔴唐朝红牌警示</span>
+          <span><b style="color:var(--warn);">■</b> 蓝色钻石仅观察</span>
+        </div>
+        <div class="chips" id="dualChips"></div>
+        <div class="chips" id="dualAuditChips" style="margin-top:-2px;">
+          <button class="chip active" data-daf="all">全部信号</button>
+          <button class="chip" data-daf="no_red">🛡️ 剔除唐朝红牌</button>
+          <button class="chip" data-daf="f5d_pass">🏆 仅看五维达标(B/C)</button>
+        </div>
+        <input type="text" class="search-box" id="dualSearch" placeholder="搜索个股名称 / 代码 / 所属行业…" />
+        <div id="dualWarnBox" class="hidden"></div>
+        <div class="card-grid-2" id="boshiList"></div>
+        <div id="dualMore"></div>
       </div>
-      <div class="bt-tbl-wrap" id="btTableWrap"></div>
+
+      <div class="card hidden" id="accumReappearCard">
+        <div class="card-hd">
+          <div class="card-title">🧲 近 10 日蓄势重现榜（≥2次触发 · 未破位紧致蓄势）</div>
+          <span class="card-meta" id="accumMeta"></span>
+        </div>
+        <div class="card-grid-2" id="accumList"></div>
+      </div>
+
+      <div class="card hidden" id="btSummaryCard">
+        <div class="card-hd">
+          <div class="card-title">🧪 进攻端权威回测实证（2024–2026 纯样本外五维过滤 × 4年消融）</div>
+          <span class="card-meta" id="btMeta">零未来函数 · 含实盘成本</span>
+        </div>
+        <div class="bt-tbl-wrap" id="btOosTableWrap" style="margin-bottom:10px;"></div>
+        <div class="bt-tbl-wrap" id="btTableWrap"></div>
+        <div class="sub" id="btAblationNote" style="font-size:11.2px;margin-top:7px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-title">🧭 6 指数趋势清单与量能水位</div>
+          <span class="card-meta" id="boshiAmtMeta"></span>
+        </div>
+        <div class="mini-list" id="boshiIdxList"></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="card-hd">
-        <div class="card-title">🧭 6 指数趋势清单与量能水位</div>
-        <span class="card-meta" id="boshiAmtMeta"></span>
+
+    <!-- 子页 B：防守·天阶高股息核心底仓 -->
+    <div id="stock-panel-defense" class="hidden">
+      <div id="defS4Card"></div>
+      <div class="kpi-grid" id="defAuditKpis"></div>
+      <div class="card" style="margin-bottom:10px;">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <div class="card-title">🛡️ 天阶高股息 × 唐朝净白 · 当期核心底仓 Top 16</div>
+          <span class="card-meta" id="defPortfolioMeta"></span>
+        </div>
+        <div class="chips" id="defTierChips">
+          <button class="chip active" data-dt="all">全部 16 股</button>
+          <button class="chip" data-dt="A">⭐ A级核心底仓</button>
+          <button class="chip" data-dt="B">🛡️ B级折价稳健</button>
+        </div>
+        <input type="text" class="search-box" id="defSearch" placeholder="搜索核心底仓名称 / 代码 / 申万行业（如 铝、海油、银行、宁德）…" />
+        <div class="card-grid-2" id="defTop16List"></div>
       </div>
-      <div class="mini-list" id="boshiIdxList"></div>
+
+      <div class="card hidden" id="defTrapsCard">
+        <div class="card-hd">
+          <div class="card-title">🚨 二次定性穿透排雷警示（量化初选Top20中剔除的5只C级陷阱）</div>
+          <span class="card-meta">公告/附注实时核验</span>
+        </div>
+        <div class="trap-grid" id="defTrapsList"></div>
+      </div>
+
+      <div class="card hidden" id="defBt10yCard">
+        <div class="card-hd">
+          <div class="card-title">🏆 2017–2026 十年五策略全真成本赛马（含已退市股）</div>
+          <span class="card-meta">暴雷股提前1-3年召回率 14/14 (100%)</span>
+        </div>
+        <div class="bt-tbl-wrap" id="defBt10yWrap"></div>
+      </div>
     </div>
   </section>
 
@@ -1480,6 +1790,8 @@
       <div class="sub" style="font-size:12px;">聚合 07:30 盘前排雷 · 09:00 公众号精读 · 14:40 尾盘哨兵 · 17:30 盘后复盘 · 23:50 舆情与账户闭环（随飞书推送自动同步）</div>
     </div>
     <div id="portfolioCockpit" class="hidden"></div>
+    <div id="accountRulesBox" class="hidden"></div>
+    <div id="redteamQuickBar" class="hidden"></div>
     <div class="chips" id="briefChips">
       <button class="chip active" data-bslot="all">📅 全部时间轴</button>
       <button class="chip" data-bslot="morning">🌅 07:30 早报排雷</button>
@@ -1495,15 +1807,16 @@
 <nav class="bottom-nav" id="bottomNav">
   <button class="bnav-btn active" data-tab="overview"><span class="ico">📊</span><span>总览</span></button>
   <button class="bnav-btn" data-tab="sector_etf"><span class="ico">📡</span><span>行业ETF</span></button>
-  <button class="bnav-btn" data-tab="boshi"><span class="ico">🎯</span><span>双引擎</span></button>
+  <button class="bnav-btn" data-tab="boshi"><span class="ico">🎯</span><span>攻守</span></button>
   <button class="bnav-btn" data-tab="amount"><span class="ico">💰</span><span>资金</span></button>
-  <button class="bnav-btn" data-tab="briefs"><span class="ico">🤖</span><span>简报</span></button>
+  <button class="bnav-btn" data-tab="briefs"><span class="ico">🤖</span><span>持仓</span></button>
 </nav>
 
+<div class="rt-backdrop hidden" id="rtBackdrop" onclick="closeRedteamDrawer()"></div>
+<aside class="rt-drawer hidden" id="rtDrawer" aria-label="多智能体红队尽调详单"></aside>
 <div id="toast"></div>
 
-<script src="./data/latest.js"></script>
-<script src="./data/briefs_latest.js"></script>
+<!-- __INLINE_RADAR_DATA__ -->
 <script>
 const EM_UT = '7eea3edcaed734bea9cbfc24409ed989';
 const THEME_KEY = 'radar_mobile_theme_v1';
@@ -1517,9 +1830,13 @@ const STATE = {
   secFilter: 'all',
   secKw: '',
   secShowAll: false,
+  stockSub: 'attack',
   dualBucket: 'all_act',
+  dualAuditFilter: 'all',
   dualKw: '',
   dualShowAll: false,
+  defTier: 'all',
+  defKw: '',
   fundSub: 'topamt',
   zsetfWin: '1d',
   zsetfFilter: 'in1d',
@@ -1530,6 +1847,9 @@ const STATE = {
   briefSlot: 'all',
   briefPass: '',
   briefLocked: false,
+  redteamMap: {},
+  liveQuotes: {},
+  liveUpdatedAt: '',
   amtFilter: 'top10',
   amtKw: '',
   liveMode: false
@@ -1592,7 +1912,61 @@ function safeRemove(k) {
   try { if (window.localStorage) window.localStorage.removeItem(k); } catch (_) {}
 }
 
-/* ================= 方案 A：原生 Web Crypto API (PBKDF2-SHA256 + AES-256-GCM) 解密 ================= */
+/* ================= 方案 A：原生 Web Crypto API (PBKDF2-SHA256 + AES-256-GCM) + 内存/IndexedDB 密钥缓存 ================= */
+const _DERIVED_KEY_MEM = new Map();
+const _IDB_NAME = 'radar_crypto_v2';
+const _IDB_STORE = 'keys';
+
+function _idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('no idb'));
+    const req = indexedDB.open(_IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(_IDB_STORE)) {
+        req.result.createObjectStore(_IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function _idbGet(key) {
+  try {
+    const db = await _idbOpen();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(_IDB_STORE, 'readonly');
+      const r = tx.objectStore(_IDB_STORE).get(key);
+      r.onsuccess = () => resolve(r.result || null);
+      r.onerror = () => resolve(null);
+    });
+  } catch (_) { return null; }
+}
+
+async function _idbPut(key, val) {
+  try {
+    const db = await _idbOpen();
+    await new Promise((resolve) => {
+      const tx = db.transaction(_IDB_STORE, 'readwrite');
+      tx.objectStore(_IDB_STORE).put(val, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (_) {}
+}
+
+async function _idbClear() {
+  try {
+    const db = await _idbOpen();
+    await new Promise((resolve) => {
+      const tx = db.transaction(_IDB_STORE, 'readwrite');
+      tx.objectStore(_IDB_STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (_) {}
+}
+
 function b64ToBytes(b64) {
   const bin = atob(b64);
   const arr = new Uint8Array(bin.length);
@@ -1600,14 +1974,12 @@ function b64ToBytes(b64) {
   return arr;
 }
 
-async function decryptBriefPayload(cryptoObj, password) {
-  if (!window.crypto || !window.crypto.subtle) {
-    throw new Error('当前环境不支持 Web Crypto（请通过 HTTPS 或 localhost 访问）');
-  }
-  const enc = new TextEncoder();
-  const baseKey = await window.crypto.subtle.importKey(
+async function _deriveAesKey(cryptoObj, password, baseKeyOverride) {
+  const cacheTag = `${cryptoObj.salt}:${cryptoObj.iter || 120000}:${password ? 'p' : 'bk'}`;
+  if (_DERIVED_KEY_MEM.has(cacheTag)) return _DERIVED_KEY_MEM.get(cacheTag);
+  const baseKey = baseKeyOverride || await window.crypto.subtle.importKey(
     'raw',
-    enc.encode(password),
+    new TextEncoder().encode(password),
     'PBKDF2',
     false,
     ['deriveKey']
@@ -1624,6 +1996,15 @@ async function decryptBriefPayload(cryptoObj, password) {
     false,
     ['decrypt']
   );
+  _DERIVED_KEY_MEM.set(cacheTag, aesKey);
+  return aesKey;
+}
+
+async function decryptBriefPayload(cryptoObj, password, baseKeyOverride) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error('当前环境不支持 Web Crypto（请通过 HTTPS 或 localhost 访问）');
+  }
+  const aesKey = await _deriveAesKey(cryptoObj, password, baseKeyOverride);
   const plainBuf = await window.crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: b64ToBytes(cryptoObj.iv) },
     aesKey,
@@ -1632,36 +2013,77 @@ async function decryptBriefPayload(cryptoObj, password) {
   return JSON.parse(new TextDecoder().decode(plainBuf));
 }
 
+function _rebuildRedteamMap(briefsObj) {
+  const mp = {};
+  const items = (briefsObj && briefsObj.redteam && briefsObj.redteam.items) || [];
+  items.forEach(it => { if (it && it.code6) mp[it.code6] = it; });
+  STATE.redteamMap = mp;
+}
+
 async function tryUnlockBriefs(rawBriefs, explicitPassword, rememberChoice) {
   if (!rawBriefs || !rawBriefs.encrypted || !rawBriefs.crypto) {
     STATE.briefLocked = false;
+    _rebuildRedteamMap(rawBriefs);
     return rawBriefs;
   }
-  const pwd = (explicitPassword != null ? explicitPassword : (STATE.briefPass || safeGet(PASS_KEY) || '')).trim();
+  let pwd = (explicitPassword != null ? explicitPassword : (STATE.briefPass || '')).trim();
+  let savedBaseKey = null;
   if (!pwd) {
+    const idbRec = await _idbGet('pbkdf2_base_key');
+    if (idbRec && idbRec.key && (!idbRec.expiresAt || Date.now() < idbRec.expiresAt)) {
+      savedBaseKey = idbRec.key;
+    } else {
+      // 兼容旧版记住口令迁移：若发现旧 localStorage 明文口令，稍后解锁成功后自动迁移至不可导出 IndexedDB CryptoKey 并清除明文
+      pwd = (safeGet(PASS_KEY) || '').trim();
+    }
+  }
+  if (!pwd && !savedBaseKey) {
     STATE.briefLocked = true;
-    return { ...rawBriefs, slots: {}, today_slots: {}, portfolio: {} };
+    STATE.redteamMap = {};
+    return { ...rawBriefs, slots: {}, today_slots: {}, portfolio: {}, redteam: {}, account_rules: {} };
   }
   try {
-    const dec = await decryptBriefPayload(rawBriefs.crypto, pwd);
-    STATE.briefPass = pwd;
+    let baseKeyForSave = savedBaseKey;
+    if (pwd && !baseKeyForSave && window.crypto && window.crypto.subtle) {
+      baseKeyForSave = await window.crypto.subtle.importKey(
+        'raw', new TextEncoder().encode(pwd), 'PBKDF2', false, ['deriveKey']
+      );
+    }
+    const dec = await decryptBriefPayload(rawBriefs.crypto, pwd, baseKeyForSave);
+    if (pwd) STATE.briefPass = pwd;
     STATE.briefLocked = false;
-    if (rememberChoice === true) safeSet(PASS_KEY, pwd);
-    else if (rememberChoice === false) safeRemove(PASS_KEY);
-    return {
+    if (rememberChoice === true || (!explicitPassword && safeGet(PASS_KEY))) {
+      // 优先以不可导出 CryptoKey 存入 IndexedDB（30天自动过期），并主动清除旧版 localStorage 明文口令
+      if (baseKeyForSave && window.indexedDB) {
+        await _idbPut('pbkdf2_base_key', { key: baseKeyForSave, expiresAt: Date.now() + 30 * 86400000 });
+        safeRemove(PASS_KEY);
+      } else if (pwd) {
+        safeSet(PASS_KEY, pwd);
+      }
+    } else if (rememberChoice === false) {
+      safeRemove(PASS_KEY);
+      await _idbClear();
+    }
+    const unlocked = {
       ...rawBriefs,
       slots: dec.slots || {},
       today_slots: dec.today_slots || {},
       portfolio: dec.portfolio || {},
+      redteam: dec.redteam || {},
+      account_rules: dec.account_rules || {},
       _decrypted: true
     };
+    _rebuildRedteamMap(unlocked);
+    return unlocked;
   } catch (e) {
     STATE.briefLocked = true;
+    STATE.redteamMap = {};
     if (explicitPassword != null) throw e;
-    // 本地缓存口令已过期/不匹配，静默清除并退回密码输入框
     safeRemove(PASS_KEY);
+    await _idbClear();
+    _DERIVED_KEY_MEM.clear();
     STATE.briefPass = '';
-    return { ...rawBriefs, slots: {}, today_slots: {}, portfolio: {} };
+    return { ...rawBriefs, slots: {}, today_slots: {}, portfolio: {}, redteam: {}, account_rules: {} };
   }
 }
 
@@ -1680,24 +2102,26 @@ async function submitBriefUnlock() {
   if (errEl) errEl.textContent = '';
   try {
     STATE.briefs = await tryUnlockBriefs(STATE.briefs, pwd, !!(rem && rem.checked));
-    renderAutoHub();
-    renderBriefs();
-    toast('🔓 智研简报已解锁');
+    renderAll();
+    toast('🔓 实盘驾驶舱、红队抽屉与智研简报已解锁');
   } catch (e) {
     if (errEl) errEl.textContent = '口令不正确或环境不支持解密：' + (e.message || 'AES-GCM 校验失败');
     if (btn) { btn.disabled = false; btn.textContent = '🔓 解锁阅读'; }
   }
 }
 
-function lockBriefsNow() {
+async function lockBriefsNow() {
   STATE.briefPass = '';
+  STATE.redteamMap = {};
+  _DERIVED_KEY_MEM.clear();
   safeRemove(PASS_KEY);
+  await _idbClear();
+  closeRedteamDrawer();
   if (STATE.briefs && STATE.briefs.encrypted) {
     STATE.briefLocked = true;
-    STATE.briefs = { ...STATE.briefs, slots: {}, today_slots: {}, portfolio: {}, _decrypted: false };
-    renderAutoHub();
-    renderBriefs();
-    toast('🔒 已锁定智研简报并清除本地记忆口令');
+    STATE.briefs = { ...STATE.briefs, slots: {}, today_slots: {}, portfolio: {}, redteam: {}, account_rules: {}, _decrypted: false };
+    renderAll();
+    toast('🔒 已锁定私密数据并清除本地加密密钥');
   }
 }
 
@@ -1780,10 +2204,38 @@ function openFundSub(sub) {
   switchFundSub(sub);
 }
 
-/* ================= 数据加载（兼容 HTTP/HTTPS、本地 file:// 与沙箱 iframe） ================= */
+function switchStockSub(sub) {
+  STATE.stockSub = sub || 'attack';
+  ['attack', 'defense'].forEach(k => {
+    const el = $('stock-panel-' + k);
+    if (el) el.classList.toggle('hidden', k !== STATE.stockSub);
+  });
+  if ($('stockSubTabs')) {
+    $('stockSubTabs').querySelectorAll('[data-ssub]').forEach(b => b.classList.toggle('active', b.dataset.ssub === STATE.stockSub));
+  }
+}
+
+function openStockSub(sub) {
+  switchTab('boshi');
+  switchStockSub(sub || 'attack');
+}
+
+function _loadScriptAsync(src) {
+  return new Promise(resolve => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
+/* ================= 异步无阻塞数据加载（HTTPS 优先并发 JSON 省半数流量；file:// 与 standalone 自动兼容） ================= */
 async function loadInitial() {
   const isHttp = (location.protocol === 'http:' || location.protocol === 'https:') && location.hostname && location.hostname !== 't3-page.localhost';
-  // 优先同步加载内联脚本数据，避免任何环境下的首屏空白
+
+  // 1. 若为 standalone.html（数据已内联），零网络直接渲染
   if (window.__RADAR_DATA__) STATE.data = window.__RADAR_DATA__;
   if (window.__RADAR_INDEX__) STATE.index = window.__RADAR_INDEX__;
   if (window.__RADAR_BRIEFS__) STATE.briefs = await tryUnlockBriefs(window.__RADAR_BRIEFS__);
@@ -1794,6 +2246,7 @@ async function loadInitial() {
     renderAll();
   }
 
+  // 2. 公网 HTTP/HTTPS/PWA：直接异步并发拉取 JSON（消除 260KB 同步 script 阻塞与双份流量浪费）
   if (isHttp) {
     try {
       const ts = Date.now();
@@ -1815,11 +2268,30 @@ async function loadInitial() {
     } catch (_) {}
   }
 
+  // 3. 本地双击 file:// 打开兜底：动态加载 latest.js 与 briefs_latest.js 避免 CORS
+  if (!STATE.data && !STATE.briefs) {
+    await Promise.all([
+      _loadScriptAsync('./data/latest.js'),
+      _loadScriptAsync('./data/briefs_latest.js')
+    ]);
+    if (window.__RADAR_DATA__) STATE.data = window.__RADAR_DATA__;
+    if (window.__RADAR_INDEX__) STATE.index = window.__RADAR_INDEX__;
+    if (window.__RADAR_BRIEFS__) STATE.briefs = await tryUnlockBriefs(window.__RADAR_BRIEFS__);
+    if (window.__RADAR_BRIEFS_INDEX__) STATE.briefsIndex = window.__RADAR_BRIEFS_INDEX__;
+    if (STATE.data || STATE.briefs) {
+      populateDateSelect();
+      renderAll();
+    }
+  }
+
   if (!STATE.data && !STATE.briefs) {
     $('hdrSub').textContent = '未找到数据包，请先运行 python -m market_radar.export_site';
     return;
   }
-  try { if (location.hash === '#briefs') switchTab('briefs'); } catch (_) {}
+  try {
+    if (location.hash === '#briefs') switchTab('briefs');
+    else if (location.hash === '#defense') openStockSub('defense');
+  } catch (_) {}
 }
 
 function populateDateSelect() {
@@ -2026,17 +2498,18 @@ function renderTaoMidHero() {
     return;
   }
   const isBull = !!tm.triggered;
+  const kl = Math.round(Number(tm.key_level || 2100));
   const distTxt = tm.dist_pt <= 0
     ? `<span class="up">已站上 +${Math.abs(tm.dist_pt).toFixed(1)}点</span>`
     : `<span style="color:var(--warn);">距关口 +${Number(tm.dist_pct || 0).toFixed(2)}% (${Number(tm.dist_pt || 0).toFixed(1)}点)</span>`;
   const badgeTxt = isBull
-    ? '🚨 陶博士指数中期信号 · 已触发'
-    : (tm.near_trigger ? '⚡ 陶博士指数中期哨兵 · 逼近临界' : '🎯 陶博士指数中期哨兵 · 重点盯防 2100 点');
+    ? `🚨 陶博士指数中期信号 · 已触发(${kl}动态颈线)`
+    : (tm.near_trigger ? `⚡ 陶博士指数中期哨兵 · 逼近 ${kl} 临界` : `🎯 陶博士指数中期哨兵 · 动态盯防 ${kl} 关口`);
 
   const scaleMin = Number(tm.scale_min || 1920), scaleMax = Number(tm.scale_max || 2160);
-  const pctAt = v => Math.max(0, Math.min(100, ((Number(v) - scaleMin) / (scaleMax - scaleMin)) * 100)).toFixed(1);
+  const pctAt = v => Math.max(0, Math.min(100, ((Number(v) - scaleMin) / Math.max(1, scaleMax - scaleMin)) * 100)).toFixed(1);
   const closePos = pctAt(tm.close);
-  const keyPos = pctAt(tm.key_level || 2100);
+  const keyPos = pctAt(kl);
   const ma20Pin = tm.ma20 != null ? `<div class="mid-pin" style="left:${pctAt(tm.ma20)}%" title="MA20: ${tm.ma20}"></div>` : '';
   const w10Pin = tm.w_ma10 != null ? `<div class="mid-pin" style="left:${pctAt(tm.w_ma10)}%" title="10周线: ${tm.w_ma10}"></div>` : '';
   const rsiPin = tm.rsi_flip_pt != null ? `<div class="mid-pin" style="left:${pctAt(tm.rsi_flip_pt)}%" title="周线RSI50临界: ${tm.rsi_flip_pt}"></div>` : '';
@@ -2057,25 +2530,206 @@ function renderTaoMidHero() {
     + `<div class="mid-scoreboard">`
     + `<div class="mid-sb-col"><span>深证综指 (399106)</span><b class="${pCls(tm.pct_chg)}">${Number(tm.close).toFixed(2)}</b><span class="mono ${pCls(tm.pct_chg)}" style="font-weight:700;">${fPct(tm.pct_chg)}</span></div>`
     + `<div class="mid-sb-div"></div>`
-    + `<div class="mid-sb-col"><span>中期行情分水岭</span><b class="up">${Number(tm.key_level || 2100).toFixed(0)}</b><span style="font-weight:700;">${distTxt}</span></div>`
+    + `<div class="mid-sb-col"><span>动态中期分水岭</span><b class="up">${kl}</b><span style="font-weight:700;">${distTxt}</span></div>`
     + `</div></div>`
     + `<div class="mid-gauge-wrap">`
     + `<div class="mid-gauge-track">`
     + `<div class="mid-gauge-fill" style="width:${closePos}%"></div>`
     + ma20Pin + w10Pin
-    + `<div class="mid-pin key-pin" style="left:${keyPos}%" title="★ 2100中期关口"></div>`
+    + `<div class="mid-pin key-pin" style="left:${keyPos}%" title="★ ${kl}动态中期关口"></div>`
     + rsiPin
     + `<div class="mid-dot-now" style="left:${closePos}%" title="当前 ${tm.close}"></div>`
     + `</div>`
     + `<div class="mid-gauge-lbls">`
     + `<span>MA20: ${tm.ma20 ?? '—'}</span>`
     + `<span>10周线: ${tm.w_ma10 ?? '—'}</span>`
-    + `<span class="up"><b>★ 2100关口 / MA50(${tm.ma50 ?? '—'})</b></span>`
+    + `<span class="up"><b>★ ${kl}关口 / MA50(${tm.ma50 ?? '—'})</b></span>`
     + `<span>周RSI翻多: ~${tm.rsi_flip_pt ?? '—'}</span>`
     + `</div></div>`
     + `<div class="mid-checks">${checksHtml}</div>`
     + `<div class="mid-rule-note">📌 ${esc(tm.action_hint || '')}</div>`
     + `</div>`;
+}
+
+/* ================= V2 五路实证徽章与红队抽屉工具 ================= */
+function _tangBadge(r) {
+  const st = r && r.tang_status;
+  if (!st || st === 'UNKNOWN') return '';
+  const flg = (r.tang_flags && r.tang_flags.length) ? `(${r.tang_flags[0]})` : '';
+  if (st === 'GREEN') return `<span class="badge b-green" title="唐朝财报排雷绿灯净白${r.tang_score ? ' · 安全分' + r.tang_score : ''}">🟢唐朝净白</span>`;
+  if (st === 'YELLOW') return `<span class="badge b-warn" title="唐朝排雷黄牌监控：${esc((r.tang_flags || []).join(' / '))}">🟡黄灯${esc(flg)}</span>`;
+  if (st === 'RED') return `<span class="badge b-red-solid" title="唐朝排雷红牌一票否决：${esc((r.tang_flags || []).join(' / '))}">🔴唐朝红牌${esc(flg)}</span>`;
+  return '';
+}
+
+function _f5dBadge(r) {
+  if (!r || !r.f5d_tier) return '';
+  if (r.f5d_tier === 'tier_c') return `<span class="badge b-purple" title="通过陶博士全样本2024-2026纯样本外夏普1.26精锐五维过滤">🏆精锐5维</span>`;
+  if (r.f5d_tier === 'tier_b') return `<span class="badge b-green" title="通过标准五维真领头羊硬过滤(剔除92.9%假突破)">✅标准5维</span>`;
+  if (r.f5d_tier === 'veto') return `<span class="badge b-up" title="触发五维硬排雷红线">⛔五维拦截</span>`;
+  return '';
+}
+
+function _f5dStrip(r) {
+  if (!r || (r.pe_ttm == null && r.ocf_np == null && r.fund_pct == null)) return '';
+  const pills = [];
+  if (r.code33 != null) {
+    const cls = r.code33 >= 2 ? 'ok' : '';
+    pills.push(`<span class="f5d-pill ${cls}">C33:${r.code33}/3</span>`);
+  }
+  if (r.ocf_np != null) {
+    const cls = r.ocf_np >= 1.0 ? 'ok' : (r.ocf_np < 0.2 ? 'bad' : '');
+    pills.push(`<span class="f5d-pill ${cls}">净现${Number(r.ocf_np).toFixed(2)}</span>`);
+  }
+  if (r.pe_ttm != null) {
+    const cls = (r.pe_ttm >= 20 && r.pe_ttm <= 65) ? 'ok' : ((r.pe_ttm <= 0 || r.pe_ttm > 85) ? 'bad' : '');
+    pills.push(`<span class="f5d-pill ${cls}">PE ${Number(r.pe_ttm).toFixed(1)}</span>`);
+  }
+  if (r.fund_pct != null) {
+    const cls = r.fund_crowded ? 'bad' : ((r.fund_pct >= 3 && r.fund_pct <= 10) ? 'ok' : (r.fund_pct === 0 ? 'warn' : ''));
+    const tag = r.fund_crowded ? `抱团${r.fund_pct}%!` : `公募${r.fund_pct}%`;
+    pills.push(`<span class="f5d-pill ${cls}">${tag}</span>`);
+  }
+  (r.f5d_warns || []).slice(0, 1).forEach(w => {
+    if (!pills.some(p => p.includes(w.slice(0, 3)))) {
+      pills.push(`<span class="f5d-pill bad">⚠${esc(w)}</span>`);
+    }
+  });
+  return pills.length ? `<div class="f5d-strip">${pills.join('')}</div>` : '';
+}
+
+function _rtBtn(code6) {
+  const rt = STATE.redteamMap && STATE.redteamMap[code6];
+  if (!rt) return '';
+  return `<button class="rt-btn" onclick="event.stopPropagation();openRedteamDrawer('${esc(code6)}')">🛡️红队${rt.total_score}分›</button>`;
+}
+
+function openRedteamDrawer(code6) {
+  const rt = STATE.redteamMap && STATE.redteamMap[code6];
+  const bd = $('rtBackdrop'), dr = $('rtDrawer');
+  if (!rt || !bd || !dr) {
+    toast('请先在「简报与持仓」页解锁口令后查看私密红队底稿');
+    return;
+  }
+  const gateCls = rt.audit_gate === 'Pass' ? 'b-green' : (rt.audit_gate === 'Veto' ? 'b-red-solid' : 'b-warn');
+  dr.innerHTML = `<div class="rt-hd">`
+    + `<div><div style="font-size:17px;font-weight:800;">${esc(rt.name)} <span class="mono sub" style="font-size:13px;">${esc(rt.ts_code)}</span></div>`
+    + `<div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;">`
+    + `<span class="badge ${gateCls}" style="margin:0;">${esc(rt.audit_badge || rt.audit_gate)}</span>`
+    + `<span class="badge b-purple" style="margin:0;">${esc(rt.account_pool)}</span>`
+    + `</div></div>`
+    + `<button class="rt-close" onclick="closeRedteamDrawer()" title="关闭">✕</button>`
+    + `</div>`
+    + `<div class="rt-score-grid">`
+    + `<div class="stat-pill"><span>综合总分</span><b class="mono ${rt.total_score >= 70 ? 'up' : (rt.total_score < 50 ? 'down' : '')}">${rt.total_score} / 100</b></div>`
+    + `<div class="stat-pill"><span>壁垒(35)</span><b class="mono">${rt.score_biz}</b></div>`
+    + `<div class="stat-pill"><span>催化(30)</span><b class="mono">${rt.score_cat}</b></div>`
+    + `<div class="stat-pill"><span>结构(35)</span><b class="mono">${rt.score_tech}</b></div>`
+    + `</div>`
+    + `<div class="rt-sec"><h4>📌 核心估值与铁血止损红线</h4>`
+    + `<div>现价 <b class="mono">¥${rt.close ?? '—'}</b> · 市值/规模 <b>${esc(rt.mv_or_scale)}</b></div>`
+    + `<div>PE(10Y分位) <b class="mono">${esc(rt.pe_txt)}</b> · PB <b class="mono">${esc(rt.pb_txt)}</b> · RPS <b class="mono">${esc(rt.rps_txt)}</b></div>`
+    + `<div style="margin-top:4px;">🛑 <b>铁血硬止损：</b><span class="up"><b>${esc(rt.hard_stop || '—')}</b></span></div>`
+    + (rt.valuation_band ? `<div>🎯 <b>估值安全垫/空间：</b>${esc(rt.valuation_band)}</div>` : '')
+    + (rt.holding_action ? `<div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);">⚡ <b>实战操作指令：</b><b>${esc(rt.holding_action)}</b></div>` : '')
+    + `</div>`
+    + (rt.audit_note ? `<div class="rt-sec"><h4>🟢 视角 A：唐朝 + CPA 财务排雷穿透</h4><div>${esc(rt.audit_note)}</div></div>` : '')
+    + (rt.catalyst_note ? `<div class="rt-sec"><h4>🔵 视角 B：核心物理量与近 60 日真实催化</h4><div>${esc(rt.catalyst_note)}</div></div>` : '')
+    + (rt.redteam_note ? `<div class="rt-sec" style="border-left:3px solid var(--up);"><h4>🔴 视角 C：独立红队做空与致命证伪点</h4><div>${esc(rt.redteam_note)}</div></div>` : '')
+    + `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">`
+    + `<span class="sub" style="font-size:11px;">🔒 AES-256-GCM 端到端加密底稿 · 基准日 2026-12-20</span>`
+    + `${qLinks(rt.code6)}`
+    + `</div>`;
+  bd.classList.remove('hidden');
+  dr.classList.remove('hidden');
+}
+
+function closeRedteamDrawer() {
+  if ($('rtBackdrop')) $('rtBackdrop').classList.add('hidden');
+  if ($('rtDrawer')) $('rtDrawer').classList.add('hidden');
+}
+
+function renderBreadthCard() {
+  const el = $('breadthCard');
+  if (!el) return;
+  const br = STATE.data && STATE.data.breadth;
+  if (!br || br.pct_above_ma50 == null) {
+    el.innerHTML = '';
+    return;
+  }
+  const pct50 = Number(br.pct_above_ma50 || 0);
+  const nhnl = Number(br.nh_nl_250 || 0);
+  const w5 = Number(br.nh_nl_250_w5 || 0);
+  const nhnl50 = Number(br.nh_nl_50 || 0);
+  const divBadge = br.nh_nl_bear_div
+    ? `<span class="badge b-red-solid">🚨 NH-NL顶背离警钟（收紧SafeZone）</span>`
+    : (br.nh_nl_bull_div ? `<span class="badge b-green">🌱 NH-NL底背离信号</span>`
+    : (pct50 <= 28 ? `<span class="badge b-green">❄️ 逼近25%恐慌冰点区</span>`
+    : (pct50 >= 75 ? `<span class="badge b-up">🔥 >75%贪婪过热区</span>` : `<span class="badge b-brand">${esc(br.breadth_state || '广度中性')}</span>`)));
+
+  el.innerHTML = `<div class="breadth-card">`
+    + `<div class="card-hd" style="margin-bottom:4px;">`
+    + `<div class="card-title">🌡️ 埃尔德全市场广度（NH-NL × MA50占比）${divBadge}</div>`
+    + `<span class="card-meta">样本 ${br.eligible_stocks || '—'} 股</span>`
+    + `</div>`
+    + `<div class="stat-strip" style="margin-top:4px;margin-bottom:6px;">`
+    + `<div class="stat-pill"><span>MA50上方占比</span><b class="mono ${pct50 >= 75 ? 'up' : (pct50 <= 25 ? 'down' : '')}">${pct50.toFixed(1)}%</b></div>`
+    + `<div class="stat-pill"><span>250日 NH-NL(日/5日)</span><b class="mono ${pCls(nhnl)}">${nhnl >= 0 ? '+' : ''}${nhnl} / ${w5 >= 0 ? '+' : ''}${w5}</b></div>`
+    + `<div class="stat-pill"><span>250日新高/新低 · 50日差</span><b class="mono">${br.nh_250 ?? 0}/${br.nl_250 ?? 0} · ${nhnl50 >= 0 ? '+' : ''}${nhnl50}</b></div>`
+    + `</div>`
+    + `<div class="breadth-bar-track">`
+    + `<div class="breadth-mark" style="left:25%;" title="25% 恐慌极值线"></div>`
+    + `<div class="breadth-mark" style="left:75%;" title="75% 贪婪极值线"></div>`
+    + `<div class="breadth-dot" style="left:${Math.max(2, Math.min(98, pct50)).toFixed(1)}%;" title="当前 MA50 上方占比 ${pct50.toFixed(1)}%"></div>`
+    + `</div>`
+    + `<div class="breadth-lbls"><span>0% 冰点</span><span>25% 恐慌底区</span><span>50% 中轴</span><span>75% 贪婪顶区</span><span>100%</span></div>`
+    + `<div class="sub" style="font-size:10.8px;margin-top:5px;">📌 消融实证用法：仅作宏观广度温度与高位顶背离收紧 SafeZone 触发器，底部不对领头羊做二次砍仓。</div>`
+    + `</div>`;
+}
+
+function renderS4OverviewStrip() {
+  const el = $('s4OverviewStrip');
+  if (!el) return;
+  const tj = STATE.data && STATE.data.tianjie_defensive;
+  const s4 = tj && tj.s4_allocation;
+  if (!tj || !tj.ok || !s4) {
+    el.innerHTML = '';
+    return;
+  }
+  const eq = Number(s4.target_equity_pct || 45);
+  const bd = Number(s4.target_bond_pct || 55);
+  const ps = tj.portfolio_stats || {};
+  el.innerHTML = `<div class="s4-strip">`
+    + `<div class="card-hd" style="margin-bottom:4px;">`
+    + `<div class="card-title">🛡️ 防守底仓·S4 股债动态水位 ${s4.in_peak_cooldown ? '<span class="badge b-warn">❄️ 臧蔚高位回落冻结保护期</span>' : '<span class="badge b-green">🟢 正常低估配置期</span>'}</div>`
+    + `<span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="openStockSub('defense')">查看 Top 16 防守池 ›</span>`
+    + `</div>`
+    + `<div style="font-size:12px;">沪深300 PE <b class="mono">${s4.csi300_pe}x</b>（10年 <b class="mono">${s4.pe_quantile_10y_pct}%</b> 分位）→ 建议稳健底仓：<b>权益 ${eq}%</b>（天阶Top16 均PE <b class="mono">${ps.weighted_pe}x</b> / 预期股息 <b class="mono up">${ps.weighted_exp_div_pct}%</b>）+ <b>国债/短债 ${bd}%</b></div>`
+    + `<div class="s4-alloc-bar"><div class="s4-eq" style="width:${eq}%"></div><div class="s4-bd" style="width:${bd}%"></div></div>`
+    + `<div class="sub" style="font-size:11px;">🎯 加仓解锁锚：${esc(s4.unlock_hint || '')}</div>`
+    + `</div>`;
+}
+
+function renderDiffusionQuick() {
+  const card = $('diffusionQuickCard'), grid = $('diffusionQuickGrid');
+  if (!card || !grid) return;
+  const list = (STATE.data && STATE.data.dual_engine && STATE.data.dual_engine.sector_diffusion_top) || [];
+  if (!list.length) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  grid.innerHTML = list.slice(0, 6).map(it => {
+    const cnts = it.daily_counts_5d || [];
+    const mx = Math.max(1, ...cnts);
+    const spark = cnts.map(c => `<span class="spark-b" style="height:${Math.max(3, Math.round(c / mx * 18))}px;" title="${c}只"></span>`).join('');
+    const etfSpan = it.etf_code ? ` · <span style="color:var(--brand);cursor:pointer;" onclick="openEtfRadar('etf','all','${esc(it.etf_code)}')">${esc(it.etf_name)}(${it.etf_code})›</span>` : '';
+    return `<div class="diff-card">`
+      + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">`
+      + `<div><b>${esc(it.industry)}</b> ${it.ind_three_red ? '<span class="badge b-up">🔴三线红</span>' : `<span class="sub mono" style="font-size:11px;">R50:${Math.round(it.ind_rps50 || 0)}</span>`}</div>`
+      + `<div class="mono up" style="font-weight:700;">斜率 ${Number(it.slope_5d) >= 0 ? '+' : ''}${Number(it.slope_5d || 0).toFixed(2)}/日 <span class="spark-bars">${spark}</span></div>`
+      + `</div>`
+      + `<div class="sub" style="font-size:11.2px;margin-top:4px;">${esc(it.diffusion_stage || '')}${etfSpan}</div>`
+      + `<div class="sub" style="font-size:11px;margin-top:2px;">👑 领头羊 ${esc(it.first_leader_name || '—')} → 中军 <b>${esc(it.zhongjun_name || '—')}</b>(${it.zhongjun_amt_yi ?? '—'}亿) · 5日活跃 ${it.unique_5d ?? 0}只</div>`
+      + `</div>`;
+  }).join('');
 }
 
 function renderOverview() {
@@ -2146,6 +2800,10 @@ function renderOverview() {
   const gBox = $('guidanceBox');
   gBox.className = 'guidance ' + (reg.label === '满帆进攻' ? 'hot' : (reg.label === '空仓观望' ? 'cold' : 'warm'));
   gBox.innerHTML = `<b>🧭 趋势 × 行业ETF × 双引擎操作定调</b>${esc(d.guidance || '—')}`;
+
+  renderBreadthCard();
+  renderS4OverviewStrip();
+  renderDiffusionQuick();
 
   // 强势行业小黄人 & 行业ETF实战速览
   const etfTop = (etfRps.rows || []).filter(e => e.three_red || e.first_one_red || e.first_early20 || e.dip_buy).slice(0, 5);
@@ -2223,15 +2881,18 @@ function renderAmount() {
     const isUp = Number(r.pct || 0) >= 0;
     const ztB = r.in_zt ? `<span class="badge b-up">${esc(r.zt_stat || '涨停')}</span>` : '';
     const sigB = (r.boshi_signals && r.boshi_signals.length) ? `<span class="badge b-warn">${esc(r.boshi_signals[0])}</span>` : (r.mtp ? `<span class="badge b-brand">MTP</span>` : '');
+    const tangB = _tangBadge(r);
+    const rtB = _rtBtn(r.code6);
     const rpsTxt = `RPS ${r.rps50 != null ? Math.round(r.rps50) : '-'}/${r.rps120 != null ? Math.round(r.rps120) : '-'}`;
     return `<div class="scard">`
       + `<div class="scard-bar ${isUp ? 'up-b' : 'dn-b'}" style="width:${barW}%"></div>`
       + `<div class="scard-body">`
       + `<div class="sc-row1">`
-      + `<div class="sc-left"><span class="sc-rank ${r.rank <= 3 ? 'top3' : ''}">${r.rank}</span><span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>${ztB}${sigB}<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(r.industry || '—')} · 现价 ¥${r.close ?? '—'} · 成交量 ${r.vol_wanshou}万手</div></div>`
+      + `<div class="sc-left"><span class="sc-rank ${r.rank <= 3 ? 'top3' : ''}">${r.rank}</span><span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>${ztB}${sigB}${tangB}<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(r.industry || '—')} · 现价 ¥${r.close ?? '—'} · 成交量 ${r.vol_wanshou}万手</div></div>`
       + `<div class="sc-right"><div class="sc-amt">${r.amount_yi.toFixed(1)}亿</div><div class="sc-pct ${pCls(r.pct)}">${fPct(r.pct)}</div></div>`
       + `</div>`
-      + `<div class="sc-row2"><span>${rpsTxt}${r.ext_ma20_pct != null ? ` · 偏MA20 ${r.ext_ma20_pct > 0 ? '+' : ''}${r.ext_ma20_pct}%` : ''}</span>${qLinks(r.code6, r.std_code)}</div>`
+      + _f5dStrip(r)
+      + `<div class="sc-row2"><span>${rpsTxt}${r.ext_ma20_pct != null ? ` · 偏MA20 ${r.ext_ma20_pct > 0 ? '+' : ''}${r.ext_ma20_pct}%` : ''}</span><span style="display:inline-flex;align-items:center;gap:5px;">${rtB}${qLinks(r.code6, r.std_code)}</span></div>`
       + `</div></div>`;
   }).join('') || '<div class="empty">无符合条件的成交额标的</div>';
 }
@@ -2448,13 +3109,14 @@ async function refreshNationalTeamLive() {
       tm.pct_chg = Math.round(livePct * 100) / 100;
       tm.dist_pt = Math.round((kl - liveC) * 100) / 100;
       tm.dist_pct = Math.round((kl / liveC - 1) * 10000) / 100;
+      const klInt = Math.round(kl);
       tm.triggered = liveC >= kl && (tm.ma50 == null || liveC >= Number(tm.ma50));
       tm.near_trigger = !tm.triggered && tm.dist_pct <= 1.8;
       tm.headline = tm.triggered
-        ? `🚨 盘中已站上 2100 点！深证综指实时 ${tm.close.toFixed(2)} (${fPct(tm.pct_chg)})`
+        ? `🚨 盘中已站上 ${klInt} 关口！深证综指实时 ${tm.close.toFixed(2)} (${fPct(tm.pct_chg)})`
         : (tm.near_trigger
-          ? `⚡ 盘中逼近 2100 中期分水岭（现 ${tm.close.toFixed(2)}，仅差 +${tm.dist_pct.toFixed(2)}%）`
-          : `⏳ 期待指数中期信号 · 盘中深证综指 ${tm.close.toFixed(2)}（距 2100 差 +${tm.dist_pct.toFixed(2)}%）`);
+          ? `⚡ 盘中逼近 ${klInt} 中期分水岭（现 ${tm.close.toFixed(2)}，仅差 +${tm.dist_pct.toFixed(2)}%）`
+          : `⏳ 期待指数中期信号 · 盘中深证综指 ${tm.close.toFixed(2)}（距 ${klInt} 差 +${tm.dist_pct.toFixed(2)}%）`);
       if (tm.checks && tm.checks.length >= 3) {
         if (tm.ma20 != null) tm.checks[0].passed = liveC >= Number(tm.ma20);
         if (tm.w_ma10 != null) tm.checks[1].passed = liveC >= Number(tm.w_ma10);
@@ -2571,13 +3233,72 @@ async function refreshNationalTeamLive() {
     };
     renderOverview();
     renderNationalTeam();
-    toast(`🏛️ 已直连刷新 10 大宽基分时（脉冲 ${Math.round(pulseTot)} 亿）`);
+    // 若已解锁持仓或有双引擎共振股，顺手纯前端直连东财刷新实时价与止损距离（零后端泄密）
+    const liveCnt = await refreshHoldingsAndResonanceLive(true);
+    toast(`🏛️ 已直连刷新 10 大宽基分时（脉冲 ${Math.round(pulseTot)} 亿）` + (liveCnt ? ` + ${liveCnt} 只持仓/共振实时价` : ''));
   } catch (e) {
     toast('分时直连受限：' + e.message);
   } finally {
     btn.textContent = '⟳ 盘中直连分时';
     btn.disabled = false;
   }
+}
+
+/* ================= 纯客户端直连东财：刷新解锁后的实盘持仓 & 双引擎核心共振股实时价 ================= */
+function _emSecIdOf(code6, tsCode) {
+  const c = String(code6 || '').padStart(6, '0');
+  if (tsCode && String(tsCode).endsWith('.SH')) return '1.' + c;
+  if (tsCode && (String(tsCode).endsWith('.SZ') || String(tsCode).endsWith('.BJ'))) return '0.' + c;
+  return (c.startsWith('6') || c.startsWith('5') || c.startsWith('9')) ? ('1.' + c) : ('0.' + c);
+}
+
+async function refreshHoldingsAndResonanceLive(silent) {
+  const targets = new Map();
+  const port = STATE.briefs && !STATE.briefLocked && STATE.briefs.portfolio;
+  if (port && Array.isArray(port.holdings)) {
+    port.holdings.forEach(h => {
+      if (h.code) targets.set(h.code, { code: h.code, ts_code: h.ts_code, isEtf: h.asset_type === 'etf' || h.code.startsWith('5') || h.code.startsWith('15') });
+    });
+  }
+  const dual = STATE.data && STATE.data.dual_engine && STATE.data.dual_engine.buckets;
+  if (dual) {
+    ['dual_resonance', 'pp_start', 'tao_mr65'].forEach(bk => {
+      (dual[bk] || []).slice(0, 5).forEach(it => {
+        if (it.code6 && !targets.has(it.code6)) targets.set(it.code6, { code: it.code6, ts_code: it.ts_code, isEtf: false });
+      });
+    });
+  }
+  if (!targets.size) return 0;
+
+  let okCount = 0;
+  await Promise.all(Array.from(targets.values()).map(async t => {
+    try {
+      const secid = _emSecIdOf(t.code, t.ts_code);
+      const r = await fetch(`https://push2.eastmoney.com/api/qt/stock/get?secid=${secid}&fields=f43,f59,f60,f170&_=${Date.now()}`);
+      const j = await r.json();
+      const d = (j && j.data) || {};
+      const dec = Number(d.f59 || (t.isEtf ? 3 : 2));
+      const div = Math.pow(10, dec);
+      const px = Number(d.f43 || 0) / div;
+      const pre = Number(d.f60 || 0) / div;
+      const pct = Number(d.f170 || 0) / 100;
+      if (px > 0) {
+        STATE.liveQuotes[t.code] = { price: px, preClose: pre, pct: Math.round(pct * 100) / 100 };
+        okCount++;
+      }
+    } catch (_) {}
+  }));
+
+  if (okCount > 0) {
+    const now = new Date();
+    STATE.liveUpdatedAt = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+    renderPortfolioCockpit();
+  renderAccountRules();
+  renderRedteamQuickBar();
+    renderBoshi();
+    if (!silent) toast(`⚡ 已刷新 ${okCount} 只实盘持仓与核心股实时价 (${STATE.liveUpdatedAt})`);
+  }
+  return okCount;
 }
 
 /* ================= 渲染陶博士式 ZSETF 全市场 ETF 资金申赎雷达 ================= */
@@ -2679,7 +3400,7 @@ function renderEtfRotation() {
   }).join('');
 }
 
-/* ================= 渲染实盘持仓均线风控驾驶舱（仅密文解锁后显示） ================= */
+/* ================= 渲染 V2 实盘五维风控驾驶舱 + 6年军规 + 红队速查（仅密文解锁后可见） ================= */
 function renderPortfolioCockpit() {
   const el = $('portfolioCockpit');
   if (!el) return;
@@ -2693,51 +3414,141 @@ function renderPortfolioCockpit() {
   }
   el.classList.remove('hidden');
   const pos = Number(p.position_ratio_pct || 0);
+  const effPos = p.effective_position_pct != null ? Number(p.effective_position_pct) : null;
+  const purity = p.effective_purity_pct != null ? Number(p.effective_purity_pct) : null;
   const cap = Number(p.env_cap_pct || 40);
   const isOver = pos > cap + 0.5;
-  const dayP = Number(p.day_profit || 0);
   const totAsset = Number(p.total_asset || 0);
   const avail = Number(p.available_funds || 0);
+  const riskStop = Number(p.total_risk_at_stop_yuan || 0);
+  const riskPct = Number(p.total_risk_at_stop_pct || 0);
+  const breachLoss = Number(p.total_breach_overloss_yuan || 0);
 
+  let liveDayPnlSum = 0;
+  let hasLiveAny = false;
   const cardsHtml = p.holdings.map(h => {
-    const stCls = h.status === 'red' ? 'st-red' : (h.status === 'orange' ? 'st-orange' : '');
-    const stTag = h.status === 'red'
-      ? `<span class="badge b-up">破MA20红警</span>`
-      : (h.status === 'orange' ? `<span class="badge b-warn">紧贴MA20警戒</span>` : `<span class="badge" style="background:var(--down-bg);color:var(--down);">MA20上方安全</span>`);
-    const dist = Number(h.dist_ma20_pct || 0);
+    const lq = STATE.liveQuotes && STATE.liveQuotes[h.code];
+    const px = lq ? lq.price : Number(h.close || 0);
+    const cost = Number(h.cost || 0);
+    const qty = Number(h.quantity || 0);
+    const holdRet = (lq && cost > 0) ? ((px / cost - 1) * 100) : Number(h.hold_rate_pct || 0);
+    if (lq && lq.preClose > 0 && qty > 0) {
+      liveDayPnlSum += (px - lq.preClose) * qty;
+      hasLiveAny = true;
+    }
+    const effStop = h.effective_stop != null ? Number(h.effective_stop) : (h.hard_stop != null ? Number(h.hard_stop) : null);
+    const stopDist = (effStop != null && px > 0) ? ((px - effStop) / px * 100) : (h.stop_dist_pct != null ? Number(h.stop_dist_pct) : null);
+    const breached = (effStop != null && px > 0) ? (px <= effStop) : !!h.stop_breached;
+    const dist20 = (h.ma20 && px > 0) ? ((px / Number(h.ma20) - 1) * 100) : Number(h.dist_ma20_pct || 0);
+
+    const stCls = breached ? 'st-red' : ((h.status === 'orange' || h.is_effective === false) ? 'st-orange' : '');
+    const stTag = breached
+      ? `<span class="badge b-red-solid">🚨已破止损</span>`
+      : (h.is_effective === false ? `<span class="badge b-warn">低效滞留仓</span>` : `<span class="badge b-green">✅有效核心仓</span>`);
+    const liveSpan = lq ? `<span class="live-badge">⚡实时 ${fPct(lq.pct)}</span>` : '';
+    const rtBtn = _rtBtn(h.code);
+    const stopLineTxt = effStop != null
+      ? `生效止损 <b>¥${effStop.toFixed(effStop < 5 ? 3 : 2)}</b> (<b class="${breached ? 'up' : 'down'}">${stopDist >= 0 ? '安全垫+' : '已跌穿'}${Math.abs(stopDist).toFixed(1)}%</b>)`
+      : '';
+    const szTxt = h.safezone_stop != null ? ` · SafeZone ¥${Number(h.safezone_stop).toFixed(Number(h.safezone_stop) < 5 ? 3 : 2)}` : '';
+
     return `<div class="hold-card ${stCls}">`
       + `<div class="hold-top">`
-      + `<div><b>${esc(h.name)}</b> <span class="sub mono">${esc(h.code)}</span> ${stTag}</div>`
-      + `<div class="mono" style="font-weight:700;">仓位 ${Number(h.weight_pct || 0).toFixed(1)}%</div>`
+      + `<div style="min-width:0;"><b>${esc(h.name)}</b> <span class="sub mono">${esc(h.code)}</span> ${stTag} ${liveSpan}</div>`
+      + `<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">${rtBtn}<span class="mono" style="font-weight:700;">${Number(h.weight_pct || 0).toFixed(1)}%</span></div>`
       + `</div>`
       + `<div class="hold-ma">`
-      + `<span>现价 <b>¥${h.close}</b></span>`
-      + `<span>成本 ¥${h.cost}</span>`
-      + `<span class="${pCls(h.hold_rate_pct)}">浮盈 ${fPct(h.hold_rate_pct)}</span>`
-      + `<span>MA20 ¥${h.ma20} (<b class="${dist < 0 ? 'up' : (dist < 1 ? 'sub' : 'down')}">${dist >= 0 ? '+' : ''}${dist.toFixed(2)}%</b>)</span>`
+      + `<span>现价 <b>¥${px.toFixed(px < 5 ? 3 : 2)}</b></span>`
+      + `<span>成本 ¥${cost.toFixed(cost < 5 ? 3 : 2)}</span>`
+      + `<span class="${pCls(holdRet)}">浮盈 <b>${fPct(holdRet)}</b></span>`
+      + `<span>MA20 ¥${h.ma20 ?? '—'} (<b class="${dist20 < 0 ? 'up' : 'down'}">${dist20 >= 0 ? '+' : ''}${dist20.toFixed(1)}%</b>)</span>`
       + `</div>`
-      + `<div class="hold-note">${esc(h.note || '')}</div>`
+      + (stopLineTxt ? `<div class="sub mono" style="font-size:11px;margin-bottom:4px;">🛑 ${stopLineTxt}${szTxt}${h.risk_at_stop_yuan != null ? ` · 在险¥${Math.round(h.risk_at_stop_yuan)}` : ''}</div>` : '')
+      + (h.day3_status ? `<div class="sub" style="font-size:11px;margin-bottom:3px;">${esc(h.day3_status)}${h.left_sell_warning ? ' · ' + esc(h.left_sell_warning) : ''}</div>` : '')
+      + `<div class="hold-action-box">🔪 <b>处置指令：</b>${esc(h.redteam_action || h.note || '按计划跟踪')}</div>`
       + `</div>`;
   }).join('');
 
+  const alertsHtml = (p.alerts && p.alerts.length)
+    ? `<div class="port-alerts">${p.alerts.slice(0, 3).map(a => `<div class="port-alert-item">${esc(a)}</div>`).join('')}</div>`
+    : (p.sector_warning ? `<div class="port-warn">⚠️ ${esc(p.sector_warning)}</div>` : '');
+
+  const thirdStat = hasLiveAny
+    ? `<div class="stat-pill"><span>盘中实时估算</span><b class="mono ${pCls(liveDayPnlSum)}">${liveDayPnlSum >= 0 ? '+' : ''}${liveDayPnlSum.toFixed(0)}元</b></div>`
+    : `<div class="stat-pill"><span>止损在险(≤6%线)</span><b class="mono ${riskPct > 6 ? 'up' : ''}">¥${Math.round(riskStop)} (${riskPct.toFixed(1)}%)</b></div>`;
+
   el.innerHTML = `<div class="port-card">`
     + `<div class="card-hd" style="margin-bottom:6px;">`
-    + `<div class="card-title">🛡️ 实盘持仓均线风控驾驶舱</div>`
-    + `<span class="card-meta">数据日 ${esc(p.trade_date || '')} · 🔒 端到端加密</span>`
+    + `<div class="card-title">🛡️ 实盘五维风控驾驶舱 V2 ${STATE.liveUpdatedAt ? `<span class="live-badge">⚡${STATE.liveUpdatedAt}</span>` : ''}</div>`
+    + `<button class="mini-action-btn" onclick="refreshHoldingsAndResonanceLive(false)">⚡ 刷新实时价</button>`
     + `</div>`
     + `<div class="stat-strip" style="margin-top:0;margin-bottom:10px;">`
-    + `<div class="stat-pill"><span>总资产</span><b class="mono">¥${totAsset.toLocaleString('zh-CN', {maximumFractionDigits:0})}</b></div>`
-    + `<div class="stat-pill"><span>当日盈亏</span><b class="mono ${pCls(dayP)}">${dayP >= 0 ? '+' : ''}${dayP.toFixed(0)} (${fPct(p.day_profit_pct)})</b></div>`
-    + `<div class="stat-pill"><span>可用现金</span><b class="mono">¥${avail.toFixed(0)}</b></div>`
+    + `<div class="stat-pill"><span>总资产 / 可用现金</span><b class="mono">¥${(totAsset / 1e4).toFixed(2)}万 / ¥${(avail / 1e4).toFixed(2)}万</b></div>`
+    + `<div class="stat-pill"><span>有效仓位纯度</span><b class="mono ${purity != null && purity < 60 ? 'up' : 'down'}">${effPos != null ? effPos.toFixed(1) + '%' : '—'} (${purity != null ? purity + '%' : '—'})</b></div>`
+    + thirdStat
     + `</div>`
     + `<div class="port-bar-wrap">`
-    + `<div class="port-bar-hd"><span>实际仓位 <b class="mono ${isOver ? 'up' : ''}">${pos.toFixed(1)}%</b></span><span class="sub">薄底快靴建议上限 <b class="mono">${cap}%</b></span></div>`
+    + `<div class="port-bar-hd"><span>名义总仓 <b class="mono ${isOver ? 'up' : ''}">${pos.toFixed(1)}%</b>${effPos != null ? ` · <b style="color:#10b981;">■ 有效仓 ${effPos.toFixed(1)}%</b>` : ''}</span><span class="sub">双环境上限 <b class="mono">${cap}%</b>${breachLoss > 0 ? ` · 破损超亏¥${Math.round(breachLoss)}` : ''}</span></div>`
     + `<div class="port-bar-track">`
     + `<div class="port-bar-fill ${isOver ? 'over' : ''}" style="width:${Math.min(100, Math.max(2, pos))}%"></div>`
+    + (effPos != null ? `<div class="port-bar-eff" style="width:${Math.min(100, Math.max(1, effPos))}%"></div>` : '')
     + `<div class="port-cap-mark" style="left:${Math.min(98, Math.max(2, cap))}%"><span class="port-cap-tag">上限${cap}%</span></div>`
     + `</div></div>`
-    + (p.sector_warning ? `<div class="port-warn">⚠️ ${esc(p.sector_warning)}</div>` : '')
+    + alertsHtml
     + `<div class="hold-grid">${cardsHtml}</div>`
+    + `</div>`;
+}
+
+function renderAccountRules() {
+  const el = $('accountRulesBox');
+  if (!el) return;
+  const b = STATE.briefs || {};
+  const isLocked = !!(b.encrypted && STATE.briefLocked);
+  const ar = b.account_rules;
+  if (isLocked || !ar || !ar.iron_rules || !ar.iron_rules.length) {
+    el.innerHTML = '';
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+  const statsHtml = (ar.key_stats || []).map(s =>
+    `<div class="stat-pill"><span>${esc(s.k)}</span><b class="mono">${esc(s.v)}</b></div>`
+  ).join('');
+  const rulesHtml = ar.iron_rules.map(r =>
+    `<div class="rule-item"><b>📌 ${esc(r.id)} · ${esc(r.title)}</b><div class="sub" style="margin-top:2px;">${esc(r.detail)}</div></div>`
+  ).join('');
+  el.innerHTML = `<div class="rules-card" id="rulesCardInner">`
+    + `<div class="brief-hd" onclick="$('rulesCardInner').classList.toggle('open')">`
+    + `<div><div class="card-title">📜 6年实盘 RBA 体检档案 & 个人五条铁血军规</div>`
+    + `<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(ar.headline || '')}</div></div>`
+    + `<span class="brief-toggle">展开军规 ▾</span>`
+    + `</div>`
+    + `<div class="rules-body">`
+    + `<div class="stat-strip" style="margin-top:0;margin-bottom:9px;grid-template-columns:repeat(2,minmax(0,1fr));">${statsHtml}</div>`
+    + rulesHtml
+    + `</div></div>`;
+}
+
+function renderRedteamQuickBar() {
+  const el = $('redteamQuickBar');
+  if (!el) return;
+  const b = STATE.briefs || {};
+  const isLocked = !!(b.encrypted && STATE.briefLocked);
+  const items = (b.redteam && b.redteam.items) || [];
+  if (isLocked || !items.length) {
+    el.innerHTML = '';
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+  const chips = items.map(it => {
+    const cls = it.audit_gate === 'Veto' || it.total_score < 45 ? 'up' : (it.total_score >= 70 ? 'brand' : '');
+    const ico = it.source_group && it.source_group.includes('实盘') ? '⭐' : (it.audit_gate === 'Veto' ? '🔴' : (it.total_score >= 70 ? '🟢' : '🟡'));
+    return `<span class="pill ${cls}" style="cursor:pointer;" onclick="openRedteamDrawer('${esc(it.code6)}')">${ico}${esc(it.name)} <b>${it.total_score}</b></span>`;
+  }).join('');
+  el.innerHTML = `<div class="card" style="margin-bottom:10px;">`
+    + `<div class="card-hd" style="margin-bottom:6px;"><div class="card-title">🛡️ 20股多智能体红队尽调速查（点击弹出三方详单）</div><span class="card-meta">🔒 AES-GCM 密文保护</span></div>`
+    + `<div class="pill-row" style="margin-bottom:0;">${chips}</div>`
     + `</div>`;
 }
 
@@ -2986,6 +3797,11 @@ function renderBoshi() {
       || String(r.signal_label || '').toLowerCase().includes(kw)
     );
   }
+  if (STATE.dualAuditFilter === 'no_red') {
+    list = list.filter(r => r.tang_status !== 'RED');
+  } else if (STATE.dualAuditFilter === 'f5d_pass') {
+    list = list.filter(r => r.f5d_tier === 'tier_c' || r.f5d_tier === 'tier_b');
+  }
 
   // 蓝色钻石风险提示横幅
   const warnBox = $('dualWarnBox');
@@ -2999,7 +3815,7 @@ function renderBoshi() {
     }
   }
 
-  const dLimit = (STATE.dualShowAll || kw || STATE.dualBucket !== 'all_act') ? Math.min(list.length, 60) : 14;
+  const dLimit = (STATE.dualShowAll || kw || STATE.dualBucket !== 'all_act' || STATE.dualAuditFilter !== 'all') ? Math.min(list.length, 60) : 14;
   const dSlice = list.slice(0, dLimit);
   $('boshiMeta').textContent = `当前匹配 ${list.length} 只`;
   $('boshiList').innerHTML = dSlice.map(r => {
@@ -3013,6 +3829,12 @@ function renderBoshi() {
     const secTag = sec3r
       ? `<span class="badge b-up">🔴行业小黄人</span>`
       : (secR50 != null ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">行业R50:${Math.round(secR50)}</span>` : '');
+    const tangTag = _tangBadge(r);
+    const f5dTag = _f5dBadge(r);
+    const rtBtn = _rtBtn(r.code6);
+    const lq = STATE.liveQuotes && STATE.liveQuotes[r.code6];
+    const dispClose = lq ? lq.price : r.close;
+    const dispPct = lq ? lq.pct : r.pct_chg;
     const turnTxt = r.turnover_rate != null ? ` · 换手 ${Number(r.turnover_rate).toFixed(1)}%` : '';
     const ddVal = r.dd120_pct != null ? r.dd120_pct : r.max_dd120_pct;
     const ddTxt = ddVal != null ? `${ddVal}%` : '—';
@@ -3023,11 +3845,12 @@ function renderBoshi() {
       + `<div class="sc-row1">`
       + `<div class="sc-left">`
       + `<span class="badge ${bCls}" style="margin-left:0;margin-right:4px;">${esc(r.signal_label || eng)}</span>`
-      + `<span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>${nbTag}${secTag}`
+      + `<span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>${tangTag}${f5dTag}${nbTag}${secTag}`
       + `<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(r.industry || '—')} · 成交额 ${r.amount_yi ?? '—'}亿${turnTxt}${r.circ_mv_yi ? ` · 流通${Math.round(r.circ_mv_yi)}亿` : ''}</div>`
       + `</div>`
-      + `<div class="sc-right"><div class="sc-amt ${pCls(r.pct_chg)}">¥${r.close ?? '—'}</div><div class="sc-pct ${pCls(r.pct_chg)}">${fPct(r.pct_chg)}</div></div>`
+      + `<div class="sc-right"><div class="sc-amt ${pCls(dispPct)}">¥${dispClose ?? '—'}${lq ? '⚡' : ''}</div><div class="sc-pct ${pCls(dispPct)}">${fPct(dispPct)}</div></div>`
       + `</div>`
+      + _f5dStrip(r)
       + `<div class="rps-bars">${_mkRpsBox('RPS50', r.rps50)}${_mkRpsBox('RPS120', r.rps120)}${_mkRpsBox('RPS250', r.rps250)}</div>`
       + `<div class="zt-kv" style="margin-bottom:6px;">`
       + (isWatchOnly
@@ -3038,36 +3861,74 @@ function renderBoshi() {
           + `<div><span>建议单笔仓位</span><b>${r.suggested_weight_pct ?? '—'}%</b></div>`
           + `<div><span>偏MA20 / 回撤</span><b>${r.ext_ma20_pct != null ? (r.ext_ma20_pct > 0 ? '+' : '') + r.ext_ma20_pct + '%' : '—'} / ${ddTxt}</b></div>`)
       + `</div>`
-      + `<div class="sc-row2"><span>💡 ${esc(winTxt ? '[' + winTxt + '] ' : '')}${esc(r.exit_hint || '')}</span>${qLinks(r.code6, r.std_code)}</div>`
+      + `<div class="sc-row2"><span>💡 ${esc(winTxt ? '[' + winTxt + '] ' : '')}${esc(r.exit_hint || '')}</span><span style="display:inline-flex;align-items:center;gap:5px;">${rtBtn}${qLinks(r.code6, r.std_code)}</span></div>`
       + `</div></div>`;
-  }).join('') || '<div class="empty">当前策略桶下无符合条件标的（弱市/缩量期系统自动风控过滤）</div>';
+  }).join('') || '<div class="empty">当前筛选条件下无匹配标的（可切换顶部排雷过滤或策略桶）</div>';
   if ($('dualMore')) {
     $('dualMore').innerHTML = list.length > dSlice.length
       ? `<button class="more-btn" onclick="STATE.dualShowAll=true;renderBoshi()">展开查看全部 ${list.length} 只信号（剩余 ${list.length - dSlice.length} 只）▾</button>`
       : '';
   }
 
-  // 渲染 2023-2026 四年回测实证摘要表
+  // 渲染近 10 日蓄势重现榜
+  const accumCard = $('accumReappearCard'), accumList = $('accumList');
+  const accumRows = dual.accum_reappear_top || [];
+  if (accumCard && accumList) {
+    if (accumRows.length) {
+      accumCard.classList.remove('hidden');
+      if ($('accumMeta')) $('accumMeta').textContent = `Top ${Math.min(8, accumRows.length)} / 共 ${accumRows.length} 只`;
+      accumList.innerHTML = accumRows.slice(0, 8).map((a, idx) =>
+        `<div class="scard"><div class="scard-body">`
+        + `<div class="sc-row1">`
+        + `<div class="sc-left"><span class="sc-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span><span class="sc-name">${esc(a.name)}</span><span class="sc-code">${a.code6}</span>${_tangBadge(a)}${_f5dBadge(a)}${a.ind_three_red ? '<span class="badge b-up">🔴行业三线红</span>' : ''}`
+        + `<div class="sub" style="font-size:11.3px;margin-top:3px;">${esc(a.industry || '—')} · 10日触发 <b>${a.trigger_count_10d}次</b> · 15日振幅仅 <b>${a.tight15_pct}%</b></div></div>`
+        + `<div class="sc-right"><div class="sc-amt ${pCls(a.pct_chg)}">¥${a.close ?? '—'}</div><div class="sc-pct sub">蓄势 ${a.accum_score ?? '—'}</div></div>`
+        + `</div>`
+        + _f5dStrip(a)
+        + `<div class="sc-row2"><span>RPS ${Math.round(a.rps50 || 0)}/${Math.round(a.rps120 || 0)} · 参考止损 ¥${a.ref_stop ?? '—'}</span><span style="display:inline-flex;align-items:center;gap:5px;">${_rtBtn(a.code6)}${qLinks(a.code6)}</span></div>`
+        + `</div></div>`
+      ).join('');
+    } else {
+      accumCard.classList.add('hidden');
+    }
+  }
+
+  // 渲染进攻端双权威实证表（任务 ⑤ 2024-2026 纯样本外五维过滤 + 任务 ③ 4年消融）
+  const v2bt = dual.v2_backtests || {};
+  const oos = v2bt.tao_forensic_oos || {};
+  const abl = v2bt.boshi_ablation_4y || {};
   const bt = dual.backtest_summary || {};
   const btCard = $('btSummaryCard');
-  if (btCard && bt.strategies && bt.strategies.length) {
+  if (btCard && ((oos.strategies && oos.strategies.length) || (abl.strategies && abl.strategies.length) || (bt.strategies && bt.strategies.length))) {
     btCard.classList.remove('hidden');
-    if ($('btMeta')) $('btMeta').textContent = `${bt.period || '2023–2026'} · 零未来函数`;
-    const rowsHtml = bt.strategies.map((s, idx) =>
-      `<tr><td><b>${idx < 2 ? '🏆 ' : ''}${esc(s.label)}</b></td>`
+    if ($('btOosTableWrap')) {
+      if (oos.strategies && oos.strategies.length) {
+        const oRows = oos.strategies.map((s, idx) =>
+          `<tr><td><b>${esc(s.label)}</b></td>`
+          + `<td class="mono ${pCls(s.total_ret_pct)}"><b>${fPct(s.total_ret_pct)}</b></td>`
+          + `<td class="mono ${pCls(s.cagr_pct)}">${fPct(s.cagr_pct)}</td>`
+          + `<td class="mono down">${s.max_dd_pct != null ? Number(s.max_dd_pct).toFixed(1) + '%' : '—'}</td>`
+          + `<td class="mono ${s.sharpe >= 1 ? 'up' : ''}"><b>${s.sharpe ?? '—'}</b></td>`
+          + `<td class="mono">${s.payoff_ratio != null ? Number(s.payoff_ratio).toFixed(2) : '—'}</td></tr>`
+        ).join('') + (oos.benchmarks || []).map(b =>
+          `<tr class="bench-row"><td>📊 基准·${esc(b.name)}</td><td class="mono ${pCls(b.total_ret_pct)}">${fPct(b.total_ret_pct)}</td><td class="mono">${fPct(b.cagr_pct)}</td><td class="mono down">${b.max_dd_pct}%</td><td class="sub">—</td><td class="sub">—</td></tr>`
+        ).join('');
+        $('btOosTableWrap').innerHTML = `<table class="bt-tbl"><thead><tr><th>2024–2026 纯样本外五维硬过滤 (T+1实盘约束)</th><th>总收益</th><th>年化</th><th>最大回撤</th><th>夏普</th><th>盈亏比</th></tr></thead><tbody>${oRows}</tbody></table>`;
+      } else {
+        $('btOosTableWrap').innerHTML = '';
+      }
+    }
+    const aList = (abl.strategies && abl.strategies.length) ? abl.strategies : (bt.strategies || []);
+    const aRows = aList.map(s =>
+      `<tr><td><b>${esc(s.label)}</b></td>`
       + `<td class="mono ${pCls(s.total_ret_pct)}"><b>${fPct(s.total_ret_pct)}</b></td>`
       + `<td class="mono ${pCls(s.cagr_pct)}">${fPct(s.cagr_pct)}</td>`
       + `<td class="mono down">${s.max_dd_pct != null ? Number(s.max_dd_pct).toFixed(1) + '%' : '—'}</td>`
-      + `<td class="mono">${s.win_rate_pct != null ? Number(s.win_rate_pct).toFixed(1) + '%' : '—'}</td>`
+      + `<td class="mono">${s.sharpe != null ? s.sharpe : (s.win_rate_pct != null ? Number(s.win_rate_pct).toFixed(1) + '%' : '—')}</td>`
       + `<td class="mono">${s.payoff_ratio != null ? Number(s.payoff_ratio).toFixed(2) : '—'}</td></tr>`
-    ).join('') + (bt.benchmarks || []).map(b =>
-      `<tr class="bench-row"><td>📊 基准·${esc(b.name)}</td>`
-      + `<td class="mono ${pCls(b.total_ret_pct)}">${fPct(b.total_ret_pct)}</td>`
-      + `<td class="mono ${pCls(b.cagr_pct)}">${b.cagr_pct != null ? fPct(b.cagr_pct) : '—'}</td>`
-      + `<td class="mono down">${b.max_dd_pct != null ? Number(b.max_dd_pct).toFixed(1) + '%' : '—'}</td>`
-      + `<td class="sub">—</td><td class="sub">—</td></tr>`
     ).join('');
-    $('btTableWrap').innerHTML = `<table class="bt-tbl"><thead><tr><th>策略 / 基准</th><th>总收益</th><th>年化</th><th>最大回撤</th><th>胜率</th><th>盈亏比</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+    $('btTableWrap').innerHTML = `<table class="bt-tbl"><thead><tr><th>2023–2026 四年消融实证 (真实摩擦成本)</th><th>总收益</th><th>年化</th><th>最大回撤</th><th>夏普</th><th>盈亏比</th></tr></thead><tbody>${aRows}</tbody></table>`;
+    if ($('btAblationNote')) $('btAblationNote').textContent = abl.note || '';
   } else if (btCard) {
     btCard.classList.add('hidden');
   }
@@ -3078,6 +3939,105 @@ function renderBoshi() {
     return `<div class="mini-row"><span><b>${esc(x.name)}</b> <span class="sub mono">${x.close ?? '—'}</span></span>`
       + `<span><b class="mono ${pCls(x.pct_chg)}" style="margin-right:8px;">${fPct(x.pct_chg)}</b><span class="s ${sc}">${esc(x.state || '—')}</span></span></div>`;
   }).join('');
+
+  renderTianjieDefensive();
+}
+
+/* ================= 渲染防守端：天阶高股息 × 唐朝财报排雷核心底仓 Top 16 ================= */
+function renderTianjieDefensive() {
+  const tj = STATE.data && STATE.data.tianjie_defensive;
+  const s4El = $('defS4Card'), kpiEl = $('defAuditKpis'), listEl = $('defTop16List');
+  if (!tj || !tj.ok) {
+    if (listEl) listEl.innerHTML = '<div class="empty">暂无天阶高股息防守池数据</div>';
+    return;
+  }
+  const s4 = tj.s4_allocation || {};
+  const ps = tj.portfolio_stats || {};
+  const ac = tj.audit_counts || {};
+  const ap = tj.audit_pct || {};
+
+  if (s4El) {
+    const eq = Number(s4.target_equity_pct || 45), bd = Number(s4.target_bond_pct || 55);
+    s4El.innerHTML = `<div class="s4-strip">`
+      + `<div class="card-hd" style="margin-bottom:4px;"><div class="card-title">⚖️ S4 臧蔚/徐大为 PE 动态股债再平衡指令</div><span class="badge ${s4.in_peak_cooldown ? 'b-warn' : 'b-green'}">${s4.in_peak_cooldown ? '❄️ 高位回落冻结保护期' : '🟢 低估建仓期'}</span></div>`
+      + `<div style="font-size:12.2px;">沪深300 PE <b class="mono">${s4.csi300_pe}x</b>（10年 <b class="mono">${s4.pe_quantile_10y_pct}%</b> 分位）→ 建议配置 <b>权益底仓 ${eq}%</b> + <b>国债/短债 ${bd}%</b>（历史十年 9/10 年正收益，最大回撤仅 <b>-19.8%</b>）</div>`
+      + `<div class="s4-alloc-bar"><div class="s4-eq" style="width:${eq}%"></div><div class="s4-bd" style="width:${bd}%"></div></div>`
+      + `<div class="sub" style="font-size:11.2px;">📌 ${esc(s4.unlock_hint || '')} · 组合操作：非银个股涨 +30% 止盈轮换更高息净白股，银行股息 ≥5% 豁免长持。</div>`
+      + `</div>`;
+  }
+
+  if (kpiEl) {
+    kpiEl.innerHTML = [
+      { cls: 'k-up', lbl: '🔴 唐朝红牌否决', val: `<span class="up">${ac.RED ?? '—'}</span>`, sub: `占全市场 ${ap.RED ?? '—'}% (5583股)` },
+      { cls: 'k-down', lbl: '🟢 绿灯净白池', val: `<span class="down">${ac.GREEN ?? '—'}</span>`, sub: `占 ${ap.GREEN ?? '—'}% · 天阶合格 ${tj.qualified_count ?? 32}只` },
+      { cls: 'k-brand', lbl: '🛡️ 终选 Top 16 估值', val: `<span style="color:var(--brand);">${ps.weighted_pe ?? '—'}x</span>`, sub: `加权扣非ROE ${ps.weighted_roe_pct ?? '—'}% · ${ps.industries ?? 10}行业` },
+      { cls: 'k-purple', lbl: '💰 预期股息率', val: `<span class="up">${ps.weighted_exp_div_pct ?? '—'}%</span>`, sub: `含注销回购回报 >6.35%` }
+    ].map(k => `<div class="kpi ${k.cls}" style="cursor:default;"><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+  }
+
+  if ($('defPortfolioMeta')) {
+    $('defPortfolioMeta').textContent = `扫描日 ${fDate(tj.scan_date)} · 暴雷提前1-3年召回率 ${tj.thunder_recall}`;
+  }
+
+  let rows = (tj.top16 || []).slice();
+  if (STATE.defTier !== 'all') rows = rows.filter(r => r.tier === STATE.defTier);
+  const kw = (STATE.defKw || '').toLowerCase();
+  if (kw) {
+    rows = rows.filter(r =>
+      String(r.code6 || '').includes(kw)
+      || String(r.name || '').toLowerCase().includes(kw)
+      || String(r.industry || '').toLowerCase().includes(kw)
+      || String(r.thesis || '').toLowerCase().includes(kw)
+    );
+  }
+
+  if (listEl) {
+    listEl.innerHTML = rows.map(r => {
+      const tCls = r.tier === 'A' ? 'b-purple' : 'b-brand';
+      return `<div class="scard ${r.tier === 'A' ? 'resonance' : ''}"><div class="scard-body">`
+        + `<div class="sc-row1">`
+        + `<div class="sc-left">`
+        + `<span class="badge ${tCls}" style="margin-left:0;margin-right:4px;">${esc(r.tier_rank)}</span>`
+        + `<span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>`
+        + `<span class="badge b-green">🟢唐朝净白</span>`
+        + `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(r.industry)}</span>`
+        + `<div class="sub" style="font-size:11.3px;margin-top:3px;">${esc(r.grade)} · 建议权重 <b class="mono">${r.weight_pct}%</b></div>`
+        + `</div>`
+        + `<div class="sc-right"><div class="sc-amt up">${Number(r.exp_div_pct || 0).toFixed(2)}%</div><div class="sc-pct sub">预期股息</div></div>`
+        + `</div>`
+        + `<div class="zt-kv" style="margin:7px 0 6px;">`
+        + `<div><span>PE / PB</span><b class="mono">${r.pe_ttm}x / ${r.pb}x</b></div>`
+        + `<div><span>扣非 ROE</span><b class="mono">${r.core_roe_pct}%</b></div>`
+        + `<div><span>静态股息</span><b class="mono">${r.static_dv_pct}%</b></div>`
+        + `</div>`
+        + `<div class="sub" style="font-size:11.4px;line-height:1.45;margin-bottom:6px;">💎 ${esc(r.thesis)}</div>`
+        + `<div class="sc-row2"><span class="sub">非银 +30% 止盈轮换 · 银行 ≥5% 豁免</span><span style="display:inline-flex;align-items:center;gap:5px;">${_rtBtn(r.code6)}${qLinks(r.code6)}</span></div>`
+        + `</div></div>`;
+    }).join('') || '<div class="empty">无匹配的防守底仓标的</div>';
+  }
+
+  const trapsCard = $('defTrapsCard'), trapsList = $('defTrapsList');
+  if (trapsCard && trapsList && tj.excluded_traps && tj.excluded_traps.length) {
+    trapsCard.classList.remove('hidden');
+    trapsList.innerHTML = tj.excluded_traps.map(t =>
+      `<div class="trap-item"><b>⛔ ${esc(t.name)} <span class="mono">${t.code6}</span></b> <span class="sub">(${esc(t.bait)})</span><div style="margin-top:3px;">${esc(t.reason)}</div></div>`
+    ).join('');
+  }
+
+  const bt10Card = $('defBt10yCard'), bt10Wrap = $('defBt10yWrap');
+  if (bt10Card && bt10Wrap && tj.backtest_10y && tj.backtest_10y.length) {
+    bt10Card.classList.remove('hidden');
+    const bRows = tj.backtest_10y.map(s =>
+      `<tr class="${s.is_bench ? 'bench-row' : ''}"><td><b>${esc(s.label)}</b></td>`
+      + `<td class="mono ${pCls(s.total_ret_pct)}"><b>${fPct(s.total_ret_pct)}</b></td>`
+      + `<td class="mono ${pCls(s.cagr_pct)}">${fPct(s.cagr_pct)}</td>`
+      + `<td class="mono down">${Number(s.max_dd_pct || 0).toFixed(1)}%</td>`
+      + `<td class="mono">${s.sharpe ?? '—'}</td>`
+      + `<td class="mono">${esc(s.pos_years || '—')}</td>`
+      + `<td class="mono">${s.delisted_hits > 0 ? `<span class="up">${s.delisted_hits}次</span>` : '0次'}</td></tr>`
+    ).join('');
+    bt10Wrap.innerHTML = `<table class="bt-tbl"><thead><tr><th>2017–2026 十年防守赛马 (含退市股/分红税)</th><th>总收益</th><th>年化</th><th>最大回撤</th><th>夏普</th><th>正收益年</th><th>退市雷</th></tr></thead><tbody>${bRows}</tbody></table>`;
+  }
 }
 
 /* ================= 轻量零依赖 Markdown 渲染器（含金融涨跌色自动高亮） ================= */
@@ -3211,6 +4171,8 @@ function renderBriefs() {
   $('briefsMeta').innerHTML = (b.updated_at ? `已同步 ${readyCount}/${sched.length} 项 · ${esc(b.updated_at.slice(5, 16))}` : `排班 ${sched.length} 项定时任务`) + lockBtnHtml;
 
   renderPortfolioCockpit();
+  renderAccountRules();
+  renderRedteamQuickBar();
 
   if (isLocked) {
     $('briefList').innerHTML = `<div class="lock-card">`
@@ -3324,6 +4286,13 @@ if ($('secRpsChips')) {
 if ($('secRpsSearch')) {
   $('secRpsSearch').addEventListener('input', e => { STATE.secKw = e.target.value.trim(); renderSectorEtfRadar(); });
 }
+if ($('stockSubTabs')) {
+  $('stockSubTabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-ssub]');
+    if (!b) return;
+    switchStockSub(b.dataset.ssub);
+  });
+}
 if ($('dualChips')) {
   $('dualChips').addEventListener('click', e => {
     const b = e.target.closest('[data-db]');
@@ -3332,9 +4301,31 @@ if ($('dualChips')) {
     renderBoshi();
   });
 }
+if ($('dualAuditChips')) {
+  $('dualAuditChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-daf]');
+    if (!b) return;
+    STATE.dualAuditFilter = b.dataset.daf;
+    $('dualAuditChips').querySelectorAll('.chip').forEach(x => x.classList.toggle('active', x === b));
+    renderBoshi();
+  });
+}
 if ($('dualSearch')) {
   $('dualSearch').addEventListener('input', e => { STATE.dualKw = e.target.value.trim(); renderBoshi(); });
 }
+if ($('defTierChips')) {
+  $('defTierChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-dt]');
+    if (!b) return;
+    STATE.defTier = b.dataset.dt;
+    $('defTierChips').querySelectorAll('.chip').forEach(x => x.classList.toggle('active', x === b));
+    renderTianjieDefensive();
+  });
+}
+if ($('defSearch')) {
+  $('defSearch').addEventListener('input', e => { STATE.defKw = e.target.value.trim(); renderTianjieDefensive(); });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRedteamDrawer(); });
 
 $('amtChips').addEventListener('click', e => {
   const b = e.target.closest('[data-af]');
