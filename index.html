@@ -4,7 +4,12 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="复盘雷达" />
 <meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" href="./icons/favicon-64.png" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>A股复盘雷达 · 手机随身看板</title>
 <style>
   :root {
@@ -970,6 +975,7 @@
     </div>
     <div class="top-actions">
       <select class="date-sel hidden" id="dateSel" title="切换历史归档日期"></select>
+      <button class="icon-btn hidden" id="installBtn" title="一键安装为手机桌面App">📲 安装</button>
       <button class="icon-btn primary" id="liveBtn" title="手机直连东财刷新最新涨停/炸板/跌停">⟳ 盘中刷新</button>
       <button class="icon-btn" id="themeBtn" title="切换亮/暗色">🌙</button>
     </div>
@@ -2654,7 +2660,39 @@ $('briefChips').addEventListener('click', e => {
   renderBriefs();
 });
 
+/* ================= PWA 安装引导与 Service Worker 注册 ================= */
+let _deferredInstallPrompt = null;
+function initPWA() {
+  try {
+    const isHttp = (location.protocol === 'http:' || location.protocol === 'https:') && location.hostname && location.hostname !== 't3-page.localhost';
+    if (!isHttp) return;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      _deferredInstallPrompt = e;
+      if ($('installBtn')) $('installBtn').classList.remove('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+      _deferredInstallPrompt = null;
+      if ($('installBtn')) $('installBtn').classList.add('hidden');
+      toast('📲 已安装「复盘雷达」到手机桌面');
+    });
+    if ($('installBtn')) {
+      $('installBtn').addEventListener('click', async () => {
+        if (!_deferredInstallPrompt) return;
+        _deferredInstallPrompt.prompt();
+        try { await _deferredInstallPrompt.userChoice; } catch (_) {}
+        _deferredInstallPrompt = null;
+        $('installBtn').classList.add('hidden');
+      });
+    }
+  } catch (_) {}
+}
+
 initTheme();
+initPWA();
 loadInitial();
 </script>
 </body>
