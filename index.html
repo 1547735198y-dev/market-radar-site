@@ -1636,10 +1636,10 @@
   @media (min-width: 600px) { .cmd-checks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .cmd-chk {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    padding: 6px 9px; border-radius: 9px;
+    padding: 6px 8px; border-radius: 9px; min-width: 0; overflow: hidden;
     background: rgba(255, 255, 255, 0.055);
     border: 1px solid rgba(255, 255, 255, 0.09);
-    font-size: 11px; color: #cbd5e1;
+    font-size: 10.5px; color: #cbd5e1;
   }
   .cmd-chk.pass { background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.35); color: #a7f3d0; }
   .cmd-chk.is-key { border-color: rgba(251, 113, 133, 0.45); }
@@ -1832,7 +1832,7 @@
       <div class="card" id="breadthCard"></div>
       <div class="card">
         <div class="card-hd">
-          <div class="card-title">六大指数 · 薄底快靴</div>
+          <div class="card-title">六大指数 · 涨跌快览</div>
           <span class="card-meta" id="idxMeta"></span>
         </div>
         <div id="idxChart" style="flex:1;display:flex;align-items:center;"></div>
@@ -2843,11 +2843,17 @@ function renderTaoMidHero() {
     + `<span class="cmd-chip" onclick="openStockSub('attack')">柳叶刀：${esc(reg.scalpel_state || '—')}</span>`;
 
   const checksHtml = (tm.checks || []).map(c => {
-    const shortLbl = String(c.label || '').replace('站上', '').replace('周线RSI(6)翻多≥50', '周RSI≥50');
-    const shortTgt = String(c.target || '').replace(/\s*·\s*约/, '/').replace('点', '');
+    const shortLbl = String(c.label || '')
+      .replace('站上', '')
+      .replace('周线RSI(6)翻多≥50', '周RSI≥50')
+      .replace(/^\d+\s*\/\s*50日线$/, '颈线/MA50');
+    const shortTgt = String(c.target || '')
+      .replace(/\s*·\s*约/, '/')
+      .replace(/\s*\/\s*/g, '/')
+      .replace('点', '');
     return `<div class="cmd-chk ${c.passed ? 'pass' : ''} ${c.is_key ? 'is-key' : ''}">`
-      + `<span style="white-space:nowrap;">${c.passed ? '✓' : '·'} ${esc(shortLbl)}</span>`
-      + `<span class="mono" style="opacity:0.85;white-space:nowrap;">${esc(shortTgt)}</span>`
+      + `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.passed ? '✓' : '·'} ${esc(shortLbl)}</span>`
+      + `<span class="mono" style="opacity:0.85;white-space:nowrap;flex-shrink:0;">${esc(shortTgt)}</span>`
       + `</div>`;
   }).join('');
 
@@ -4076,8 +4082,8 @@ function renderBoshi() {
   const taoBull = !!reg.tao_mid_bull;
 
   $('boshiThermGrid').innerHTML = [
-    { cls: 'k-brand', lbl: '薄底快靴环境', val: esc(reg.label || '—'), sub: `建议总仓 ≤ ${reg.env_pos_cap_pct != null ? Math.round(reg.env_pos_cap_pct) : '—'}%` },
-    { cls: taoBull ? 'k-up' : 'k-down', lbl: '陶博士中期(周RSI)', val: `<span class="${taoBull ? 'up' : 'down'}" style="font-size:16px;">${esc(reg.tao_mid_signal || '观察中')}</span>`, sub: `深证综指 ${reg.tao_399106_close ?? '—'} · 关口 2100` },
+    { cls: 'k-brand', lbl: '大盘中期环境', val: esc(reg.label || '—'), sub: `建议总仓 ≤ ${reg.env_pos_cap_pct != null ? Math.round(reg.env_pos_cap_pct) : '—'}%` },
+    { cls: taoBull ? 'k-up' : 'k-down', lbl: '陶博士中期(周RSI)', val: `<span class="${taoBull ? 'up' : 'down'}" style="font-size:16px;">${esc(reg.tao_mid_signal || '观察中')}</span>`, sub: `深证综指 ${reg.tao_399106_close ?? '—'} · 颈线 ${(d.tao_mid && d.tao_mid.key_level) || 2100}` },
     { cls: 'k-warn', lbl: '结构宽度 / 柳叶刀', val: `${th.mtp_rps_count ?? '—'}<span style="font-size:12px;"> 双强</span>`, sub: `柳叶刀：${esc(reg.scalpel_state || '—')}` },
     { cls: 'k-purple', lbl: '双引擎信号', val: `<span class="${actTotal ? 'up' : 'sub'}">${actTotal}</span><span style="font-size:12px;"> 可行动</span>`, sub: `双引擎共振 ${resCnt} 只 · ${fDate(d.trend_date).slice(5)}` }
   ].map(k =>
@@ -4296,7 +4302,7 @@ function renderTianjieDefensive() {
   if (s4El) {
     const eq = Number(s4.target_equity_pct || 45), bd = Number(s4.target_bond_pct || 55);
     s4El.innerHTML = `<div class="s4-strip">`
-      + `<div class="card-hd" style="margin-bottom:4px;"><div class="card-title">⚖️ S4 臧蔚/徐大为 PE 动态股债再平衡指令</div><span class="badge ${s4.in_peak_cooldown ? 'b-warn' : 'b-green'}">${s4.in_peak_cooldown ? '❄️ 高位回落冻结保护期' : '🟢 低估建仓期'}</span></div>`
+      + `<div class="card-hd" style="margin-bottom:4px;"><div class="card-title">⚖️ S4 天阶 × 估值水位 动态股债再平衡指令</div><span class="badge ${s4.in_peak_cooldown ? 'b-warn' : 'b-green'}">${s4.in_peak_cooldown ? '❄️ 高位回落冻结保护期' : '🟢 低估建仓期'}</span></div>`
       + `<div style="font-size:12.2px;">沪深300 PE <b class="mono">${s4.csi300_pe}x</b>（10年 <b class="mono">${s4.pe_quantile_10y_pct}%</b> 分位）→ 建议配置 <b>权益底仓 ${eq}%</b> + <b>国债/短债 ${bd}%</b>（历史十年 9/10 年正收益，最大回撤仅 <b>-19.8%</b>）</div>`
       + `<div class="s4-alloc-bar"><div class="s4-eq" style="width:${eq}%"></div><div class="s4-bd" style="width:${bd}%"></div></div>`
       + `<div class="sub" style="font-size:11.2px;">📌 ${esc(s4.unlock_hint || '')} · 组合操作：非银个股涨 +30% 止盈轮换更高息净白股，银行股息 ≥5% 豁免长持。</div>`
