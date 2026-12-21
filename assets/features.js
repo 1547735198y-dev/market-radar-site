@@ -50,6 +50,12 @@ function renderLiveAlertBar() {
 }
 
 /* ================= 2. P1 原生 SVG 分时图 + 60日K线抽屉 ================= */
+function switchChartScale(mode) {
+  STATE.chart.scaleMode = mode === 'sym' ? 'sym' : 'auto';
+  safeSet(CHART_SCALE_KEY, STATE.chart.scaleMode);
+  renderChartDrawer();
+}
+
 function renderMinuteSVG(minData, stopPrice) {
   if (!minData || !minData.pts || minData.pts.length < 2) {
     return '<div class="empty">暂无当日分时数据</div>';
@@ -57,29 +63,64 @@ function renderMinuteSVG(minData, stopPrice) {
   const pts = minData.pts;
   const pre = Number(minData.preClose || pts[0].px || 0);
   const dec = pre < 5 ? 3 : 2;
-  const W = 540, H = 250, padL = 48, padR = 44, topT = 16, topH = 148, volT = 176, volH = 52;
-  const totalSlots = Math.max(241, pts.length);
+  const W = 560, H = 266, padL = 52, padR = 50, topT = 16, topH = 162, volT = 190, volH = 54;
+  const totalSlots = Math.max(242, pts.length);
   const xAt = i => padL + (i / (totalSlots - 1)) * (W - padL - padR);
 
-  let maxDev = pre * 0.012;
+  // 严格按实际分时价与已校验的 VWAP 确定价格区间，绝不让异常值或远距止损位拉伸压缩分时曲线
+  let dataHi = -Infinity, dataLo = Infinity;
+  let pxHi = -Infinity, pxLo = Infinity;
   pts.forEach(p => {
-    const d1 = Math.abs(p.px - pre);
-    if (d1 > maxDev) maxDev = d1;
-    if (p.vwap && Math.abs(p.vwap - pre) > maxDev) maxDev = Math.abs(p.vwap - pre);
+    if (p.px > pxHi) pxHi = p.px;
+    if (p.px < pxLo) pxLo = p.px;
+    if (p.px > dataHi) dataHi = p.px;
+    if (p.px < dataLo) dataLo = p.px;
   });
-  if (stopPrice != null && Math.abs(stopPrice - pre) <= pre * 0.12) {
-    maxDev = Math.max(maxDev, Math.abs(stopPrice - pre) * 1.08);
+  const vwapLoBound = pxLo * 0.94;
+  const vwapHiBound = pxHi * 1.06;
+  pts.forEach(p => {
+    if (p.vwap != null && isFinite(p.vwap) && p.vwap >= vwapLoBound && p.vwap <= vwapHiBound) {
+      if (p.vwap > dataHi) dataHi = p.vwap;
+      if (p.vwap < dataLo) dataLo = p.vwap;
+    }
+  });
+
+  const isLowVol = pre < 5 || Boolean(minData.isIdx);
+  const minHalfDev = pre * (isLowVol ? 0.003 : 0.005);
+  const upDev = Math.max(0, dataHi - pre);
+  const dnDev = Math.max(0, pre - dataLo);
+  const symDev = Math.max(upDev, dnDev, minHalfDev) * 1.07;
+  const mode = (STATE.chart && STATE.chart.scaleMode) || 'auto';
+  const isBalanced = Math.max(upDev, dnDev) <= minHalfDev
+    || (Math.min(upDev, dnDev) >= Math.max(upDev, dnDev) * 0.35);
+
+  let hi, lo;
+  if (mode === 'sym' || isBalanced) {
+    hi = pre + symDev;
+    lo = Math.max(0.001, pre - symDev);
+  } else {
+    // 单边行情智能满屏：紧贴当日实盘振幅并保留昨收参考线，避免50%空白区压缩走势
+    const rawHi = Math.max(dataHi, pre);
+    const rawLo = Math.min(dataLo, pre);
+    const span = Math.max(rawHi - rawLo, minHalfDev * 2);
+    const pad = span * 0.12;
+    hi = rawHi + pad;
+    lo = Math.max(0.001, rawLo - pad);
   }
-  maxDev *= 1.08;
-  const hi = pre + maxDev;
-  const lo = Math.max(0.001, pre - maxDev);
+
   const yAt = v => topT + ((hi - v) / Math.max(1e-6, hi - lo)) * topH;
   const preY = yAt(pre);
+  const midVal = (hi + lo) / 2;
+  const midY = yAt(midVal);
 
   const pxPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(p.px).toFixed(1)}`).join(' ');
   const areaPath = `${pxPath} L${xAt(pts.length - 1).toFixed(1)},${(topT + topH).toFixed(1)} L${xAt(0).toFixed(1)},${(topT + topH).toFixed(1)} Z`;
 
-  const vwapPts = pts.map((p, i) => (p.vwap ? `${xAt(i).toFixed(1)},${yAt(p.vwap).toFixed(1)}` : null)).filter(Boolean);
+  const vwapPts = pts.map((p, i) => (
+    p.vwap != null && isFinite(p.vwap) && p.vwap >= vwapLoBound && p.vwap <= vwapHiBound
+      ? `${xAt(i).toFixed(1)},${yAt(p.vwap).toFixed(1)}`
+      : null
+  )).filter(Boolean);
   const vwapPath = vwapPts.length > 2 ? ('M' + vwapPts.join(' L')) : '';
 
   const maxVol = Math.max(1, ...pts.map(p => p.dVol));
@@ -92,30 +133,51 @@ function renderMinuteSVG(minData, stopPrice) {
     volBars += `<rect x="${(xAt(i) - bw / 2).toFixed(1)}" y="${(volT + volH - vh).toFixed(1)}" width="${bw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity="0.72" />`;
   });
 
+  // 止损线仅在自然落入当前分时可视区间内时绘制，不再强行撑大纵轴
   const stopLine = (stopPrice != null && stopPrice >= lo && stopPrice <= hi)
     ? `<line x1="${padL}" y1="${yAt(stopPrice).toFixed(1)}" x2="${W - padR}" y2="${yAt(stopPrice).toFixed(1)}" stroke="var(--up)" stroke-width="1.2" stroke-dasharray="4,3" />`
       + `<text x="${W - padR - 2}" y="${(yAt(stopPrice) - 3).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" font-family="var(--mono)" fill="var(--up)">止损 ${Number(stopPrice).toFixed(dec)}</text>`
     : '';
 
-  const hiPct = pre > 0 ? ((hi / pre - 1) * 100).toFixed(2) : '0.00';
-  const loPct = pre > 0 ? ((lo / pre - 1) * 100).toFixed(2) : '0.00';
-  const noonX = xAt(120);
+  const fmtSignPct = v => {
+    if (!(pre > 0)) return '0.00%';
+    const r = (v / pre - 1) * 100;
+    return `${r > 0.0005 ? '+' : ''}${r.toFixed(2)}%`;
+  };
+  const valCol = v => (v > pre + 1e-6 ? 'var(--up)' : (v < pre - 1e-6 ? 'var(--down)' : 'var(--sub)'));
+
+  const noonIdx = pts.findIndex(p => p.tm >= '13:00');
+  const noonX = xAt(noonIdx > 0 && pts.length >= 200 ? (noonIdx - 0.5) : 120.5);
+  const q1Y = topT + topH * 0.25;
+  const q3Y = topT + topH * 0.75;
+  const showMidLbl = Math.abs(midY - preY) >= 16;
+  const showPreLbl = Math.abs(preY - (topT + 8)) >= 12 && Math.abs(preY - (topT + topH)) >= 12;
+
   const lastPt = pts[pts.length - 1];
   const lastCol = lastPt.px >= pre ? 'var(--up)' : 'var(--down)';
 
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
     + `<rect x="${padL}" y="${topT}" width="${W - padL - padR}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
-    + `<line x1="${padL}" y1="${preY.toFixed(1)}" x2="${W - padR}" y2="${preY.toFixed(1)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3,3" />`
+    + `<line x1="${padL}" y1="${q1Y.toFixed(1)}" x2="${W - padR}" y2="${q1Y.toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.75" />`
+    + `<line x1="${padL}" y1="${midY.toFixed(1)}" x2="${W - padR}" y2="${midY.toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.75" />`
+    + `<line x1="${padL}" y1="${q3Y.toFixed(1)}" x2="${W - padR}" y2="${q3Y.toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.75" />`
+    + `<line x1="${padL}" y1="${preY.toFixed(1)}" x2="${W - padR}" y2="${preY.toFixed(1)}" stroke="var(--muted)" stroke-width="1.1" stroke-dasharray="4,3" />`
     + `<line x1="${noonX.toFixed(1)}" y1="${topT}" x2="${noonX.toFixed(1)}" y2="${topT + topH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`
-    + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--up)">${hi.toFixed(dec)}</text>`
-    + `<text x="${padL - 4}" y="${preY.toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${pre.toFixed(dec)}</text>`
-    + `<text x="${padL - 4}" y="${topT + topH}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--down)">${lo.toFixed(dec)}</text>`
-    + `<text x="${W - padR + 4}" y="${topT + 9}" text-anchor="start" font-size="9.5" font-family="var(--mono)" fill="var(--up)">+${hiPct}%</text>`
-    + `<text x="${W - padR + 4}" y="${preY.toFixed(1)}" text-anchor="start" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">0.00%</text>`
-    + `<text x="${W - padR + 4}" y="${topT + topH}" text-anchor="start" font-size="9.5" font-family="var(--mono)" fill="var(--down)">${loPct}%</text>`
+    + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="${valCol(hi)}">${hi.toFixed(dec)}</text>`
+    + `<text x="${W - padR + 4}" y="${topT + 9}" text-anchor="start" font-size="9.5" font-family="var(--mono)" fill="${valCol(hi)}">${fmtSignPct(hi)}</text>`
+    + (showMidLbl
+      ? `<text x="${padL - 4}" y="${(midY + 3).toFixed(1)}" text-anchor="end" font-size="9.2" font-family="var(--mono)" fill="${valCol(midVal)}" opacity="0.85">${midVal.toFixed(dec)}</text>`
+        + `<text x="${W - padR + 4}" y="${(midY + 3).toFixed(1)}" text-anchor="start" font-size="9.2" font-family="var(--mono)" fill="${valCol(midVal)}" opacity="0.85">${fmtSignPct(midVal)}</text>`
+      : '')
+    + (showPreLbl
+      ? `<text x="${padL - 4}" y="${(preY + 3).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" font-family="var(--mono)" fill="var(--sub)">${pre.toFixed(dec)}</text>`
+        + `<text x="${W - padR + 4}" y="${(preY + 3).toFixed(1)}" text-anchor="start" font-size="9.5" font-weight="700" font-family="var(--mono)" fill="var(--sub)">0.00%</text>`
+      : '')
+    + `<text x="${padL - 4}" y="${topT + topH}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="${valCol(lo)}">${lo.toFixed(dec)}</text>`
+    + `<text x="${W - padR + 4}" y="${topT + topH}" text-anchor="start" font-size="9.5" font-family="var(--mono)" fill="${valCol(lo)}">${fmtSignPct(lo)}</text>`
     + `<path d="${areaPath}" fill="var(--brand)" opacity="0.11" />`
     + `<path d="${pxPath}" fill="none" stroke="var(--brand)" stroke-width="1.8" stroke-linejoin="round" />`
-    + (vwapPath ? `<path d="${vwapPath}" fill="none" stroke="var(--warn)" stroke-width="1.3" opacity="0.9" />` : '')
+    + (vwapPath ? `<path d="${vwapPath}" fill="none" stroke="var(--warn)" stroke-width="1.4" opacity="0.92" />` : '')
     + stopLine
     + `<circle cx="${xAt(pts.length - 1).toFixed(1)}" cy="${yAt(lastPt.px).toFixed(1)}" r="3.2" fill="${lastCol}" />`
     + `<line x1="${padL}" y1="${volT + volH}" x2="${W - padR}" y2="${volT + volH}" stroke="var(--border)" stroke-width="1" />`
@@ -131,7 +193,7 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
   const n = bars.length;
   const lastClose = bars[n - 1].close;
   const dec = lastClose < 5 ? 3 : 2;
-  const W = 540, H = 262, padL = 48, padR = 14, topT = 16, topH = 154, volT = 182, volH = 54;
+  const W = 560, H = 266, padL = 52, padR = 14, topT = 16, topH = 158, volT = 186, volH = 54;
   const plotW = W - padL - padR;
   const step = plotW / n;
   const cw = Math.max(2.6, Math.min(7.5, step * 0.66));
@@ -242,11 +304,25 @@ function renderChartDrawer() {
   const lastBar = (kd && kd.length) ? kd[kd.length - 1] : null;
   const watched = isWatched(cs.code6);
 
+  const lastVwap = (md && md.pts && md.pts.length)
+    ? ([...md.pts].reverse().find(p => p.vwap != null && isFinite(p.vwap)) || {}).vwap
+    : null;
+  const scaleMode = cs.scaleMode || 'auto';
   const legendHtml = cs.tab === 'min'
-    ? `<span><b style="color:var(--brand);">━</b> 分时价</span><span><b style="color:var(--warn);">━</b> VWAP均价</span><span><b style="color:var(--muted);">┅</b> 昨收 ${md && md.preClose ? Number(md.preClose).toFixed(dec) : '—'}</span>`
-    : `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(dec) : '—'}</span>`
-      + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</span>`
-      + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(dec) : '—'}</span>`;
+    ? `<div class="chart-legend-items">`
+        + `<span><b style="color:var(--brand);">━</b> 分时价</span>`
+        + (lastVwap != null ? `<span><b style="color:var(--warn);">━</b> 均价 ${Number(lastVwap).toFixed(dec)}</span>` : '')
+        + `<span><b style="color:var(--muted);">┅</b> 昨收 ${md && md.preClose ? Number(md.preClose).toFixed(dec) : '—'}</span>`
+      + `</div>`
+      + `<div class="chart-scale-seg" title="切换分时纵轴缩放比例">`
+        + `<button class="chart-scale-btn ${scaleMode === 'auto' ? 'active' : ''}" onclick="switchChartScale('auto')">智能满屏</button>`
+        + `<button class="chart-scale-btn ${scaleMode === 'sym' ? 'active' : ''}" onclick="switchChartScale('sym')">昨收对称</button>`
+      + `</div>`
+    : `<div class="chart-legend-items">`
+        + `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(dec) : '—'}</span>`
+        + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</span>`
+        + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(dec) : '—'}</span>`
+      + `</div>`;
 
   const svgHtml = cs.loading
     ? '<div class="empty">正在拉取实时分时与60日K线…</div>'
@@ -344,6 +420,10 @@ function initWatchlist() {
     STATE.watchlist = Array.isArray(arr) ? arr.filter(x => x && /^\d{6}$/.test(String(x.code6))) : [];
   } catch (_) {
     STATE.watchlist = [];
+  }
+  const savedScale = safeGet(CHART_SCALE_KEY);
+  if (savedScale === 'sym' || savedScale === 'auto') {
+    STATE.chart.scaleMode = savedScale;
   }
 }
 

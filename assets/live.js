@@ -5,6 +5,7 @@ const PASS_KEY = 'radar_brief_pass_v1';
 const AUTO_LIVE_KEY = 'radar_auto_live_v1';
 const WATCH_KEY = 'radar_watchlist_v1';
 const ALERT_SOUND_KEY = 'radar_alert_sound_v1';
+const CHART_SCALE_KEY = 'radar_chart_scale_v1';
 const LIVE_POLL_MS = 15000;
 const NT_POLL_MS = 60000;
 const BREADTH_POLL_MS = 30000;
@@ -81,6 +82,7 @@ const STATE = {
     name: '',
     tsCode: '',
     tab: 'min',
+    scaleMode: 'auto',
     stopPrice: null,
     targetBuy: null,
     loading: false,
@@ -560,6 +562,7 @@ async function refreshNationalTeamMinute(silent) {
               const p = String(row).trim().split(/\s+/);
               if (p.length < 4) return;
               const tRaw = p[0];
+              if (/^\d{4}$/.test(tRaw) && tRaw > '1500') return;
               const tm = tRaw.length === 4 ? `${tRaw.slice(0,2)}:${tRaw.slice(2,4)}` : tRaw;
               const px = Number(p[1] || 0);
               const cumAmt = Number(p[3] || 0);
@@ -693,8 +696,8 @@ async function refreshNationalTeamMinute(silent) {
 
 /* ================= 6. P1 个股/ETF/指数 分时 & 60日K线实时拉取 (腾讯 ACAO=*) ================= */
 async function fetchStockChartData(code6, tsCode) {
-  const isIdx = code6 === '399106' || code6 === '399006' || code6 === '399001'
-    || (tsCode && /^(000001|000300|000510|000905|000688)\.SH$/i.test(tsCode));
+  const isIdx = /^(399001|399006|399106|399300|899050)$/.test(code6)
+    || (tsCode && /^(000001|000016|000300|000510|000688|000852|000905|000985)\.SH$/i.test(tsCode));
   const tx = _txCodeOf(code6, tsCode, isIdx);
   const cached = STATE.chart.cache[tx];
   if (cached && (Date.now() - cached.ts < 15000)) return cached;
@@ -717,27 +720,69 @@ async function fetchStockChartData(code6, tsCode) {
     const low = Number(qt[34] || 0);
     const amtWan = Number(qt[37] || 0);
     const turn = qt[38] !== '' ? Number(qt[38]) : null;
-    const pts = [];
+    const rawPts = [];
     let prevVol = 0, prevAmt = 0;
     mNode.data.data.forEach(row => {
       const p = String(row).trim().split(/\s+/);
-      if (p.length < 4) return;
-      const tm = p[0].length === 4 ? `${p[0].slice(0,2)}:${p[0].slice(2,4)}` : p[0];
+      if (p.length < 3) return; // 兼容北交所3列格式(无成交额列)
+      const tRaw = p[0];
+      if (/^\d{4}$/.test(tRaw) && tRaw > '1500') return; // 剔除15:05-15:30盘后定价平线
+      const tm = tRaw.length === 4 ? `${tRaw.slice(0,2)}:${tRaw.slice(2,4)}` : tRaw;
       const px = Number(p[1] || 0);
+      if (!(px > 0)) return;
       const cumVol = Number(p[2] || 0);
-      const cumAmt = Number(p[3] || 0);
+      const cumAmt = p.length >= 4 ? Number(p[3] || 0) : 0;
       const dVol = Math.max(0, cumVol - prevVol);
       const dAmt = Math.max(0, cumAmt - prevAmt);
       prevVol = Math.max(prevVol, cumVol);
       prevAmt = Math.max(prevAmt, cumAmt);
-      const vwap = (cumVol > 0 && cumAmt > 0 && !isIdx) ? (cumAmt / (cumVol * 100)) : null;
-      pts.push({ tm, px, dVol, dAmt, vwap });
+      rawPts.push({ tm, px, cumVol, cumAmt, dVol, dAmt });
     });
+
+    // 自动校准成交量单位：科创板(688/689)为“股”(div=1)，主板/创业板/ETF为“手”(div=100)，指数自动剔除VWAP
+    let vwapDiv = null;
+    if (!isIdx && rawPts.length) {
+      const samples = rawPts.filter(r => r.px > 0 && r.cumVol > 0 && r.cumAmt > 0);
+      if (samples.length) {
+        const picks = [
+          samples[Math.floor(samples.length * 0.2)],
+          samples[Math.floor(samples.length * 0.5)],
+          samples[samples.length - 1]
+        ].filter(Boolean);
+        const avgErr = div => picks.reduce((s, r) => s + Math.abs((r.cumAmt / (r.cumVol * div)) - r.px) / r.px, 0) / picks.length;
+        const err1 = avgErr(1);
+        const err100 = avgErr(100);
+        if (err1 < err100 && err1 < 0.25) vwapDiv = 1;
+        else if (err100 <= err1 && err100 < 0.25) vwapDiv = 100;
+      }
+    }
+
+    let runMinPx = Infinity, runMaxPx = -Infinity;
+    let runPxVol = 0, runVol = 0;
+    const pts = rawPts.map(r => {
+      if (r.px < runMinPx) runMinPx = r.px;
+      if (r.px > runMaxPx) runMaxPx = r.px;
+      runPxVol += r.px * r.dVol;
+      runVol += r.dVol;
+      let vwap = null;
+      if (!isIdx) {
+        if (vwapDiv && r.cumVol > 0 && r.cumAmt > 0) {
+          const v = r.cumAmt / (r.cumVol * vwapDiv);
+          if (isFinite(v) && v >= runMinPx * 0.94 && v <= runMaxPx * 1.06) vwap = v;
+        } else if (!vwapDiv && r.cumAmt === 0 && runVol > 0) {
+          // 北交所无成交额列：以每分钟成交量加权估算均价
+          const v = runPxVol / runVol;
+          if (isFinite(v) && v >= runMinPx * 0.98 && v <= runMaxPx * 1.02) vwap = v;
+        }
+      }
+      return { tm: r.tm, px: r.px, dVol: r.dVol, dAmt: r.dAmt, vwap };
+    });
+
     minData = {
       date: String(mNode.data.date || ''),
       name, preClose, lastPx, pct, high, low,
       amount_yi: Math.round((amtWan / 10000) * 100) / 100,
-      turn, pts
+      turn, pts, isIdx
     };
   }
 
