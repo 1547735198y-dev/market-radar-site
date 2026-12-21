@@ -246,8 +246,8 @@
     -webkit-backdrop-filter: blur(18px);
     border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(6, 1fr);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     gap: 2px;
   }
   .bnav-btn {
@@ -1259,6 +1259,18 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
   }
+  .md-view code.up {
+    color: var(--up);
+    background: var(--up-bg);
+    border-color: rgba(225, 29, 72, 0.22);
+    font-weight: 700;
+  }
+  .md-view code.down {
+    color: var(--down);
+    background: var(--down-bg);
+    border-color: rgba(5, 150, 105, 0.22);
+    font-weight: 700;
+  }
   .md-view hr { border: none; border-top: 1px dashed var(--border); margin: 10px 0; }
   .md-view a { color: var(--brand); text-decoration: none; }
   .md-view a:hover { text-decoration: underline; }
@@ -1431,12 +1443,69 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    padding: 1px 6px;
+    padding: 1.5px 6px;
     border-radius: 99px;
-    background: var(--up-bg);
-    color: var(--up);
+    background: var(--brand-bg);
+    color: var(--brand);
     font-size: 10px;
     font-weight: 700;
+    font-family: var(--mono);
+  }
+  .live-badge.is-up { background: var(--up-bg); color: var(--up); }
+  .live-badge.is-down { background: var(--down-bg); color: var(--down); }
+  .live-badge.is-neu { background: var(--surface-2); color: var(--sub); }
+  .live-badge.is-brand { background: var(--brand-bg); color: var(--brand); }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    background: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    flex-shrink: 0;
+  }
+  .live-dot.pulsing {
+    background: var(--up);
+    box-shadow: 0 0 0 3px var(--up-bg);
+    animation: livePulse 1.6s ease-in-out infinite;
+  }
+  .live-dot.paused {
+    background: var(--muted);
+    box-shadow: none;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.86); }
+  }
+  .live-pill-btn {
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: var(--mono);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .live-pill-btn.active {
+    border-color: rgba(225, 29, 72, 0.28);
+    background: var(--up-bg);
+    color: var(--up);
+  }
+  .live-pill-btn.synced {
+    border-color: rgba(37, 99, 235, 0.25);
+    background: var(--brand-bg);
+    color: var(--brand);
+  }
+  @media (max-width: 520px) {
+    .live-pill-btn .lp-txt-long { display: none; }
   }
 
   /* 个人 6 年账本五条军规折叠卡 */
@@ -1789,7 +1858,8 @@
     <div class="top-actions">
       <select class="date-sel hidden" id="dateSel" title="切换历史归档日期"></select>
       <button class="icon-btn hidden" id="installBtn" title="一键安装为手机桌面App">安装App</button>
-      <button class="icon-btn primary" id="liveBtn" title="盘中直连东财刷新指数、10大宽基分时及已解锁实盘持仓实时价">⟳ 盘中刷新</button>
+      <button class="live-pill-btn synced" id="autoLiveBtn" title="点击开启/暂停盘中自动实时更新（交易时段每15秒自动刷新全站行情）"><span class="live-dot" id="autoLiveDot"></span><span id="autoLiveLabel">实时</span></button>
+      <button class="icon-btn primary" id="liveBtn" title="立即全站刷新：六大指数、成交额Top30、52行业ETF、攻守选股、宽基分时及已解锁实盘持仓">⟳ 刷新</button>
       <button class="icon-btn" id="themeBtn" title="切换亮/暗色">🌙</button>
     </div>
   </div>
@@ -1813,9 +1883,13 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
       资金与宽基
     </button>
+    <button class="desk-tab" data-tab="portfolio">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><path d="M2 13h20"/></svg>
+      实盘持仓
+    </button>
     <button class="desk-tab" data-tab="briefs">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-      持仓与简报
+      每日简报
     </button>
   </nav>
 
@@ -2103,7 +2177,15 @@
     </div>
   </section>
 
-  <!-- TAB 5: 智研简报（融合 07:30 / 09:00 / 14:40 / 17:30 / 23:50 全套自动化流水线） -->
+  <!-- TAB 5: 实盘持仓与风控（独立常驻，不受日期下拉框切换历史归档影响） -->
+  <section id="tab-portfolio" class="hidden">
+    <div id="portfolioLockBox" class="hidden"></div>
+    <div id="portfolioCockpit" class="hidden"></div>
+    <div id="accountRulesBox" class="hidden"></div>
+    <div id="redteamQuickBar" class="hidden"></div>
+  </section>
+
+  <!-- TAB 6: 智研简报（融合 07:30 / 09:00 / 14:40 / 17:30 / 23:50 全套自动化流水线） -->
   <section id="tab-briefs" class="hidden">
     <div class="card" style="margin-bottom:10px;">
       <div class="card-hd" style="margin-bottom:4px;">
@@ -2112,9 +2194,6 @@
       </div>
       <div class="sub" style="font-size:12px;">聚合 07:30 盘前排雷 · 09:00 公众号精读 · 14:40 尾盘哨兵 · 17:30 盘后复盘 · 23:50 舆情与账户闭环（随飞书推送自动同步）</div>
     </div>
-    <div id="portfolioCockpit" class="hidden"></div>
-    <div id="accountRulesBox" class="hidden"></div>
-    <div id="redteamQuickBar" class="hidden"></div>
     <div class="chips" id="briefChips">
       <button class="chip active" data-bslot="all">📅 全部时间轴</button>
       <button class="chip" data-bslot="morning">🌅 07:30 早报排雷</button>
@@ -2132,7 +2211,8 @@
   <button class="bnav-btn" data-tab="sector_etf"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg></span><span>ETF</span></button>
   <button class="bnav-btn" data-tab="boshi"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span>攻守</span></button>
   <button class="bnav-btn" data-tab="amount"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span><span>资金</span></button>
-  <button class="bnav-btn" data-tab="briefs"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span><span>持仓</span></button>
+  <button class="bnav-btn" data-tab="portfolio"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><path d="M2 13h20"/></svg></span><span>持仓</span></button>
+  <button class="bnav-btn" data-tab="briefs"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span><span>简报</span></button>
 </nav>
 
 <div class="rt-backdrop hidden" id="rtBackdrop" onclick="closeRedteamDrawer()"></div>
@@ -2144,6 +2224,10 @@
 const EM_UT = '7eea3edcaed734bea9cbfc24409ed989';
 const THEME_KEY = 'radar_mobile_theme_v1';
 const PASS_KEY = 'radar_brief_pass_v1';
+const AUTO_LIVE_KEY = 'radar_auto_live_v1';
+const LIVE_POLL_MS = 15000;
+const NT_POLL_MS = 60000;
+
 const STATE = {
   tab: 'overview',
   etfRadarSub: 'etf',
@@ -2167,28 +2251,45 @@ const STATE = {
   index: null,
   briefs: null,
   briefsIndex: null,
+  latestPrivate: null,
   briefSlot: 'all',
   briefPass: '',
   briefLocked: false,
   redteamMap: {},
+  staticStockMeta: {},
   liveQuotes: {},
   liveUpdatedAt: '',
+  liveTradeDate: '',
+  amtIsLive: false,
+  amtLiveAt: '',
+  amtLiveDate: '',
+  marketLiveAmtYi: null,
+  marketEstAmtYi: null,
+  marketLiveRatio: null,
+  autoLive: true,
+  isArchiveView: false,
+  latestViewDate: '',
+  liveFetching: false,
+  lastLiveOkTs: 0,
+  lastNtLiveTs: 0,
+  liveTimer: null,
+  portAlertsOpen: false,
   amtFilter: 'top10',
   amtKw: '',
   liveMode: false
 };
 
 const NT_LIVE_ETFS = [
-  { code: '510300', em: '1.510300', short: '华泰300', full: '华泰沪深300ETF', group: '沪深300' },
-  { code: '510310', em: '1.510310', short: '易方达300', full: '易方达300ETF', group: '沪深300' },
-  { code: '159919', em: '0.159919', short: '嘉实300', full: '嘉实沪深300ETF', group: '沪深300' },
-  { code: '510330', em: '1.510330', short: '华夏300', full: '华夏沪深300ETF', group: '沪深300' },
-  { code: '510500', em: '1.510500', short: '中证500', full: '南方中证500ETF', group: '中证500' },
-  { code: '512100', em: '1.512100', short: '中证1000', full: '南方中证1000ETF', group: '中证1000' },
-  { code: '588000', em: '1.588000', short: '科创50', full: '华夏科创50ETF', group: '科创50' },
-  { code: '512050', em: '1.512050', short: '中证A500', full: '华夏A500ETF', group: '中证A500' },
-  { code: '159915', em: '0.159915', short: '创业板', full: '易方达创业板ETF', group: '创业板' },
-  { code: '510050', em: '1.510050', short: '上证50', full: '华夏上证50ETF', group: '上证50' }
+  { code: '510300', tx: 'sh510300', em: '1.510300', short: '华泰300', full: '华泰沪深300ETF', group: '沪深300' },
+  { code: '510310', tx: 'sh510310', em: '1.510310', short: '易方达300', full: '易方达300ETF', group: '沪深300' },
+  { code: '159919', tx: 'sz159919', em: '0.159919', short: '嘉实300', full: '嘉实沪深300ETF', group: '沪深300' },
+  { code: '510330', tx: 'sh510330', em: '1.510330', short: '华夏300', full: '华夏沪深300ETF', group: '沪深300' },
+  { code: '510500', tx: 'sh510500', em: '1.510500', short: '中证500', full: '南方中证500ETF', group: '中证500' },
+  { code: '512100', tx: 'sh512100', em: '1.512100', short: '中证1000', full: '南方中证1000ETF', group: '中证1000' },
+  { code: '588000', tx: 'sh588000', em: '1.588000', short: '科创50', full: '华夏科创50ETF', group: '科创50' },
+  { code: '512050', tx: 'sh512050', em: '1.512050', short: '中证A500', full: '华夏A500ETF', group: '中证A500' },
+  { code: '159915', tx: 'sz159915', em: '0.159915', short: '创业板', full: '易方达创业板ETF', group: '创业板' },
+  { code: '510050', tx: 'sh510050', em: '1.510050', short: '上证50', full: '华夏上证50ETF', group: '上证50' }
 ];
 
 const $ = id => document.getElementById(id);
@@ -2336,6 +2437,35 @@ async function decryptBriefPayload(cryptoObj, password, baseKeyOverride) {
   return JSON.parse(new TextDecoder().decode(plainBuf));
 }
 
+function _cacheLatestPrivate(briefsObj) {
+  if (!briefsObj || STATE.briefLocked) return;
+  const hasPort = !!(briefsObj.portfolio && briefsObj.portfolio.holdings && briefsObj.portfolio.holdings.length);
+  const hasRt = !!(briefsObj.redteam && briefsObj.redteam.items && briefsObj.redteam.items.length);
+  const hasAr = !!(briefsObj.account_rules && briefsObj.account_rules.iron_rules && briefsObj.account_rules.iron_rules.length);
+  if (hasPort || hasRt || hasAr) {
+    STATE.latestPrivate = {
+      portfolio: hasPort ? briefsObj.portfolio : (STATE.latestPrivate && STATE.latestPrivate.portfolio) || {},
+      redteam: hasRt ? briefsObj.redteam : (STATE.latestPrivate && STATE.latestPrivate.redteam) || {},
+      account_rules: hasAr ? briefsObj.account_rules : (STATE.latestPrivate && STATE.latestPrivate.account_rules) || {}
+    };
+  }
+}
+
+function _applyLatestPrivateFallback(briefsObj) {
+  if (!briefsObj || STATE.briefLocked || !STATE.latestPrivate) return briefsObj;
+  const out = { ...briefsObj };
+  if (!(out.portfolio && out.portfolio.holdings && out.portfolio.holdings.length) && STATE.latestPrivate.portfolio && STATE.latestPrivate.portfolio.holdings) {
+    out.portfolio = STATE.latestPrivate.portfolio;
+  }
+  if (!(out.redteam && out.redteam.items && out.redteam.items.length) && STATE.latestPrivate.redteam && STATE.latestPrivate.redteam.items) {
+    out.redteam = STATE.latestPrivate.redteam;
+  }
+  if (!(out.account_rules && out.account_rules.iron_rules && out.account_rules.iron_rules.length) && STATE.latestPrivate.account_rules && STATE.latestPrivate.account_rules.iron_rules) {
+    out.account_rules = STATE.latestPrivate.account_rules;
+  }
+  return out;
+}
+
 function _rebuildRedteamMap(briefsObj) {
   const mp = {};
   const items = (briefsObj && briefsObj.redteam && briefsObj.redteam.items) || [];
@@ -2346,8 +2476,10 @@ function _rebuildRedteamMap(briefsObj) {
 async function tryUnlockBriefs(rawBriefs, explicitPassword, rememberChoice) {
   if (!rawBriefs || !rawBriefs.encrypted || !rawBriefs.crypto) {
     STATE.briefLocked = false;
-    _rebuildRedteamMap(rawBriefs);
-    return rawBriefs;
+    _cacheLatestPrivate(rawBriefs);
+    const merged = _applyLatestPrivateFallback(rawBriefs);
+    _rebuildRedteamMap(merged);
+    return merged;
   }
   let pwd = (explicitPassword != null ? explicitPassword : (STATE.briefPass || '')).trim();
   let savedBaseKey = null;
@@ -2396,8 +2528,10 @@ async function tryUnlockBriefs(rawBriefs, explicitPassword, rememberChoice) {
       account_rules: dec.account_rules || {},
       _decrypted: true
     };
-    _rebuildRedteamMap(unlocked);
-    return unlocked;
+    _cacheLatestPrivate(unlocked);
+    const merged = _applyLatestPrivateFallback(unlocked);
+    _rebuildRedteamMap(merged);
+    return merged;
   } catch (e) {
     STATE.briefLocked = true;
     STATE.redteamMap = {};
@@ -2410,12 +2544,13 @@ async function tryUnlockBriefs(rawBriefs, explicitPassword, rememberChoice) {
   }
 }
 
-async function submitBriefUnlock() {
-  const inp = $('lockPassInput');
-  const errEl = $('lockErr');
-  const btn = $('lockSubmitBtn');
-  const rem = $('lockRemember');
-  if (!inp || !STATE.briefs) return;
+async function submitBriefUnlock(scope) {
+  const sfx = scope ? ('_' + scope) : '';
+  const inp = $('lockPassInput' + sfx) || $('lockPassInput');
+  const errEl = $('lockErr' + sfx) || $('lockErr');
+  const btn = $('lockSubmitBtn' + sfx) || $('lockSubmitBtn');
+  const rem = $('lockRemember' + sfx) || $('lockRemember');
+  if (!inp || (!STATE.briefs && !STATE.latestBriefsRaw)) return;
   const pwd = inp.value.trim();
   if (!pwd) {
     if (errEl) errEl.textContent = '请输入个人解锁口令';
@@ -2424,9 +2559,16 @@ async function submitBriefUnlock() {
   if (btn) { btn.disabled = true; btn.textContent = '解密中…'; }
   if (errEl) errEl.textContent = '';
   try {
-    STATE.briefs = await tryUnlockBriefs(STATE.briefs, pwd, !!(rem && rem.checked));
+    const remember = !!(rem && rem.checked);
+    if (STATE.latestBriefsRaw) {
+      await tryUnlockBriefs(STATE.latestBriefsRaw, pwd, remember);
+    }
+    if (STATE.briefs) {
+      STATE.briefs = await tryUnlockBriefs(STATE.briefs, pwd, remember);
+    }
     renderAll();
-    toast('🔓 实盘驾驶舱、红队抽屉与智研简报已解锁');
+    toast('🔓 实盘驾驶舱、红队抽屉与每日简报已解锁');
+    refreshAllLive({ silent: true, includeNt: false });
   } catch (e) {
     if (errEl) errEl.textContent = '口令不正确或环境不支持解密：' + (e.message || 'AES-GCM 校验失败');
     if (btn) { btn.disabled = false; btn.textContent = '🔓 解锁阅读'; }
@@ -2436,13 +2578,16 @@ async function submitBriefUnlock() {
 async function lockBriefsNow() {
   STATE.briefPass = '';
   STATE.redteamMap = {};
+  STATE.latestPrivate = null;
   _DERIVED_KEY_MEM.clear();
   safeRemove(PASS_KEY);
   await _idbClear();
   closeRedteamDrawer();
-  if (STATE.briefs && STATE.briefs.encrypted) {
+  if ((STATE.briefs && STATE.briefs.encrypted) || (STATE.latestBriefsRaw && STATE.latestBriefsRaw.encrypted)) {
     STATE.briefLocked = true;
-    STATE.briefs = { ...STATE.briefs, slots: {}, today_slots: {}, portfolio: {}, redteam: {}, account_rules: {}, _decrypted: false };
+    if (STATE.briefs) {
+      STATE.briefs = { ...STATE.briefs, slots: {}, today_slots: {}, portfolio: {}, redteam: {}, account_rules: {}, _decrypted: false };
+    }
     renderAll();
     toast('🔒 已锁定私密数据并清除本地加密密钥');
   }
@@ -2458,7 +2603,7 @@ function initTheme() {
 }
 function switchTab(tab) {
   STATE.tab = tab;
-  ['overview', 'sector_etf', 'boshi', 'amount', 'briefs'].forEach(t => {
+  ['overview', 'sector_etf', 'boshi', 'amount', 'portfolio', 'briefs'].forEach(t => {
     const el = $('tab-' + t);
     if (el) el.classList.toggle('hidden', t !== tab);
   });
@@ -2559,9 +2704,15 @@ async function loadInitial() {
   const isHttp = (location.protocol === 'http:' || location.protocol === 'https:') && location.hostname && location.hostname !== 't3-page.localhost';
 
   // 1. 若为 standalone.html（数据已内联），零网络直接渲染
-  if (window.__RADAR_DATA__) STATE.data = window.__RADAR_DATA__;
+  if (window.__RADAR_DATA__) {
+    STATE.data = window.__RADAR_DATA__;
+    buildStaticStockMeta(STATE.data);
+  }
   if (window.__RADAR_INDEX__) STATE.index = window.__RADAR_INDEX__;
-  if (window.__RADAR_BRIEFS__) STATE.briefs = await tryUnlockBriefs(window.__RADAR_BRIEFS__);
+  if (window.__RADAR_BRIEFS__) {
+    STATE.latestBriefsRaw = window.__RADAR_BRIEFS__;
+    STATE.briefs = await tryUnlockBriefs(window.__RADAR_BRIEFS__);
+  }
   if (window.__RADAR_BRIEFS_INDEX__) STATE.briefsIndex = window.__RADAR_BRIEFS_INDEX__;
 
   if (STATE.data || STATE.briefs) {
@@ -2580,9 +2731,14 @@ async function loadInitial() {
         fetch('./data/briefs_index.json?t=' + ts).catch(() => null)
       ]);
       let updated = false;
-      if (r1 && r1.ok) { STATE.data = await r1.json(); updated = true; }
+      if (r1 && r1.ok) { STATE.data = await r1.json(); buildStaticStockMeta(STATE.data); updated = true; }
       if (r2 && r2.ok) { STATE.index = await r2.json(); updated = true; }
-      if (r3 && r3.ok) { STATE.briefs = await tryUnlockBriefs(await r3.json()); updated = true; }
+      if (r3 && r3.ok) {
+        const bRaw = await r3.json();
+        STATE.latestBriefsRaw = bRaw;
+        STATE.briefs = await tryUnlockBriefs(bRaw);
+        updated = true;
+      }
       if (r4 && r4.ok) { STATE.briefsIndex = await r4.json(); updated = true; }
       if (updated) {
         populateDateSelect();
@@ -2597,9 +2753,12 @@ async function loadInitial() {
       _loadScriptAsync('./data/latest.js'),
       _loadScriptAsync('./data/briefs_latest.js')
     ]);
-    if (window.__RADAR_DATA__) STATE.data = window.__RADAR_DATA__;
+    if (window.__RADAR_DATA__) { STATE.data = window.__RADAR_DATA__; buildStaticStockMeta(STATE.data); }
     if (window.__RADAR_INDEX__) STATE.index = window.__RADAR_INDEX__;
-    if (window.__RADAR_BRIEFS__) STATE.briefs = await tryUnlockBriefs(window.__RADAR_BRIEFS__);
+    if (window.__RADAR_BRIEFS__) {
+      STATE.latestBriefsRaw = window.__RADAR_BRIEFS__;
+      STATE.briefs = await tryUnlockBriefs(window.__RADAR_BRIEFS__);
+    }
     if (window.__RADAR_BRIEFS_INDEX__) STATE.briefsIndex = window.__RADAR_BRIEFS_INDEX__;
     if (STATE.data || STATE.briefs) {
       populateDateSelect();
@@ -2613,8 +2772,13 @@ async function loadInitial() {
   }
   try {
     if (location.hash === '#briefs') switchTab('briefs');
+    else if (location.hash === '#portfolio') switchTab('portfolio');
     else if (location.hash === '#defense') openStockSub('defense');
   } catch (_) {}
+
+  // 启动全局盘中自动实时更新引擎（默认开启，打开页面即拉取最新实时行情）
+  initAutoLivePref();
+  startLiveScheduler();
 }
 
 function populateDateSelect() {
@@ -2627,9 +2791,10 @@ function populateDateSelect() {
     STATE.data ? STATE.data.view_date : ''
   ].filter(Boolean));
   const dates = Array.from(set).sort().reverse();
+  STATE.latestViewDate = dates[0] || (STATE.data && STATE.data.view_date) || '';
   if (dates.length > 1 && isHttp) {
     sel.innerHTML = dates.map(d => `<option value="${d}">${fDate(d)}</option>`).join('');
-    sel.value = (STATE.data && STATE.data.view_date) || dates[0];
+    sel.value = STATE.latestViewDate || (STATE.data && STATE.data.view_date) || dates[0];
     sel.classList.remove('hidden');
   } else {
     sel.classList.add('hidden');
@@ -2639,6 +2804,7 @@ function populateDateSelect() {
 async function loadArchiveDate(d8) {
   try {
     const ts = Date.now();
+    const isLatest = !STATE.latestViewDate || d8 === STATE.latestViewDate;
     const [rData, rBrief] = await Promise.all([
       fetch(`./data/${d8}.json?t=${ts}`).catch(() => null),
       fetch(`./data/briefs_${d8}.json?t=${ts}`).catch(() => null)
@@ -2646,19 +2812,39 @@ async function loadArchiveDate(d8) {
     let loadedAny = false;
     if (rData && rData.ok) {
       STATE.data = await rData.json();
+      buildStaticStockMeta(STATE.data);
       STATE.liveMode = false;
+      STATE.amtIsLive = false;
       loadedAny = true;
+    } else if (isLatest) {
+      const rLat = await fetch(`./data/latest.json?t=${ts}`).catch(() => null);
+      if (rLat && rLat.ok) {
+        STATE.data = await rLat.json();
+        buildStaticStockMeta(STATE.data);
+        loadedAny = true;
+      }
     }
     if (rBrief && rBrief.ok) {
       STATE.briefs = await tryUnlockBriefs(await rBrief.json());
       loadedAny = true;
     } else if (loadedAny) {
-      STATE.briefLocked = false;
-      STATE.briefs = { date: d8, schedule: (STATE.briefs && STATE.briefs.schedule) || [], slots: {} };
+      STATE.briefs = _applyLatestPrivateFallback({
+        date: d8,
+        encrypted: !!(STATE.latestBriefsRaw && STATE.latestBriefsRaw.encrypted),
+        schedule: (STATE.briefs && STATE.briefs.schedule) || DEFAULT_SCHEDULE,
+        slots: {}
+      });
     }
     if (!loadedAny) throw new Error('该日暂无归档数据');
+    STATE.isArchiveView = !isLatest;
     renderAll();
-    toast('已切换至 ' + fDate(d8));
+    updateLiveStatusUI();
+    if (isLatest && STATE.autoLive) {
+      toast('已切回最新日期，正在同步实时行情…');
+      refreshAllLive({ silent: true, includeNt: true });
+    } else {
+      toast('已切换至 ' + fDate(d8) + ' 归档视图（实盘持仓栏保持最新）');
+    }
   } catch (e) {
     toast('切换失败：' + e.message);
   }
@@ -2909,20 +3095,40 @@ function renderOverviewRightDeck() {
     : '';
 
   const b = STATE.briefs || {};
-  const isLocked = !!(b.encrypted && STATE.briefLocked);
-  const p = b.portfolio;
-  const rtCnt = (b.redteam && b.redteam.count) || 20;
+  const priv = getActivePrivateBundle();
+  const isLocked = isPrivateLocked();
+  const p = priv.portfolio;
+  const rtCnt = (priv.redteam && (priv.redteam.count || (priv.redteam.items && priv.redteam.items.length))) || 20;
   let portBoxHtml = '';
   if (!isLocked && p && p.holdings && p.holdings.length) {
-    const pos = Number(p.position_ratio_pct || 0);
+    let liveMvSum = 0, liveDayPnl = 0, hasLive = false, breachedN = 0;
+    const avail = Number(p.available_funds || 0);
+    p.holdings.forEach(h => {
+      const lq = STATE.liveQuotes && STATE.liveQuotes[h.code];
+      const px = lq ? lq.price : Number(h.close || 0);
+      const qty = Number(h.quantity || 0);
+      const effStop = h.effective_stop != null ? Number(h.effective_stop) : (h.hard_stop != null ? Number(h.hard_stop) : null);
+      if ((effStop != null && px > 0) ? (px <= effStop) : !!h.stop_breached) breachedN++;
+      if (lq && qty > 0) {
+        liveMvSum += px * qty;
+        if (lq.preClose > 0) liveDayPnl += (px - lq.preClose) * qty;
+        hasLive = true;
+      } else {
+        liveMvSum += Number(h.market_value || (px * qty) || 0);
+      }
+    });
+    const totA = hasLive ? (avail + liveMvSum) : Number(p.total_asset || 0);
+    const pos = (hasLive && totA > 0) ? (liveMvSum / totA * 100) : Number(p.position_ratio_pct || 0);
     const eff = p.effective_position_pct != null ? Number(p.effective_position_pct) : pos;
     const cap = Number(p.env_cap_pct || 40);
-    const breachedN = p.holdings.filter(h => h.stop_breached).length;
     const isDanger = pos > cap + 5 || breachedN > 0;
+    const dayPnlSpan = hasLive
+      ? ` · 当日估算 <b class="mono ${pCls(liveDayPnl)}">${liveDayPnl >= 0 ? '+' : ''}${Math.round(liveDayPnl)}元</b>`
+      : '';
     portBoxHtml = `<div class="deck-box ${isDanger ? 'port-alert-box' : ''}">`
       + `<div class="card-hd" style="margin-bottom:6px;">`
-      + `<div><div class="eyebrow">LIVE PORTFOLIO · 实盘五维风控</div><div class="card-title" style="margin-top:2px;">名义 ${pos.toFixed(1)}% · 有效仓 <span class="${eff < 50 ? 'up' : 'down'}">${eff.toFixed(1)}%</span></div></div>`
-      + `<button class="deck-cta ${isDanger ? 'danger' : ''}" onclick="switchTab('briefs')">立即处置 ›</button>`
+      + `<div><div class="eyebrow">LIVE PORTFOLIO · 实盘五维风控</div><div class="card-title" style="margin-top:2px;">名义 ${pos.toFixed(1)}% · 有效仓 <span class="${eff < 50 ? 'warn' : 'brand'}" style="color:${eff < 50 ? 'var(--warn)' : 'var(--brand)'};">${eff.toFixed(1)}%</span></div></div>`
+      + `<button class="deck-cta ${isDanger ? 'danger' : ''}" onclick="switchTab('portfolio')">实盘持仓 ›</button>`
       + `</div>`
       + `<div class="port-bar-track" style="margin:6px 0 8px;">`
       + `<div class="port-bar-fill ${pos > cap ? 'over' : ''}" style="width:${Math.min(100, Math.max(2, pos))}%"></div>`
@@ -2930,14 +3136,14 @@ function renderOverviewRightDeck() {
       + `<div class="port-cap-mark" style="left:${Math.min(98, Math.max(2, cap))}%"></div>`
       + `</div>`
       + `<div style="font-size:11.6px;line-height:1.45;">`
-      + (breachedN > 0 ? `<b class="up">${breachedN} 只持仓已破生效止损</b> · ` : '')
-      + `在险 <b class="mono">¥${Math.round(p.total_risk_at_stop_yuan || 0)}</b> (${Number(p.total_risk_at_stop_pct || 0).toFixed(1)}%) · 已接入 <b>${rtCnt} 只</b>红队底稿`
+      + (breachedN > 0 ? `<b class="up">${breachedN} 只持仓已破生效止损</b>` : `止损风控正常`)
+      + `${dayPnlSpan} · 在险 <b class="mono">¥${Math.round(p.total_risk_at_stop_yuan || 0)}</b> · <b>${rtCnt}只</b>红队底稿`
       + `</div></div>`;
   } else {
     portBoxHtml = `<div class="deck-box">`
       + `<div class="card-hd" style="margin-bottom:6px;">`
       + `<div><div class="eyebrow">ENCRYPTED COCKPIT · AES-256-GCM</div><div class="card-title" style="margin-top:2px;">实盘五维驾驶舱 & 20股红队底稿</div></div>`
-      + `<button class="deck-cta" onclick="switchTab('briefs')">解锁查看 ›</button>`
+      + `<button class="deck-cta" onclick="switchTab('portfolio')">解锁查看 ›</button>`
       + `</div>`
       + `<div class="sub" style="font-size:11.8px;line-height:1.5;">包含个人持仓有效纯度、SafeZone 动态止损、6年账本五条铁血军规及 20 股多智能体红队多空对撞抽屉（端到端本地解密）。</div>`
       + `</div>`;
@@ -2992,7 +3198,7 @@ function openRedteamDrawer(code6) {
   const rt = STATE.redteamMap && STATE.redteamMap[code6];
   const bd = $('rtBackdrop'), dr = $('rtDrawer');
   if (!rt || !bd || !dr) {
-    toast('请先在「简报与持仓」页解锁口令后查看私密红队底稿');
+    toast('请先在「实盘持仓」页解锁口令后查看私密红队底稿');
     return;
   }
   const gateCls = rt.audit_gate === 'Pass' ? 'b-green' : (rt.audit_gate === 'Veto' ? 'b-red-solid' : 'b-warn');
@@ -3123,7 +3329,10 @@ function renderOverview() {
   const dual = d.dual_engine || {};
   const dualCnt = dual.counts || {};
 
-  $('hdrSub').textContent = `${fDate(d.trend_date || d.view_date)} · 双账户投研指挥台`;
+  const hdrLiveTag = STATE.liveUpdatedAt && !STATE.isArchiveView
+    ? ` · ⚡实时 ${STATE.liveUpdatedAt}`
+    : (STATE.isArchiveView ? ' · 历史归档' : '');
+  $('hdrSub').textContent = `${fDate(STATE.liveTradeDate && !STATE.isArchiveView ? STATE.liveTradeDate : (d.trend_date || d.view_date))} · 双账户投研指挥台${hdrLiveTag}`;
 
   renderTaoMidHero();
   renderOverviewRightDeck();
@@ -3138,10 +3347,16 @@ function renderOverview() {
   const resCnt = dualCnt.dual_resonance ?? 0;
 
   if ($('kpiGrid')) {
+    const liveAmtVal = STATE.marketLiveAmtYi != null && !STATE.isArchiveView
+      ? Math.round(STATE.marketLiveAmtYi)
+      : (reg.market_amount_yi != null ? Math.round(reg.market_amount_yi) : '—');
+    const liveAmtSub = (STATE.marketEstAmtYi != null && !STATE.isArchiveView)
+      ? `⚡预估全天 ${Math.round(STATE.marketEstAmtYi)}亿 · 量比 ${STATE.marketLiveRatio ?? reg.market_amount_ratio ?? '—'}x`
+      : `量比 ${STATE.marketLiveRatio ?? reg.market_amount_ratio ?? '—'}x · 双强${th.mtp_rps_count ?? '—'}只`;
     $('kpiGrid').innerHTML = [
       { l: '双引擎买点', v: `<span class="${actTotal > 0 ? 'up' : ''}">${actTotal}</span><span class="sub" style="font-size:11px;"> 共振${resCnt}</span>`, s: `下10线${dualCnt.tao_ma10_dip ?? 0} · 火车轨${dualCnt.tao_train30 ?? 0}`, go: "openStockSub('attack')" },
       { l: '行业小黄人', v: `<span class="up">${sec3r}</span><span class="sub" style="font-size:11px;"> 首红${sec1r}</span>`, s: `52ETF: 小黄人${etf3r} · 回踩${etfDip}`, go: "switchTab('sector_etf')" },
-      { l: '两市成交量能', v: `${reg.market_amount_yi != null ? Math.round(reg.market_amount_yi) : '—'}<span style="font-size:11px;">亿</span>`, s: `量比 ${reg.market_amount_ratio ?? '—'}x · 双强${th.mtp_rps_count ?? '—'}只`, go: "switchTab('amount')" },
+      { l: STATE.marketLiveAmtYi != null && !STATE.isArchiveView ? '两市实时成交' : '两市成交量能', v: `${liveAmtVal}<span style="font-size:11px;">亿</span>`, s: liveAmtSub, go: "switchTab('amount')" },
       { l: '天阶防守池', v: `<span style="color:var(--teal);">16</span><span class="sub" style="font-size:11px;"> 净白股</span>`, s: `十年+221% · 预期息5.8%`, go: "openStockSub('defense')" }
     ].map(k => `<div class="mkpi" onclick="${k.go}"><div class="mkpi-l"><span>${k.l}</span><span>›</span></div><div class="mkpi-v">${k.v}</div><div class="mkpi-s">${k.s}</div></div>`).join('');
   }
@@ -3154,9 +3369,10 @@ function renderOverview() {
 
   const etfQuickHtml = etfFallback.map(e => {
     const tag0 = (e.tags && e.tags[0]) ? `<span class="badge ${e.three_red ? 'b-up' : (e.first_one_red || e.first_early20 ? 'b-warn' : 'b-brand')}">${esc(e.tags[0])}</span>` : '';
+    const daySpan = e.pct != null ? `<b class="${pCls(e.pct)}" style="margin-right:6px;">${fPct(e.pct)}</b>` : '';
     return `<div class="mini-row" style="cursor:pointer;" onclick="openEtfRadar('etf','all','${esc(e.code6)}')">`
       + `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>${esc(e.name)}</b> <span class="sub mono">${e.code6}</span>${tag0}</span>`
-      + `<span class="mono" style="flex-shrink:0;"><span class="sub" style="font-size:11px;margin-right:6px;">R50:${Math.round(e.rps50 || 0)}</span><b class="${pCls(e.ret20_pct)}">${fPct(e.ret20_pct)}</b></span>`
+      + `<span class="mono" style="flex-shrink:0;">${daySpan}<span class="sub" style="font-size:11px;margin-right:5px;">R50:${Math.round(e.rps50 || 0)}</span><span class="${pCls(e.ret20_pct)}" style="font-size:11px;">20日${fPct(e.ret20_pct)}</span></span>`
       + `</div>`;
   }).join('') || '<div class="sub">暂无行业ETF数据</div>';
 
@@ -3196,17 +3412,24 @@ function renderOverview() {
   }).join('') || '<div class="empty">暂无概念主线数据</div>';
 }
 
-/* ================= 渲染成交额 Top 10/30（零横滑进度条卡片） ================= */
+/* ================= 渲染成交额 Top 10/30（支持盘中实时排行 + 离线五维/唐朝因子融合） ================= */
 function renderAmount() {
   const all = STATE.data.top_amount || [];
   const t30 = STATE.data.top30_trend || [];
+  const sess = getMarketSessionCN();
+  const amtBadge = STATE.amtIsLive
+    ? `<span class="live-badge ${sess === 'trading' ? 'is-up' : 'is-brand'}">⚡ ${sess === 'trading' ? '盘中实时' : '最新行情'} ${esc(STATE.amtLiveAt || STATE.liveUpdatedAt)}${STATE.amtLiveDate ? ' · ' + fDate(STATE.amtLiveDate).slice(5) : ''}</span>`
+    : `<span class="card-meta">${fDate(STATE.data.amt_date)} 静态快照</span>`;
 
-  $('top30TrendBox').innerHTML = `<div class="card-hd" style="margin-bottom:6px;"><div class="card-title">⚡ 成交额 Top 30 · 机构趋势强股</div><span class="card-meta">${fDate(STATE.data.amt_date)}</span></div>`
+  $('top30TrendBox').innerHTML = `<div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;">`
+    + `<div class="card-title">⚡ 成交额 Top 30 · 机构趋势强股 ${amtBadge}</div>`
+    + `<button class="mini-action-btn" onclick="refreshAllLive({force:true,includeNt:false,silent:false})">⟳ 刷新实时成交额</button>`
+    + `</div>`
     + (t30.length
-      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">` + t30.slice(0, 8).map(r =>
-          `<span class="pill ${r.pct >= 0 ? 'up' : 'down'}">#${r.rank} ${esc(r.name)} ${r.amount_yi.toFixed(0)}亿 (${fPct(r.pct)})</span>`
+      ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">` + t30.slice(0, 10).map(r =>
+          `<span class="pill ${Number(r.pct || 0) >= 0 ? 'up' : 'down'}">#${r.rank} ${esc(r.name)} ${Number(r.amount_yi || 0).toFixed(0)}亿 (${fPct(r.pct)})</span>`
         ).join('') + `</div>`
-      : `<div class="sub" style="font-size:12px;">当日成交额 Top 30 中暂无同时满足 MTP/RPS 双强标的</div>`);
+      : `<div class="sub" style="font-size:12px;">当前成交额 Top 30 中暂无同时满足 MTP/RPS 双强标的</div>`);
 
   let rows = STATE.amtFilter === 'top10' ? all.slice(0, 10) : all.slice();
   if (STATE.amtFilter === 'up') rows = all.filter(r => (r.pct || 0) > 0);
@@ -3221,18 +3444,23 @@ function renderAmount() {
     const isUp = Number(r.pct || 0) >= 0;
     const ztB = r.in_zt ? `<span class="badge b-up">${esc(r.zt_stat || '涨停')}</span>` : '';
     const sigB = (r.boshi_signals && r.boshi_signals.length) ? `<span class="badge b-warn">${esc(r.boshi_signals[0])}</span>` : (r.mtp ? `<span class="badge b-brand">MTP</span>` : '');
+    const newB = r.is_live_new ? `<span class="badge b-purple">🔥盘中新晋</span>` : '';
     const tangB = _tangBadge(r);
     const rtB = _rtBtn(r.code6);
-    const rpsTxt = `RPS ${r.rps50 != null ? Math.round(r.rps50) : '-'}/${r.rps120 != null ? Math.round(r.rps120) : '-'}`;
+    const rpsTxt = (r.rps50 != null || r.rps120 != null)
+      ? `RPS ${r.rps50 != null ? Math.round(r.rps50) : '-'}/${r.rps120 != null ? Math.round(r.rps120) : '-'}`
+      : (r.pe_ttm != null ? `PE ${Number(r.pe_ttm).toFixed(1)}x` : '盘中实时榜');
+    const turnStr = r.turnover_rate != null ? ` · 换手 ${Number(r.turnover_rate).toFixed(1)}%` : '';
+    const volStr = r.vol_wanshou != null ? `${Number(r.vol_wanshou).toFixed(1)}万手` : '—';
     return `<div class="scard">`
       + `<div class="scard-bar ${isUp ? 'up-b' : 'dn-b'}" style="width:${barW}%"></div>`
       + `<div class="scard-body">`
       + `<div class="sc-row1">`
-      + `<div class="sc-left"><span class="sc-rank ${r.rank <= 3 ? 'top3' : ''}">${r.rank}</span><span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>${ztB}${sigB}${tangB}<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(r.industry || '—')} · 现价 ¥${r.close ?? '—'} · 成交量 ${r.vol_wanshou}万手</div></div>`
-      + `<div class="sc-right"><div class="sc-amt">${r.amount_yi.toFixed(1)}亿</div><div class="sc-pct ${pCls(r.pct)}">${fPct(r.pct)}</div></div>`
+      + `<div class="sc-left"><span class="sc-rank ${r.rank <= 3 ? 'top3' : ''}">${r.rank}</span><span class="sc-name">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>${ztB}${sigB}${newB}${tangB}<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(r.industry || 'A股')} · 现价 <b class="${pCls(r.pct)}">¥${r.close != null ? Number(r.close).toFixed(2) : '—'}</b> · 成交量 ${volStr}${turnStr}</div></div>`
+      + `<div class="sc-right"><div class="sc-amt">${Number(r.amount_yi || 0).toFixed(1)}亿</div><div class="sc-pct ${pCls(r.pct)}">${fPct(r.pct)}</div></div>`
       + `</div>`
       + _f5dStrip(r)
-      + `<div class="sc-row2"><span>${rpsTxt}${r.ext_ma20_pct != null ? ` · 偏MA20 ${r.ext_ma20_pct > 0 ? '+' : ''}${r.ext_ma20_pct}%` : ''}</span><span style="display:inline-flex;align-items:center;gap:5px;">${rtB}${qLinks(r.code6, r.std_code)}</span></div>`
+      + `<div class="sc-row2"><span>${rpsTxt}${r.ext_ma20_pct != null ? ` · 偏MA20 <b class="${pCls(r.ext_ma20_pct)}">${r.ext_ma20_pct > 0 ? '+' : ''}${r.ext_ma20_pct}%</b>` : ''}</span><span style="display:inline-flex;align-items:center;gap:5px;">${rtB}${qLinks(r.code6, r.std_code)}</span></div>`
       + `</div></div>`;
   }).join('') || '<div class="empty">无符合条件的成交额标的</div>';
 }
@@ -3429,67 +3657,337 @@ function renderNationalTeam() {
   }).join('');
 }
 
-/* ================= 手机直连东财盘中实时刷新 10 大宽基分时 ================= */
-async function refreshNationalTeamLive() {
-  const btn = $('ntRefreshBtn');
-  if (!btn) return;
-  btn.textContent = '⟳ 直连拉取中…';
-  btn.disabled = true;
-  // 同步直连东财刷新深证综指(0.399106)实时点位，检测是否盘中突破 2100 关口
+/* ================= 全局盘中实时更新引擎（腾讯批量行情 + 新浪/东财成交额Top30 + 腾讯/东财国家队分时） ================= */
+function getCNNow() {
+  const cn = new Date(Date.now() + 8 * 3600000);
+  const day = cn.getUTCDay();
+  const y = cn.getUTCFullYear();
+  const mo = String(cn.getUTCMonth() + 1).padStart(2, '0');
+  const da = String(cn.getUTCDate()).padStart(2, '0');
+  const hh = cn.getUTCHours();
+  const mm = cn.getUTCMinutes();
+  const ss = cn.getUTCSeconds();
+  return {
+    day,
+    hh, mm, ss,
+    hhmm: hh * 100 + mm,
+    ymd: `${y}${mo}${da}`,
+    hms: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
+  };
+}
+
+function getMarketSessionCN() {
+  const cn = getCNNow();
+  if (cn.day === 0 || cn.day === 6) return 'closed';
+  if ((cn.hhmm >= 915 && cn.hhmm <= 1132) || (cn.hhmm >= 1258 && cn.hhmm <= 1502)) return 'trading';
+  if (cn.hhmm > 1132 && cn.hhmm < 1258) return 'noon_break';
+  return 'closed';
+}
+
+function _elapsedTradingMinutesCN() {
+  const cn = getCNNow();
+  if (cn.day === 0 || cn.day === 6) return 240;
+  const mins = cn.hh * 60 + cn.mm;
+  if (mins < 9 * 60 + 30) return 0;
+  if (mins <= 11 * 60 + 30) return Math.max(1, mins - (9 * 60 + 30));
+  if (mins < 13 * 60) return 120;
+  if (mins <= 15 * 60) return 120 + (mins - 13 * 60);
+  return 240;
+}
+
+function _txCodeOf(code6, tsCode, isIndex) {
+  const c = String(code6 || '').trim().padStart(6, '0');
+  if (!/^\d{6}$/.test(c)) return '';
+  if (tsCode) {
+    const u = String(tsCode).toUpperCase();
+    if (u.endsWith('.SH')) return 'sh' + c;
+    if (u.endsWith('.SZ')) return 'sz' + c;
+    if (u.endsWith('.BJ')) return 'bj' + c;
+  }
+  if (isIndex) {
+    return (c.startsWith('399')) ? ('sz' + c) : ('sh' + c);
+  }
+  if (c.startsWith('4') || c.startsWith('8') || c.startsWith('92')) return 'bj' + c;
+  if (c.startsWith('6') || c.startsWith('5') || c.startsWith('9')) return 'sh' + c;
+  return 'sz' + c;
+}
+
+function _emSecIdOf(code6, tsCode) {
+  const c = String(code6 || '').padStart(6, '0');
+  if (tsCode && String(tsCode).endsWith('.SH')) return '1.' + c;
+  if (tsCode && (String(tsCode).endsWith('.SZ') || String(tsCode).endsWith('.BJ'))) return '0.' + c;
+  return (c.startsWith('6') || c.startsWith('5') || c.startsWith('9')) ? ('1.' + c) : ('0.' + c);
+}
+
+function buildStaticStockMeta(data) {
+  if (!data) return;
+  const mp = {};
+  const addRec = (it, isTopAmt) => {
+    if (!it) return;
+    const c6 = String(it.code6 || it.code || (it.ts_code ? String(it.ts_code).split('.')[0] : '')).padStart(6, '0');
+    if (!/^\d{6}$/.test(c6)) return;
+    const prev = mp[c6] || {};
+    let ma20 = it.ma20 != null ? Number(it.ma20) : prev._ma20;
+    if (ma20 == null && it.close != null && it.ext_ma20_pct != null) {
+      const denom = 1 + Number(it.ext_ma20_pct) / 100;
+      if (denom > 0.1) ma20 = Number(it.close) / denom;
+    }
+    mp[c6] = {
+      ...prev,
+      industry: it.industry || prev.industry || '',
+      rps50: it.rps50 != null ? it.rps50 : prev.rps50,
+      rps120: it.rps120 != null ? it.rps120 : prev.rps120,
+      rps250: it.rps250 != null ? it.rps250 : prev.rps250,
+      mtp: Boolean(it.mtp || prev.mtp),
+      boshi_signals: (it.boshi_signals && it.boshi_signals.length) ? it.boshi_signals : (prev.boshi_signals || []),
+      tang_status: it.tang_status || prev.tang_status,
+      tang_score: it.tang_score != null ? it.tang_score : prev.tang_score,
+      tang_flags: it.tang_flags || prev.tang_flags,
+      f5d_tier: it.f5d_tier || prev.f5d_tier,
+      f5d_label: it.f5d_label || prev.f5d_label,
+      pe_ttm: it.pe_ttm != null ? it.pe_ttm : prev.pe_ttm,
+      ocf_np: it.ocf_np != null ? it.ocf_np : prev.ocf_np,
+      code33: it.code33 != null ? it.code33 : prev.code33,
+      fund_pct: it.fund_pct != null ? it.fund_pct : prev.fund_pct,
+      fund_crowded: Boolean(it.fund_crowded || prev.fund_crowded),
+      _ma20: ma20,
+      _wasTopAmt: Boolean(isTopAmt || prev._wasTopAmt)
+    };
+  };
+  (data.top_amount || []).forEach(r => addRec(r, true));
+  const buckets = (data.dual_engine && data.dual_engine.buckets) || {};
+  Object.values(buckets).forEach(arr => (arr || []).forEach(r => addRec(r, false)));
+  (data.boshi_candidates || []).forEach(r => addRec(r, false));
+  ((data.dual_engine && data.dual_engine.accum_reappear_top) || []).forEach(r => addRec(r, false));
+  ((data.tianjie_defensive && data.tianjie_defensive.top16) || []).forEach(r => addRec(r, false));
+  ((data.industry_etf_rps && data.industry_etf_rps.rows) || []).forEach(r => {
+    if (r.close != null && r.ext_ma20_pct != null && r._static_ma20 == null) {
+      const denom = 1 + Number(r.ext_ma20_pct) / 100;
+      if (denom > 0.1) r._static_ma20 = Number(r.close) / denom;
+    }
+  });
+  if (data.regime && data.regime.market_amount_yi && data.regime.market_amount_ratio) {
+    data.regime._ma20_amt_yi = Number(data.regime.market_amount_yi) / Math.max(0.05, Number(data.regime.market_amount_ratio));
+  }
+  STATE.staticStockMeta = mp;
+}
+
+async function fetchTencentBatchQuotes(txCodes) {
+  const uniq = Array.from(new Set((txCodes || []).filter(Boolean)));
+  const result = new Map();
+  if (!uniq.length) return result;
+  const CHUNK = 50;
+  const chunks = [];
+  for (let i = 0; i < uniq.length; i += CHUNK) chunks.push(uniq.slice(i, i + CHUNK));
+
+  await Promise.all(chunks.map(async batch => {
+    try {
+      const r = await fetch(`https://qt.gtimg.cn/q=${batch.join(',')}&_=${Date.now()}`);
+      if (!r.ok) return;
+      const buf = await r.arrayBuffer();
+      let txt = '';
+      try { txt = new TextDecoder('gb18030').decode(buf); }
+      catch (_) { txt = new TextDecoder('utf-8').decode(buf); }
+      txt.split(';').forEach(line => {
+        const m = line.match(/v_([a-z]{2}\d{6})="([^"]+)"/);
+        if (!m) return;
+        const txCode = m[1];
+        const parts = m[2].split('~');
+        if (parts.length < 38) return;
+        const px = Number(parts[3]);
+        const pre = Number(parts[4]);
+        const pct = Number(parts[32]);
+        const volShou = Number(parts[6] || 0);
+        const amtWan = Number(parts[37] || 0);
+        const turn = parts[38] !== '' ? Number(parts[38]) : null;
+        const tsRaw = String(parts[30] || '').replace(/\D/g, '');
+        const tradeDate = tsRaw.length >= 8 ? tsRaw.slice(0, 8) : '';
+        const tickTime = tsRaw.length >= 14 ? `${tsRaw.slice(8,10)}:${tsRaw.slice(10,12)}:${tsRaw.slice(12,14)}` : '';
+        if (!isNaN(px) && px > 0) {
+          result.set(txCode, {
+            txCode,
+            code6: txCode.slice(2),
+            name: parts[1] || '',
+            price: px,
+            preClose: pre,
+            pct: isNaN(pct) ? 0 : Math.round(pct * 100) / 100,
+            amount_yi: Math.round((amtWan / 10000) * 100) / 100,
+            vol_wanshou: Math.round((volShou / 10000) * 10) / 10,
+            turnover_rate: (turn != null && !isNaN(turn)) ? turn : null,
+            tradeDate,
+            tickTime
+          });
+        }
+      });
+    } catch (_) {}
+  }));
+  return result;
+}
+
+async function fetchLiveTopAmount() {
+  let rawRows = null;
+  let tickAt = '';
+  // 主源：新浪财经全A实时成交额Top30（ACAO=* 零跨域稳定）
   try {
-    const r399 = await fetch(`https://push2.eastmoney.com/api/qt/stock/get?secid=0.399106&fields=f43,f60,f170&_=${Date.now()}`);
-    const j399 = await r399.json();
-    const d399 = (j399 && j399.data) || {};
-    const liveC = Number(d399.f43 || 0) / 100;
-    const livePct = Number(d399.f170 || 0) / 100;
-    if (liveC > 500 && STATE.data && STATE.data.tao_mid_monitor) {
-      const tm = STATE.data.tao_mid_monitor;
-      const kl = Number(tm.key_level || 2100);
-      tm.close = Math.round(liveC * 100) / 100;
-      tm.pct_chg = Math.round(livePct * 100) / 100;
-      tm.dist_pt = Math.round((kl - liveC) * 100) / 100;
-      tm.dist_pct = Math.round((kl / liveC - 1) * 10000) / 100;
-      const klInt = Math.round(kl);
-      tm.triggered = liveC >= kl && (tm.ma50 == null || liveC >= Number(tm.ma50));
-      tm.near_trigger = !tm.triggered && tm.dist_pct <= 1.8;
-      tm.headline = tm.triggered
-        ? `🚨 盘中已站上 ${klInt} 关口！深证综指实时 ${tm.close.toFixed(2)} (${fPct(tm.pct_chg)})`
-        : (tm.near_trigger
-          ? `⚡ 盘中逼近 ${klInt} 中期分水岭（现 ${tm.close.toFixed(2)}，仅差 +${tm.dist_pct.toFixed(2)}%）`
-          : `⏳ 期待指数中期信号 · 盘中深证综指 ${tm.close.toFixed(2)}（距 ${klInt} 差 +${tm.dist_pct.toFixed(2)}%）`);
-      if (tm.checks && tm.checks.length >= 3) {
-        if (tm.ma20 != null) tm.checks[0].passed = liveC >= Number(tm.ma20);
-        if (tm.w_ma10 != null) tm.checks[1].passed = liveC >= Number(tm.w_ma10);
-        tm.checks[2].passed = liveC >= kl && (tm.ma50 == null || liveC >= Number(tm.ma50));
-        tm.passed_count = tm.checks.filter(x => x.passed).length;
+    const r = await fetch(`https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=30&sort=amount&asc=0&node=hs_a&_=${Date.now()}`);
+    if (r.ok) {
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr.length >= 10) {
+        rawRows = arr.map((it, idx) => {
+          const sym = String(it.symbol || '').toLowerCase();
+          const c6 = String(it.code || sym.slice(2)).padStart(6, '0');
+          if (!tickAt && it.ticktime) tickAt = String(it.ticktime);
+          const pct = Number(it.changepercent || 0);
+          const close = Number(it.trade || 0);
+          const amtYi = Number(it.amount || 0) / 1e8;
+          const volWanShou = Number(it.volume || 0) / 1e6;
+          return {
+            rank: idx + 1,
+            code6: c6,
+            std_code: sym ? sym.toUpperCase() : '',
+            name: String(it.name || '').replace(/\s+/g, ''),
+            close: Math.round(close * 100) / 100,
+            pct: Math.round(pct * 100) / 100,
+            amount_yi: Math.round(amtYi * 100) / 100,
+            vol_wanshou: Math.round(volWanShou * 10) / 10,
+            turnover_rate: it.turnoverratio != null ? Math.round(Number(it.turnoverratio) * 100) / 100 : null,
+            pe_live: (it.per != null && Number(it.per) > 0) ? Math.round(Number(it.per) * 10) / 10 : null,
+            industry_live: ''
+          };
+        });
       }
     }
   } catch (_) {}
 
+  // 备源：东方财富全A实时成交额Top30
+  if (!rawRows) {
+    try {
+      const r = await fetch(`https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=30&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f6&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048&fields=f12,f13,f14,f2,f3,f5,f6,f8,f9,f100&_=${Date.now()}`);
+      if (r.ok) {
+        const j = await r.json();
+        const diff = (j && j.data && j.data.diff) || [];
+        if (diff.length >= 10) {
+          rawRows = diff.map((it, idx) => {
+            const c6 = String(it.f12 || '').padStart(6, '0');
+            const mkt = Number(it.f13) === 1 ? 'SH' : 'SZ';
+            return {
+              rank: idx + 1,
+              code6: c6,
+              std_code: mkt + c6,
+              name: String(it.f14 || '').replace(/\s+/g, ''),
+              close: Math.round(Number(it.f2 || 0) * 100) / 100,
+              pct: Math.round(Number(it.f3 || 0) * 100) / 100,
+              amount_yi: Math.round((Number(it.f6 || 0) / 1e8) * 100) / 100,
+              vol_wanshou: Math.round((Number(it.f5 || 0) / 10000) * 10) / 10,
+              turnover_rate: it.f8 != null ? Math.round(Number(it.f8) * 100) / 100 : null,
+              pe_live: (it.f9 != null && Number(it.f9) > 0) ? Math.round(Number(it.f9) * 10) / 10 : null,
+              industry_live: String(it.f100 || '')
+            };
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  if (!rawRows || !rawRows.length || !STATE.data) return false;
+
+  const metaMap = STATE.staticStockMeta || {};
+  const merged = rawRows.map(r => {
+    const m = metaMap[r.code6] || {};
+    const extMa20 = (m._ma20 && r.close > 0) ? Math.round((r.close / m._ma20 - 1) * 1000) / 10 : null;
+    const isZt = (r.code6.startsWith('30') || r.code6.startsWith('68')) ? r.pct >= 19.8 : (r.code6.startsWith('8') || r.code6.startsWith('92') ? r.pct >= 29.5 : r.pct >= 9.85);
+    return {
+      ...m,
+      rank: r.rank,
+      code6: r.code6,
+      std_code: r.std_code || m.std_code || '',
+      name: r.name,
+      industry: r.industry_live || m.industry || 'A股核心',
+      close: r.close,
+      pct: r.pct,
+      amount_yi: r.amount_yi,
+      vol_wanshou: r.vol_wanshou,
+      turnover_rate: r.turnover_rate,
+      pe_ttm: m.pe_ttm != null ? m.pe_ttm : r.pe_live,
+      ext_ma20_pct: extMa20,
+      in_zt: isZt,
+      zt_stat: isZt ? '涨停' : '',
+      is_live_new: !m._wasTopAmt
+    };
+  });
+
+  STATE.data.top_amount = merged;
+  STATE.data.top30_trend = merged.filter(r => r.mtp || ((r.rps50 || 0) >= 85 && (r.rps120 || 0) >= 85)).slice(0, 12);
+  STATE.amtIsLive = true;
+  STATE.amtLiveAt = tickAt || getCNNow().hms;
+  if (STATE.liveTradeDate) STATE.amtLiveDate = STATE.liveTradeDate;
+  return true;
+}
+
+async function refreshNationalTeamMinute(silent) {
+  const btn = $('ntRefreshBtn');
+  if (btn && !silent) { btn.textContent = '⟳ 直连拉取中…'; btn.disabled = true; }
   try {
     const fetched = await Promise.all(NT_LIVE_ETFS.map(async m => {
-      const url = `https://push2.eastmoney.com/api/qt/stock/trends2/get?fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&ndays=1&iscr=0&secid=${m.em}&_=${Date.now()}`;
-      const r = await fetch(url);
-      const j = await r.json();
-      const d = (j && j.data) || {};
-      const tr = d.trends || [];
-      if (tr.length < 5) return null;
-      const pre = Number(d.preClose || 0);
-      const times = [], amts = [], prices = [];
-      let td = '';
-      tr.forEach((row, i) => {
-        const p = row.split(',');
-        if (i === 0) td = p[0].split(' ')[0].replace(/-/g, '');
-        times.push(p[0].split(' ')[1].slice(0, 5));
-        prices.push(Number(p[2] || 0));
-        amts.push(Number(p[6] || 0) / 1e8);
-      });
-      const lastP = prices[prices.length - 1] || 0;
-      const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
-      return { ...m, trade_date: td, close: lastP, pct, times, amts };
+      // 主源：腾讯分时接口（ACAO=* 极速稳健）
+      try {
+        const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${m.tx}&_=${Date.now()}`);
+        if (r.ok) {
+          const j = await r.json();
+          const node = j && j.data && j.data[m.tx];
+          const rows = (node && node.data && node.data.data) || [];
+          const td = String((node && node.data && node.data.date) || '');
+          const qtArr = (node && node.qt && node.qt[m.tx]) || [];
+          const pre = Number(qtArr[4] || 0);
+          if (rows.length >= 5) {
+            const times = [], amts = [], prices = [];
+            let prevCum = 0;
+            rows.forEach(row => {
+              const p = String(row).trim().split(/\s+/);
+              if (p.length < 4) return;
+              const tRaw = p[0];
+              const tm = tRaw.length === 4 ? `${tRaw.slice(0,2)}:${tRaw.slice(2,4)}` : tRaw;
+              const px = Number(p[1] || 0);
+              const cumAmt = Number(p[3] || 0);
+              const delta = Math.max(0, cumAmt - prevCum);
+              prevCum = Math.max(prevCum, cumAmt);
+              times.push(tm);
+              prices.push(px);
+              amts.push(delta / 1e8);
+            });
+            const lastP = prices[prices.length - 1] || 0;
+            const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
+            return { ...m, trade_date: td, close: lastP, pct, times, amts };
+          }
+        }
+      } catch (_) {}
+
+      // 备源：东财分时接口
+      try {
+        const url = `https://push2.eastmoney.com/api/qt/stock/trends2/get?fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&ndays=1&iscr=0&secid=${m.em}&_=${Date.now()}`;
+        const r = await fetch(url);
+        const j = await r.json();
+        const d = (j && j.data) || {};
+        const tr = d.trends || [];
+        if (tr.length < 5) return null;
+        const pre = Number(d.preClose || 0);
+        const times = [], amts = [], prices = [];
+        let td = '';
+        tr.forEach((row, i) => {
+          const p = row.split(',');
+          if (i === 0) td = p[0].split(' ')[0].replace(/-/g, '');
+          times.push(p[0].split(' ')[1].slice(0, 5));
+          prices.push(Number(p[2] || 0));
+          amts.push(Number(p[6] || 0) / 1e8);
+        });
+        const lastP = prices[prices.length - 1] || 0;
+        const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
+        return { ...m, trade_date: td, close: lastP, pct, times, amts };
+      } catch (_) { return null; }
     }));
+
     const valid = fetched.filter(Boolean);
-    if (valid.length < 3) throw new Error('可用宽基分时源不足');
+    if (valid.length < 3) return false;
 
     const baseTimes = valid.reduce((best, x) => x.times.length > best.length ? x.times : best, []);
     const tMap = {};
@@ -3571,74 +4069,335 @@ async function refreshNationalTeamLive() {
       waves: waves.slice(0, 6), etfs: cards.sort((a, b) => b.total_amt_yi - a.total_amt_yi),
       times: baseTimes, agg_amt_yi: agg.map(v => Math.round(v * 1000) / 1000), spike_flags: flags
     };
-    renderOverview();
-    renderNationalTeam();
-    // 若已解锁持仓或有双引擎共振股，顺手纯前端直连东财刷新实时价与止损距离（零后端泄密）
-    const liveCnt = await refreshHoldingsAndResonanceLive(true);
-    toast(`🏛️ 已直连刷新 10 大宽基分时（脉冲 ${Math.round(pulseTot)} 亿）` + (liveCnt ? ` + ${liveCnt} 只持仓/共振实时价` : ''));
-  } catch (e) {
-    toast('分时直连受限：' + e.message);
+    STATE.lastNtLiveTs = Date.now();
+    return true;
+  } catch (_) {
+    return false;
   } finally {
-    btn.textContent = '⟳ 盘中直连分时';
-    btn.disabled = false;
+    if (btn && !silent) { btn.textContent = '⟳ 盘中直连分时'; btn.disabled = false; }
   }
 }
 
-/* ================= 纯客户端直连东财：刷新解锁后的实盘持仓 & 双引擎核心共振股实时价 ================= */
-function _emSecIdOf(code6, tsCode) {
-  const c = String(code6 || '').padStart(6, '0');
-  if (tsCode && String(tsCode).endsWith('.SH')) return '1.' + c;
-  if (tsCode && (String(tsCode).endsWith('.SZ') || String(tsCode).endsWith('.BJ'))) return '0.' + c;
-  return (c.startsWith('6') || c.startsWith('5') || c.startsWith('9')) ? ('1.' + c) : ('0.' + c);
+function collectAllLiveTxCodes() {
+  const set = new Set([
+    'sh000001', 'sz399001', 'sz399106', 'sh000300',
+    'sh000510', 'sh000905', 'sz399006', 'sh000688'
+  ]);
+  const d = STATE.data || {};
+  ((d.industry_etf_rps && d.industry_etf_rps.rows) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
+  const buckets = (d.dual_engine && d.dual_engine.buckets) || {};
+  Object.values(buckets).forEach(arr => (arr || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false))));
+  ((d.dual_engine && d.dual_engine.accum_reappear_top) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
+  ((d.tianjie_defensive && d.tianjie_defensive.top16) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
+  ((d.etf_rotation && d.etf_rotation.rows) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
+  (d.concept_plates || []).forEach(p => { if (p.etf_code) set.add(_txCodeOf(p.etf_code, null, false)); });
+  const z = d.zsetf || {};
+  ['top_inflow_1d', 'contrarian_buy_1d', 'top_outflow_1d', 'top_inflow_5d', 'top_inflow_20d'].forEach(k => {
+    (z[k] || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
+  });
+  const priv = getActivePrivateBundle();
+  ((priv.portfolio && priv.portfolio.holdings) || []).forEach(h => set.add(_txCodeOf(h.code, h.ts_code, false)));
+  set.delete('');
+  return Array.from(set);
+}
+
+function applyBatchQuotesToState(qMap) {
+  if (!qMap || !qMap.size) return 0;
+  let updated = 0;
+  const d = STATE.data;
+  const qByCode = new Map();
+  let newestDate = '';
+  qMap.forEach(q => {
+    qByCode.set(q.code6, q);
+    if (q.tradeDate && q.tradeDate > newestDate) newestDate = q.tradeDate;
+    STATE.liveQuotes[q.code6] = {
+      price: q.price,
+      preClose: q.preClose,
+      pct: q.pct,
+      amount_yi: q.amount_yi,
+      turnover_rate: q.turnover_rate,
+      tickTime: q.tickTime
+    };
+    updated++;
+  });
+  if (newestDate) STATE.liveTradeDate = newestDate;
+
+  if (!d) return updated;
+
+  // 1. 深证综指中期信号哨兵 (sz399106)
+  const q399 = qMap.get('sz399106');
+  if (q399 && q399.price > 500 && d.tao_mid_monitor) {
+    const tm = d.tao_mid_monitor;
+    const liveC = q399.price;
+    const kl = Number(tm.key_level || 2100);
+    tm.close = Math.round(liveC * 100) / 100;
+    tm.pct_chg = q399.pct;
+    tm.dist_pt = Math.round((kl - liveC) * 100) / 100;
+    tm.dist_pct = Math.round((kl / liveC - 1) * 10000) / 100;
+    const klInt = Math.round(kl);
+    tm.triggered = liveC >= kl && (tm.ma50 == null || liveC >= Number(tm.ma50));
+    tm.near_trigger = !tm.triggered && tm.dist_pct <= 1.8;
+    tm.headline = tm.triggered
+      ? `🚨 盘中已站上 ${klInt} 关口！深证综指实时 ${tm.close.toFixed(2)} (${fPct(tm.pct_chg)})`
+      : (tm.near_trigger
+        ? `⚡ 盘中逼近 ${klInt} 中期分水岭（现 ${tm.close.toFixed(2)}，仅差 +${tm.dist_pct.toFixed(2)}%）`
+        : `⏳ 期待指数中期信号 · 深证综指实时 ${tm.close.toFixed(2)}（距 ${klInt} 差 +${tm.dist_pct.toFixed(2)}%）`);
+    if (tm.checks && tm.checks.length >= 3) {
+      if (tm.ma20 != null) tm.checks[0].passed = liveC >= Number(tm.ma20);
+      if (tm.w_ma10 != null) tm.checks[1].passed = liveC >= Number(tm.w_ma10);
+      tm.checks[2].passed = liveC >= kl && (tm.ma50 == null || liveC >= Number(tm.ma50));
+      tm.passed_count = tm.checks.filter(x => x.passed).length;
+    }
+  }
+
+  // 2. 六大指数 + 两市实时成交额
+  const reg = d.regime;
+  if (reg && Array.isArray(reg.indices)) {
+    reg.indices.forEach(ix => {
+      const tx = _txCodeOf(String(ix.ts_code || '').split('.')[0], ix.ts_code, true);
+      const q = qMap.get(tx);
+      if (q) {
+        ix.close = Math.round(q.price * 100) / 100;
+        ix.pct_chg = q.pct;
+      }
+    });
+  }
+  const qSh = qMap.get('sh000001');
+  const qSz = qMap.get('sz399001');
+  if (qSh && qSz && (qSh.amount_yi + qSz.amount_yi) > 100) {
+    const curAmt = Math.round((qSh.amount_yi + qSz.amount_yi) * 10) / 10;
+    STATE.marketLiveAmtYi = curAmt;
+    const elapsed = _elapsedTradingMinutesCN();
+    const ma20Amt = (reg && reg._ma20_amt_yi) ? reg._ma20_amt_yi : null;
+    if (elapsed > 5 && elapsed < 238) {
+      // A股开盘/尾盘放量非线性校正系数
+      const frac = Math.min(1, Math.pow(elapsed / 240, 0.88));
+      const est = Math.round(curAmt / Math.max(0.08, frac));
+      STATE.marketEstAmtYi = est;
+      STATE.marketLiveRatio = ma20Amt ? Math.round((est / ma20Amt) * 100) / 100 : null;
+    } else {
+      STATE.marketEstAmtYi = null;
+      STATE.marketLiveRatio = ma20Amt ? Math.round((curAmt / ma20Amt) * 100) / 100 : null;
+    }
+  }
+
+  // 3. 52 大行业 ETF 实时行情 + 同步回填行业板块关联 ETF
+  const etfPctByCode = {};
+  ((d.industry_etf_rps && d.industry_etf_rps.rows) || []).forEach(r => {
+    const q = qByCode.get(r.code6);
+    if (q) {
+      r.close = Math.round(q.price * 1000) / 1000;
+      r.pct = q.pct;
+      if (q.amount_yi > 0) r.amount_yi = q.amount_yi;
+      if (r._static_ma20) r.ext_ma20_pct = Math.round((q.price / r._static_ma20 - 1) * 1000) / 10;
+      etfPctByCode[r.code6] = q.pct;
+    }
+  });
+  ((d.sector_rps_radar && d.sector_rps_radar.rows) || []).forEach(s => {
+    if (s.etf_code && etfPctByCode[s.etf_code] != null) s.etf_pct = etfPctByCode[s.etf_code];
+  });
+
+  // 4. 双引擎选股 + 蓄势重现榜
+  const buckets = (d.dual_engine && d.dual_engine.buckets) || {};
+  Object.values(buckets).forEach(arr => (arr || []).forEach(r => {
+    const q = qByCode.get(r.code6);
+    if (q) {
+      r.close = Math.round(q.price * 100) / 100;
+      r.pct_chg = q.pct;
+      if (q.amount_yi > 0) r.amount_yi = q.amount_yi;
+      if (q.turnover_rate != null) r.turnover_rate = q.turnover_rate;
+    }
+  }));
+  ((d.dual_engine && d.dual_engine.accum_reappear_top) || []).forEach(a => {
+    const q = qByCode.get(a.code6);
+    if (q) { a.close = Math.round(q.price * 100) / 100; a.pct_chg = q.pct; }
+  });
+
+  // 5. ETF 轮动底仓 (实时更新价格、涨跌与 MA20 状态)
+  ((d.etf_rotation && d.etf_rotation.rows) || []).forEach(r => {
+    const q = qByCode.get(r.code6);
+    if (q) {
+      r.close = Math.round(q.price * 1000) / 1000;
+      r.pct = q.pct;
+      if (r.ma20 != null) r.above_ma20 = q.price >= Number(r.ma20);
+    }
+  });
+
+  // 6. ZSETF 榜单行情价 & 成交额
+  const z = d.zsetf || {};
+  ['top_inflow_1d', 'contrarian_buy_1d', 'top_outflow_1d', 'top_inflow_5d', 'top_inflow_20d'].forEach(k => {
+    (z[k] || []).forEach(r => {
+      const q = qByCode.get(r.code6);
+      if (q) {
+        r.close = Math.round(q.price * 1000) / 1000;
+        r.pct = q.pct;
+        if (q.amount_yi > 0) r.amount_yi = q.amount_yi;
+      }
+    });
+  });
+
+  // 7. 热点概念关联 ETF 实时涨跌
+  (d.concept_plates || []).forEach(p => {
+    if (p.etf_code) {
+      const q = qByCode.get(p.etf_code);
+      if (q) p.etf_pct = q.pct;
+    }
+  });
+
+  return updated;
+}
+
+function renderLiveTargets() {
+  if (STATE.data) {
+    renderOverview();
+    renderSectorEtfRadar();
+    renderBoshi();
+    renderAmount();
+    renderNationalTeam();
+    renderZsetf();
+    renderEtfRotation();
+  }
+  renderPortfolioTab();
+}
+
+function updateLiveStatusUI() {
+  const btn = $('autoLiveBtn');
+  const dot = $('autoLiveDot');
+  const lbl = $('autoLiveLabel');
+  if (!btn || !dot || !lbl) return;
+  const sess = getMarketSessionCN();
+  if (STATE.isArchiveView) {
+    btn.className = 'live-pill-btn';
+    dot.className = 'live-dot paused';
+    lbl.innerHTML = '归档视图';
+    return;
+  }
+  if (!STATE.autoLive) {
+    btn.className = 'live-pill-btn';
+    dot.className = 'live-dot paused';
+    lbl.innerHTML = '自动已停';
+    return;
+  }
+  const tShort = STATE.liveUpdatedAt ? STATE.liveUpdatedAt.slice(0, 5) : '';
+  if (sess === 'trading') {
+    btn.className = 'live-pill-btn active';
+    dot.className = 'live-dot pulsing';
+    lbl.innerHTML = `实时${tShort ? ' ' + tShort : ''}<span class="lp-txt-long"> · 15s</span>`;
+  } else if (sess === 'noon_break') {
+    btn.className = 'live-pill-btn synced';
+    dot.className = 'live-dot';
+    lbl.innerHTML = `午休${tShort ? ' ' + tShort : ''}`;
+  } else {
+    btn.className = 'live-pill-btn synced';
+    dot.className = 'live-dot';
+    lbl.innerHTML = tShort ? `最新 ${tShort}` : '自动实时';
+  }
+}
+
+async function refreshAllLive(opts) {
+  const o = opts || {};
+  if (STATE.liveFetching) return 0;
+  if (STATE.isArchiveView && !o.force) return 0;
+  STATE.liveFetching = true;
+
+  const topBtn = $('liveBtn');
+  if (topBtn && !o.silent) { topBtn.textContent = '⟳ 刷新中'; topBtn.disabled = true; }
+  try {
+    const txCodes = collectAllLiveTxCodes();
+    const needNt = Boolean(o.includeNt || (Date.now() - STATE.lastNtLiveTs >= NT_POLL_MS));
+    const [qMap, amtOk, ntOk] = await Promise.all([
+      fetchTencentBatchQuotes(txCodes),
+      fetchLiveTopAmount(),
+      needNt ? refreshNationalTeamMinute(true) : Promise.resolve(false)
+    ]);
+    const qCnt = applyBatchQuotesToState(qMap);
+    if (qCnt > 0 || amtOk || ntOk) {
+      STATE.liveUpdatedAt = getCNNow().hms;
+      STATE.lastLiveOkTs = Date.now();
+      STATE.liveMode = true;
+      renderLiveTargets();
+    }
+    updateLiveStatusUI();
+    if (!o.silent) {
+      const parts = [];
+      if (qCnt) parts.push(`${qCnt}只实时行情`);
+      if (amtOk) parts.push('成交额Top30');
+      if (ntOk) parts.push('宽基分时');
+      toast(parts.length ? `⚡ 全站已刷新：${parts.join(' + ')} (${STATE.liveUpdatedAt})` : '暂未获取到新行情');
+    }
+    return qCnt;
+  } catch (e) {
+    if (!o.silent) toast('实时刷新受限：' + (e.message || '网络波动'));
+    return 0;
+  } finally {
+    STATE.liveFetching = false;
+    if (topBtn && !o.silent) { topBtn.textContent = '⟳ 刷新'; topBtn.disabled = false; }
+  }
+}
+
+async function refreshNationalTeamLive() {
+  const ok = await refreshNationalTeamMinute(false);
+  await refreshAllLive({ silent: true, includeNt: false, force: true });
+  if (ok) toast(`🏛️ 已直连刷新 10 大宽基分时与全站实时价 (${STATE.liveUpdatedAt || getCNNow().hms})`);
 }
 
 async function refreshHoldingsAndResonanceLive(silent) {
-  const targets = new Map();
-  const port = STATE.briefs && !STATE.briefLocked && STATE.briefs.portfolio;
-  if (port && Array.isArray(port.holdings)) {
-    port.holdings.forEach(h => {
-      if (h.code) targets.set(h.code, { code: h.code, ts_code: h.ts_code, isEtf: h.asset_type === 'etf' || h.code.startsWith('5') || h.code.startsWith('15') });
-    });
-  }
-  const dual = STATE.data && STATE.data.dual_engine && STATE.data.dual_engine.buckets;
-  if (dual) {
-    ['dual_resonance', 'pp_start', 'tao_mr65'].forEach(bk => {
-      (dual[bk] || []).slice(0, 5).forEach(it => {
-        if (it.code6 && !targets.has(it.code6)) targets.set(it.code6, { code: it.code6, ts_code: it.ts_code, isEtf: false });
-      });
-    });
-  }
-  if (!targets.size) return 0;
+  return await refreshAllLive({ silent: !!silent, includeNt: false, force: true });
+}
 
-  let okCount = 0;
-  await Promise.all(Array.from(targets.values()).map(async t => {
-    try {
-      const secid = _emSecIdOf(t.code, t.ts_code);
-      const r = await fetch(`https://push2.eastmoney.com/api/qt/stock/get?secid=${secid}&fields=f43,f59,f60,f170&_=${Date.now()}`);
-      const j = await r.json();
-      const d = (j && j.data) || {};
-      const dec = Number(d.f59 || (t.isEtf ? 3 : 2));
-      const div = Math.pow(10, dec);
-      const px = Number(d.f43 || 0) / div;
-      const pre = Number(d.f60 || 0) / div;
-      const pct = Number(d.f170 || 0) / 100;
-      if (px > 0) {
-        STATE.liveQuotes[t.code] = { price: px, preClose: pre, pct: Math.round(pct * 100) / 100 };
-        okCount++;
+function initAutoLivePref() {
+  const saved = safeGet(AUTO_LIVE_KEY);
+  STATE.autoLive = saved === null ? true : (saved === '1');
+  updateLiveStatusUI();
+}
+
+function toggleAutoLive() {
+  if (STATE.isArchiveView) {
+    if ($('dateSel') && STATE.latestViewDate) {
+      $('dateSel').value = STATE.latestViewDate;
+      loadArchiveDate(STATE.latestViewDate);
+    }
+    return;
+  }
+  STATE.autoLive = !STATE.autoLive;
+  safeSet(AUTO_LIVE_KEY, STATE.autoLive ? '1' : '0');
+  updateLiveStatusUI();
+  if (STATE.autoLive) {
+    toast('⚡ 已开启全站自动实时更新（盘中每 15 秒刷新）');
+    refreshAllLive({ silent: true, includeNt: false });
+  } else {
+    toast('⏸ 已暂停自动实时更新（仍可随时手动点刷新）');
+  }
+}
+
+function startLiveScheduler() {
+  if (STATE.liveTimer) clearInterval(STATE.liveTimer);
+  // 首屏加载完成后，立即执行一次全站实时同步（含成交额 Top 30、指数、ETF、选股、宽基分时及已解锁持仓）
+  if (STATE.autoLive && !STATE.isArchiveView) {
+    refreshAllLive({ silent: true, includeNt: true });
+  }
+  STATE.liveTimer = setInterval(() => {
+    updateLiveStatusUI();
+    if (!STATE.autoLive || STATE.isArchiveView) return;
+    if (document.visibilityState === 'hidden') return;
+    const sess = getMarketSessionCN();
+    if (sess === 'trading') {
+      const ntDue = (STATE.tab === 'amount' && STATE.fundSub === 'nt') || (Date.now() - STATE.lastNtLiveTs >= NT_POLL_MS);
+      refreshAllLive({ silent: true, includeNt: ntDue });
+    }
+  }, LIVE_POLL_MS);
+
+  if (!window.__RADAR_VIS_BOUND__) {
+    window.__RADAR_VIS_BOUND__ = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && STATE.autoLive && !STATE.isArchiveView) {
+        const sess = getMarketSessionCN();
+        if (sess === 'trading' || (Date.now() - STATE.lastLiveOkTs > 60000)) {
+          refreshAllLive({ silent: true, includeNt: Date.now() - STATE.lastNtLiveTs >= NT_POLL_MS });
+        }
       }
-    } catch (_) {}
-  }));
-
-  if (okCount > 0) {
-    const now = new Date();
-    STATE.liveUpdatedAt = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-    renderPortfolioCockpit();
-  renderAccountRules();
-  renderRedteamQuickBar();
-    renderBoshi();
-    if (!silent) toast(`⚡ 已刷新 ${okCount} 只实盘持仓与核心股实时价 (${STATE.liveUpdatedAt})`);
+    });
   }
-  return okCount;
 }
 
 /* ================= 渲染陶博士式 ZSETF 全市场 ETF 资金申赎雷达 ================= */
@@ -3740,42 +4499,119 @@ function renderEtfRotation() {
   }).join('');
 }
 
-/* ================= 渲染 V2 实盘五维风控驾驶舱 + 6年军规 + 红队速查（仅密文解锁后可见） ================= */
+/* ================= 独立实盘持仓栏：始终绑定最新实盘数据（不受日期切换影响）+ A股红涨绿跌 ================= */
+function isPrivateLocked() {
+  return !!(STATE.briefLocked && ((STATE.briefs && STATE.briefs.encrypted) || (STATE.latestBriefsRaw && STATE.latestBriefsRaw.encrypted)));
+}
+
+function getActivePrivateBundle() {
+  const b = STATE.briefs || {};
+  const lp = STATE.latestPrivate || {};
+  const hasPort = !!(lp.portfolio && lp.portfolio.holdings && lp.portfolio.holdings.length);
+  const hasAr = !!(lp.account_rules && lp.account_rules.iron_rules && lp.account_rules.iron_rules.length);
+  const hasRt = !!(lp.redteam && lp.redteam.items && lp.redteam.items.length);
+  return {
+    portfolio: hasPort ? lp.portfolio : (b.portfolio || {}),
+    account_rules: hasAr ? lp.account_rules : (b.account_rules || {}),
+    redteam: hasRt ? lp.redteam : (b.redteam || {})
+  };
+}
+
+function _buildLockCardHtml(scope, titleText, descText) {
+  const sfx = scope ? ('_' + scope) : '';
+  return `<div class="lock-card">`
+    + `<div class="lock-ico">🔐</div>`
+    + `<div class="lock-title">${esc(titleText)}</div>`
+    + `<div class="lock-desc">${descText}</div>`
+    + `<div class="lock-row">`
+    + `<input type="password" class="lock-inp" id="lockPassInput${sfx}" placeholder="输入个人访问口令…" onkeydown="if(event.key==='Enter')submitBriefUnlock('${scope}')" />`
+    + `<button class="lock-btn" id="lockSubmitBtn${sfx}" onclick="submitBriefUnlock('${scope}')">🔓 解锁阅读</button>`
+    + `</div>`
+    + `<label class="lock-opt"><input type="checkbox" id="lockRemember${sfx}" checked /> 记住口令在此设备（仅存本地，不上传）</label>`
+    + `<div class="lock-err" id="lockErr${sfx}"></div>`
+    + `</div>`;
+}
+
+function renderPortfolioTab() {
+  const lockBox = $('portfolioLockBox');
+  const locked = isPrivateLocked();
+  if (lockBox) {
+    if (locked) {
+      lockBox.classList.remove('hidden');
+      lockBox.innerHTML = _buildLockCardHtml(
+        'port',
+        '实盘持仓与红队底稿已启用 AES-256-GCM 隐私保护',
+        '本栏常驻展示你的实盘五维风控驾驶舱、6年账本军规与20股红队尽调（不随日期归档切换消失）。<br/>输入一次个人访问口令，即可同时解锁「实盘持仓」与「每日简报」。'
+      );
+    } else {
+      lockBox.innerHTML = '';
+      lockBox.classList.add('hidden');
+    }
+  }
+  renderPortfolioCockpit();
+  renderAccountRules();
+  renderRedteamQuickBar();
+}
+
+function _liveBadgeCls(v) {
+  if (v == null || isNaN(v)) return 'is-neu';
+  const n = Number(v);
+  if (n > 0.001) return 'is-up';
+  if (n < -0.001) return 'is-down';
+  return 'is-neu';
+}
+
 function renderPortfolioCockpit() {
   const el = $('portfolioCockpit');
   if (!el) return;
-  const b = STATE.briefs || {};
-  const isLocked = !!(b.encrypted && STATE.briefLocked);
-  const p = b.portfolio;
-  if (isLocked || !p || !p.holdings || !p.holdings.length) {
-    el.innerHTML = '';
-    el.classList.add('hidden');
+  const locked = isPrivateLocked();
+  const p = getActivePrivateBundle().portfolio;
+  if (locked || !p || !p.holdings || !p.holdings.length) {
+    el.innerHTML = locked ? '' : '<div class="card"><div class="empty">暂无实盘持仓快照数据</div></div>';
+    el.classList.toggle('hidden', locked);
     return;
   }
   el.classList.remove('hidden');
-  const pos = Number(p.position_ratio_pct || 0);
   const effPos = p.effective_position_pct != null ? Number(p.effective_position_pct) : null;
   const purity = p.effective_purity_pct != null ? Number(p.effective_purity_pct) : null;
   const cap = Number(p.env_cap_pct || 40);
-  const isOver = pos > cap + 0.5;
-  const totAsset = Number(p.total_asset || 0);
   const avail = Number(p.available_funds || 0);
   const riskStop = Number(p.total_risk_at_stop_yuan || 0);
   const riskPct = Number(p.total_risk_at_stop_pct || 0);
   const breachLoss = Number(p.total_breach_overloss_yuan || 0);
 
   let liveDayPnlSum = 0;
+  let liveMvSum = 0;
   let hasLiveAny = false;
-  const cardsHtml = p.holdings.map(h => {
+
+  const enrichedHoldings = p.holdings.map(h => {
     const lq = STATE.liveQuotes && STATE.liveQuotes[h.code];
     const px = lq ? lq.price : Number(h.close || 0);
     const cost = Number(h.cost || 0);
     const qty = Number(h.quantity || 0);
-    const holdRet = (lq && cost > 0) ? ((px / cost - 1) * 100) : Number(h.hold_rate_pct || 0);
+    const dayPct = lq ? lq.pct : (h.day_profit_pct != null ? Number(h.day_profit_pct) : null);
+    const mv = (lq && qty > 0) ? (px * qty) : Number(h.market_value || (px * qty) || 0);
+    liveMvSum += mv;
+    let holdRet = Number(h.hold_rate_pct || 0);
+    let holdPnlYuan = h.hold_profit_yuan != null ? Number(h.hold_profit_yuan) : null;
+    if (lq && cost > 0) {
+      holdRet = (px / cost - 1) * 100;
+      if (qty > 0) holdPnlYuan = (px - cost) * qty;
+    }
     if (lq && lq.preClose > 0 && qty > 0) {
       liveDayPnlSum += (px - lq.preClose) * qty;
       hasLiveAny = true;
     }
+    return { h, lq, px, cost, qty, dayPct, mv, holdRet, holdPnlYuan };
+  });
+
+  const totAsset = hasLiveAny ? (avail + liveMvSum) : Number(p.total_asset || 0);
+  const pos = (hasLiveAny && totAsset > 0) ? (liveMvSum / totAsset * 100) : Number(p.position_ratio_pct || 0);
+  const isOver = pos > cap + 0.5;
+  const liveDayPct = (hasLiveAny && totAsset > 0) ? (liveDayPnlSum / (totAsset - liveDayPnlSum) * 100) : (p.day_profit_pct != null ? Number(p.day_profit_pct) : null);
+
+  const cardsHtml = enrichedHoldings.map(({ h, lq, px, cost, dayPct, mv, holdRet, holdPnlYuan }) => {
+    const weightPct = (hasLiveAny && totAsset > 0) ? (mv / totAsset * 100) : Number(h.weight_pct || 0);
     const effStop = h.effective_stop != null ? Number(h.effective_stop) : (h.hard_stop != null ? Number(h.hard_stop) : null);
     const stopDist = (effStop != null && px > 0) ? ((px - effStop) / px * 100) : (h.stop_dist_pct != null ? Number(h.stop_dist_pct) : null);
     const breached = (effStop != null && px > 0) ? (px <= effStop) : !!h.stop_breached;
@@ -3785,53 +4621,62 @@ function renderPortfolioCockpit() {
     const stTag = breached
       ? `<span class="badge b-red-solid">🚨已破止损</span>`
       : (h.is_effective === false ? `<span class="badge b-warn">低效滞留仓</span>` : `<span class="badge b-green">✅有效核心仓</span>`);
-    const liveSpan = lq ? `<span class="live-badge">⚡实时 ${fPct(lq.pct)}</span>` : '';
+    const liveSpan = lq
+      ? `<span class="live-badge ${_liveBadgeCls(lq.pct)}">⚡实时 ${fPct(lq.pct)}</span>`
+      : (dayPct != null ? `<span class="live-badge ${_liveBadgeCls(dayPct)}">日 ${fPct(dayPct)}</span>` : '');
     const rtBtn = _rtBtn(h.code);
+    // 严格遵循 A 股红涨绿跌：正数(+安全垫/+偏MA20/+浮盈)为红色 up，负数(-已跌穿/-偏MA20/-浮亏)为绿色 down
     const stopLineTxt = effStop != null
-      ? `生效止损 <b>¥${effStop.toFixed(effStop < 5 ? 3 : 2)}</b> (<b class="${breached ? 'up' : 'down'}">${stopDist >= 0 ? '安全垫+' : '已跌穿'}${Math.abs(stopDist).toFixed(1)}%</b>)`
+      ? `生效止损 <b>¥${effStop.toFixed(effStop < 5 ? 3 : 2)}</b> (<b class="${pCls(stopDist)}">${stopDist >= 0 ? '安全垫 +' : '已跌穿 -'}${Math.abs(stopDist).toFixed(1)}%</b>)`
       : '';
     const szTxt = h.safezone_stop != null ? ` · SafeZone ¥${Number(h.safezone_stop).toFixed(Number(h.safezone_stop) < 5 ? 3 : 2)}` : '';
+    const pnlYuanTxt = holdPnlYuan != null ? ` (${holdPnlYuan >= 0 ? '+' : ''}${Math.round(holdPnlYuan)}元)` : '';
 
     return `<div class="hold-card ${stCls}">`
       + `<div class="hold-top">`
       + `<div style="min-width:0;"><b>${esc(h.name)}</b> <span class="sub mono">${esc(h.code)}</span> ${stTag} ${liveSpan}</div>`
-      + `<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">${rtBtn}<span class="mono" style="font-weight:700;">${Number(h.weight_pct || 0).toFixed(1)}%</span></div>`
+      + `<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">${rtBtn}<span class="mono" style="font-weight:700;">${weightPct.toFixed(1)}%</span></div>`
       + `</div>`
       + `<div class="hold-ma">`
-      + `<span>现价 <b>¥${px.toFixed(px < 5 ? 3 : 2)}</b></span>`
+      + `<span>现价 <b class="${pCls(dayPct)}">¥${px.toFixed(px < 5 ? 3 : 2)}</b></span>`
       + `<span>成本 ¥${cost.toFixed(cost < 5 ? 3 : 2)}</span>`
-      + `<span class="${pCls(holdRet)}">浮盈 <b>${fPct(holdRet)}</b></span>`
-      + `<span>MA20 ¥${h.ma20 ?? '—'} (<b class="${dist20 < 0 ? 'up' : 'down'}">${dist20 >= 0 ? '+' : ''}${dist20.toFixed(1)}%</b>)</span>`
+      + `<span class="${pCls(holdRet)}">${holdRet >= 0 ? '浮盈' : '浮亏'} <b>${fPct(holdRet)}</b>${pnlYuanTxt}</span>`
+      + `<span>MA20 ¥${h.ma20 ?? '—'} (<b class="${pCls(dist20)}">${dist20 >= 0 ? '+' : ''}${dist20.toFixed(1)}%</b>)</span>`
       + `</div>`
       + (stopLineTxt ? `<div class="sub mono" style="font-size:11px;margin-bottom:4px;">🛑 ${stopLineTxt}${szTxt}${h.risk_at_stop_yuan != null ? ` · 在险¥${Math.round(h.risk_at_stop_yuan)}` : ''}</div>` : '')
-      + (h.day3_status ? `<div class="sub" style="font-size:11px;margin-bottom:3px;">${esc(h.day3_status)}${h.left_sell_warning ? ' · ' + esc(h.left_sell_warning) : ''}</div>` : '')
-      + `<div class="hold-action-box">🔪 <b>处置指令：</b>${esc(h.redteam_action || h.note || '按计划跟踪')}</div>`
+      + (h.day3_status ? `<div class="sub" style="font-size:11px;margin-bottom:3px;">${renderInlineMd(h.day3_status)}${h.left_sell_warning ? ' · ' + renderInlineMd(h.left_sell_warning) : ''}</div>` : '')
+      + `<div class="hold-action-box">🔪 <b>处置指令：</b>${renderInlineMd(h.redteam_action || h.note || '按计划跟踪')}</div>`
       + `</div>`;
   }).join('');
 
   const alertsHtml = (p.alerts && p.alerts.length)
-    ? `<div class="alert-summary-bar" onclick="this.nextElementSibling.classList.toggle('open')">`
+    ? `<div class="alert-summary-bar" onclick="STATE.portAlertsOpen=!STATE.portAlertsOpen;this.nextElementSibling.classList.toggle('open',STATE.portAlertsOpen)">`
       + `<span>🚨 检测到 ${p.alerts.length} 项账户风控红警（超配/有效仓偏低/止损击穿）</span>`
-      + `<span>展开细则 ▾</span></div>`
-      + `<div class="alert-detail-list">${p.alerts.map(a => `<div class="port-alert-item">${esc(a)}</div>`).join('')}</div>`
-    : (p.sector_warning ? `<div class="port-warn">⚠️ ${esc(p.sector_warning)}</div>` : '');
+      + `<span>${STATE.portAlertsOpen ? '收起细则 ▴' : '展开细则 ▾'}</span></div>`
+      + `<div class="alert-detail-list ${STATE.portAlertsOpen ? 'open' : ''}">${p.alerts.map(a => `<div class="port-alert-item">${renderInlineMd(a)}</div>`).join('')}</div>`
+    : (p.sector_warning ? `<div class="port-warn">⚠️ ${renderInlineMd(p.sector_warning)}</div>` : '');
 
   const thirdStat = hasLiveAny
-    ? `<div class="stat-pill"><span>盘中实时估算</span><b class="mono ${pCls(liveDayPnlSum)}">${liveDayPnlSum >= 0 ? '+' : ''}${liveDayPnlSum.toFixed(0)}元</b></div>`
+    ? `<div class="stat-pill"><span>盘中实时盈亏估算</span><b class="mono ${pCls(liveDayPnlSum)}">${liveDayPnlSum >= 0 ? '+' : ''}${liveDayPnlSum.toFixed(0)}元${liveDayPct != null ? ` (${fPct(liveDayPct)})` : ''}</b></div>`
     : `<div class="stat-pill"><span>止损在险(≤6%线)</span><b class="mono ${riskPct > 6 ? 'up' : ''}">¥${Math.round(riskStop)} (${riskPct.toFixed(1)}%)</b></div>`;
 
+  const lockMini = ((STATE.briefs && STATE.briefs.encrypted) || (STATE.latestBriefsRaw && STATE.latestBriefsRaw.encrypted))
+    ? `<button class="lock-mini-btn" onclick="lockBriefsNow()">🔒 锁定</button>`
+    : '';
+  const snapMeta = p.updated_at ? `持仓快照 ${esc(p.updated_at.slice(5, 16))}` : '';
+
   el.innerHTML = `<div class="port-card">`
-    + `<div class="card-hd" style="margin-bottom:6px;">`
-    + `<div class="card-title">🛡️ 实盘五维风控驾驶舱 V2 ${STATE.liveUpdatedAt ? `<span class="live-badge">⚡${STATE.liveUpdatedAt}</span>` : ''}</div>`
-    + `<button class="mini-action-btn" onclick="refreshHoldingsAndResonanceLive(false)">⚡ 刷新实时价</button>`
+    + `<div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;">`
+    + `<div class="card-title">🛡️ 实盘五维风控驾驶舱 V2 ${STATE.liveUpdatedAt ? `<span class="live-badge is-brand">⚡实时 ${STATE.liveUpdatedAt}</span>` : ''}${snapMeta ? `<span class="card-meta" style="font-weight:500;">${snapMeta}</span>` : ''}</div>`
+    + `<div style="display:flex;align-items:center;gap:4px;"><button class="mini-action-btn" onclick="refreshHoldingsAndResonanceLive(false)">⚡ 刷新实时价</button>${lockMini}</div>`
     + `</div>`
     + `<div class="stat-strip" style="margin-top:0;margin-bottom:10px;">`
     + `<div class="stat-pill"><span>总资产 / 可用现金</span><b class="mono">¥${(totAsset / 1e4).toFixed(2)}万 / ¥${(avail / 1e4).toFixed(2)}万</b></div>`
-    + `<div class="stat-pill"><span>有效仓位纯度</span><b class="mono ${purity != null && purity < 60 ? 'up' : 'down'}">${effPos != null ? effPos.toFixed(1) + '%' : '—'} (${purity != null ? purity + '%' : '—'})</b></div>`
+    + `<div class="stat-pill"><span>有效仓位纯度</span><b class="mono" style="color:${purity != null && purity < 60 ? 'var(--warn)' : 'var(--brand)'};">${effPos != null ? effPos.toFixed(1) + '%' : '—'} (${purity != null ? purity + '%' : '—'})</b></div>`
     + thirdStat
     + `</div>`
     + `<div class="port-bar-wrap">`
-    + `<div class="port-bar-hd"><span>名义总仓 <b class="mono ${isOver ? 'up' : ''}">${pos.toFixed(1)}%</b>${effPos != null ? ` · <b style="color:#10b981;">■ 有效仓 ${effPos.toFixed(1)}%</b>` : ''}</span><span class="sub">双环境上限 <b class="mono">${cap}%</b>${breachLoss > 0 ? ` · 破损超亏¥${Math.round(breachLoss)}` : ''}</span></div>`
+    + `<div class="port-bar-hd"><span>名义总仓 <b class="mono" style="color:${isOver ? 'var(--warn)' : 'var(--text)'};">${pos.toFixed(1)}%</b>${effPos != null ? ` · <b style="color:#10b981;">■ 有效仓 ${effPos.toFixed(1)}%</b>` : ''}</span><span class="sub">双环境上限 <b class="mono">${cap}%</b>${breachLoss > 0 ? ` · 破损超亏¥${Math.round(breachLoss)}` : ''}</span></div>`
     + `<div class="port-bar-track">`
     + `<div class="port-bar-fill ${isOver ? 'over' : ''}" style="width:${Math.min(100, Math.max(2, pos))}%"></div>`
     + (effPos != null ? `<div class="port-bar-eff" style="width:${Math.min(100, Math.max(1, effPos))}%"></div>` : '')
@@ -3845,25 +4690,24 @@ function renderPortfolioCockpit() {
 function renderAccountRules() {
   const el = $('accountRulesBox');
   if (!el) return;
-  const b = STATE.briefs || {};
-  const isLocked = !!(b.encrypted && STATE.briefLocked);
-  const ar = b.account_rules;
-  if (isLocked || !ar || !ar.iron_rules || !ar.iron_rules.length) {
+  const locked = isPrivateLocked();
+  const ar = getActivePrivateBundle().account_rules;
+  if (locked || !ar || !ar.iron_rules || !ar.iron_rules.length) {
     el.innerHTML = '';
     el.classList.add('hidden');
     return;
   }
   el.classList.remove('hidden');
   const statsHtml = (ar.key_stats || []).map(s =>
-    `<div class="stat-pill"><span>${esc(s.k)}</span><b class="mono">${esc(s.v)}</b></div>`
+    `<div class="stat-pill"><span>${esc(s.k)}</span><b class="mono">${renderInlineMd(s.v)}</b></div>`
   ).join('');
   const rulesHtml = ar.iron_rules.map(r =>
-    `<div class="rule-item"><b>📌 ${esc(r.id)} · ${esc(r.title)}</b><div class="sub" style="margin-top:2px;">${esc(r.detail)}</div></div>`
+    `<div class="rule-item"><b>📌 ${esc(r.id)} · ${esc(r.title)}</b><div class="sub" style="margin-top:2px;">${renderInlineMd(r.detail)}</div></div>`
   ).join('');
   el.innerHTML = `<div class="rules-card" id="rulesCardInner">`
     + `<div class="brief-hd" onclick="$('rulesCardInner').classList.toggle('open')">`
     + `<div><div class="card-title">📜 6年实盘 RBA 体检档案 & 个人五条铁血军规</div>`
-    + `<div class="sub" style="font-size:11.5px;margin-top:3px;">${esc(ar.headline || '')}</div></div>`
+    + `<div class="sub" style="font-size:11.5px;margin-top:3px;">${renderInlineMd(ar.headline || '')}</div></div>`
     + `<span class="brief-toggle">展开军规 ▾</span>`
     + `</div>`
     + `<div class="rules-body">`
@@ -3875,10 +4719,10 @@ function renderAccountRules() {
 function renderRedteamQuickBar() {
   const el = $('redteamQuickBar');
   if (!el) return;
-  const b = STATE.briefs || {};
-  const isLocked = !!(b.encrypted && STATE.briefLocked);
-  const items = (b.redteam && b.redteam.items) || [];
-  if (isLocked || !items.length) {
+  const locked = isPrivateLocked();
+  const priv = getActivePrivateBundle();
+  const items = (priv.redteam && priv.redteam.items) || [];
+  if (locked || !items.length) {
     el.innerHTML = '';
     el.classList.add('hidden');
     return;
@@ -4337,6 +5181,10 @@ function renderTianjieDefensive() {
   if (listEl) {
     listEl.innerHTML = rows.map(r => {
       const tCls = r.tier === 'A' ? 'b-purple' : 'b-brand';
+      const lq = STATE.liveQuotes && STATE.liveQuotes[r.code6];
+      const livePxSpan = lq
+        ? `<span class="mono">现价 <b class="${pCls(lq.pct)}">¥${Number(lq.price).toFixed(2)} (${fPct(lq.pct)})</b> · </span>`
+        : '';
       return `<div class="scard ${r.tier === 'A' ? 'resonance' : ''}"><div class="scard-body">`
         + `<div class="sc-row1">`
         + `<div class="sc-left">`
@@ -4354,7 +5202,7 @@ function renderTianjieDefensive() {
         + `<div><span>静态股息</span><b class="mono">${r.static_dv_pct}%</b></div>`
         + `</div>`
         + `<div class="sub" style="font-size:11.4px;line-height:1.45;margin-bottom:6px;">💎 ${esc(r.thesis)}</div>`
-        + `<div class="sc-row2"><span class="sub">非银 +30% 止盈轮换 · 银行 ≥5% 豁免</span><span style="display:inline-flex;align-items:center;gap:5px;">${_rtBtn(r.code6)}${qLinks(r.code6)}</span></div>`
+        + `<div class="sc-row2"><span class="sub">${livePxSpan}非银 +30% 止盈轮换 · 银行 ≥5% 豁免</span><span style="display:inline-flex;align-items:center;gap:5px;">${_rtBtn(r.code6)}${qLinks(r.code6)}</span></div>`
         + `</div></div>`;
     }).join('') || '<div class="empty">无匹配的防守底仓标的</div>';
   }
@@ -4383,15 +5231,34 @@ function renderTianjieDefensive() {
   }
 }
 
-/* ================= 轻量零依赖 Markdown 渲染器（含金融涨跌色自动高亮） ================= */
+/* ================= 轻量零依赖 Markdown 渲染器（A股红涨绿跌自动高亮：覆盖裸文本、加粗与反引号数值） ================= */
+function _colorizePlainFinanceText(seg) {
+  let t = seg;
+  // 带符号百分比（红涨绿跌；兼容中文前导词如 浮盈+11.25%、浮亏-11.70%、深套-20.74%）
+  t = t.replace(/(^|[\s(（:：|/>，,、\u4e00-\u9fa5])(\+\d+(?:\.\d+)?%\+?)/g, '$1<span class="up mono"><b>$2</b></span>');
+  t = t.replace(/(^|[\s(（:：|/>，,、\u4e00-\u9fa5])(-\d+(?:\.\d+)?%\+?)/g, '$1<span class="down mono"><b>$2</b></span>');
+  // 带符号金额/盈亏/点数（仅匹配带金融单位，避免误伤日期 12-21 或代码如 智翔金泰-U）
+  t = t.replace(/(^|[\s(（:：|/>，,、\u4e00-\u9fa5])(\+(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:元|万元|亿|亿元|万|点|bp)))/g, '$1<span class="up mono"><b>$2</b></span>');
+  t = t.replace(/(^|[\s(（:：|/>，,、\u4e00-\u9fa5])(-(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:元|万元|亿|亿元|万|点|bp)))/g, '$1<span class="down mono"><b>$2</b></span>');
+  return t;
+}
+
 function renderInlineMd(raw) {
   let s = esc(raw);
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  const signedNumRe = /^([+-])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:\s*(?:%\+?|元|万元|亿|亿元|万|点|bp))?$/;
+  s = s.replace(/`([^`]+)`/g, (_, inner) => {
+    const m = inner.trim().match(signedNumRe);
+    if (m) {
+      return `<code class="${m[1] === '+' ? 'up' : 'down'}">${inner}</code>`;
+    }
+    return `<code>${inner}</code>`;
+  });
   s = s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1 ↗</a>');
-  s = s.replace(/(^|[\s(（:：|])(\+\d+(?:\.\d+)?%)/g, '$1<span class="up mono"><b>$2</b></span>');
-  s = s.replace(/(^|[\s(（:：|])(-\d+(?:\.\d+)?%)/g, '$1<span class="down mono"><b>$2</b></span>');
-  return s;
+  // 仅对 <code>...</code> 和 <a>...</a> 之外的文本执行红涨绿跌着色，防止重复包裹或破坏链接
+  return s.split(/(<code[^>]*>[\s\S]*?<\/code>|<a[^>]*>[\s\S]*?<\/a>)/g)
+    .map((part, idx) => (idx % 2 === 1 ? part : _colorizePlainFinanceText(part)))
+    .join('');
 }
 
 function renderMarkdown(md) {
@@ -4510,22 +5377,12 @@ function renderBriefs() {
     : '';
   $('briefsMeta').innerHTML = (b.updated_at ? `已同步 ${readyCount}/${sched.length} 项 · ${esc(b.updated_at.slice(5, 16))}` : `排班 ${sched.length} 项定时任务`) + lockBtnHtml;
 
-  renderPortfolioCockpit();
-  renderAccountRules();
-  renderRedteamQuickBar();
-
   if (isLocked) {
-    $('briefList').innerHTML = `<div class="lock-card">`
-      + `<div class="lock-ico">🔐</div>`
-      + `<div class="lock-title">智研简报已启用 AES-256-GCM 隐私保护</div>`
-      + `<div class="lock-desc">本页包含个人实盘持仓排雷、飞书五群过滤与账户复盘，数据在公网以纯密文存储。<br/>请输入你的个人访问口令，在手机本地浏览器即时解密阅读。</div>`
-      + `<div class="lock-row">`
-      + `<input type="password" class="lock-inp" id="lockPassInput" placeholder="输入个人访问口令…" onkeydown="if(event.key==='Enter')submitBriefUnlock()" />`
-      + `<button class="lock-btn" id="lockSubmitBtn" onclick="submitBriefUnlock()">🔓 解锁阅读</button>`
-      + `</div>`
-      + `<label class="lock-opt"><input type="checkbox" id="lockRemember" checked /> 记住口令在此设备（仅存本地，不上传）</label>`
-      + `<div class="lock-err" id="lockErr"></div>`
-      + `</div>`;
+    $('briefList').innerHTML = _buildLockCardHtml(
+      'brief',
+      '每日简报已启用 AES-256-GCM 隐私保护',
+      '本页包含个人实盘持仓排雷、飞书六群过滤与账户复盘，数据在公网以纯密文存储。<br/>输入一次个人访问口令，即可同时解锁「实盘持仓」与「每日简报」。'
+    );
     return;
   }
 
@@ -4564,7 +5421,7 @@ function renderBriefs() {
       + `</div></div>`
       + `<div class="brief-actions">${docBtn}<span class="brief-toggle">展开/收起 ▾</span></div>`
       + `</div>`
-      + `<div class="brief-sum">${esc(entry.summary || '')}</div>`
+      + `<div class="brief-sum">${renderInlineMd(entry.summary || '')}</div>`
       + `<div class="brief-body"><div class="md-view">${renderMarkdown(entry.markdown || '')}</div></div>`
       + `</div>`;
   }).join('') || '<div class="empty">暂无简报数据</div>';
@@ -4581,6 +5438,7 @@ function renderAll() {
     renderEtfRotation();
   }
   renderAutoHub();
+  renderPortfolioTab();
   renderBriefs();
 }
 
@@ -4592,7 +5450,8 @@ $('themeBtn').addEventListener('click', () => {
   safeSet(THEME_KEY, cur);
   $('themeBtn').textContent = cur === 'dark' ? '☀️' : '🌙';
 });
-$('liveBtn').addEventListener('click', refreshNationalTeamLive);
+if ($('autoLiveBtn')) $('autoLiveBtn').addEventListener('click', toggleAutoLive);
+$('liveBtn').addEventListener('click', () => refreshAllLive({ force: true, includeNt: true, silent: false }));
 $('dateSel').addEventListener('change', e => loadArchiveDate(e.target.value));
 
 if ($('etfRadarSubTabs')) {
@@ -4717,7 +5576,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=3').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=4').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {
