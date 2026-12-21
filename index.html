@@ -986,12 +986,122 @@
   }
   .brief-body {
     display: none;
-    margin-top: 11px;
-    padding-top: 11px;
+    margin-top: 10px;
+    padding-top: 10px;
     border-top: 1px dashed var(--border);
   }
   .brief-card.open .brief-body { display: block; }
   .brief-toggle { font-size: 11.5px; color: var(--brand); font-weight: 600; white-space: nowrap; }
+  .brief-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .brief-toc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2.5px 8px;
+    border-radius: 7px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .brief-toc-chip:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-bg); }
+  .brief-mode-seg {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .brief-mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--sub);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .brief-mode-btn.active { background: var(--brand); color: #fff; }
+  .brief-moved-tip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 11px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: var(--brand-bg);
+    border: 1px dashed rgba(37, 99, 235, 0.35);
+    font-size: 12px;
+    color: var(--text);
+  }
+  .brief-pending-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    font-size: 11.5px;
+    color: var(--sub);
+  }
+  .md-acc {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    margin-bottom: 7px;
+    overflow: hidden;
+  }
+  .md-acc[open] { background: var(--surface); }
+  .md-acc > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 8px 11px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+  }
+  .md-acc > summary::-webkit-details-marker { display: none; }
+  .md-acc > summary::after {
+    content: "展开 ▾";
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--brand);
+    flex-shrink: 0;
+  }
+  .md-acc[open] > summary::after { content: "收起 ▴"; }
+  .md-acc[open] > summary { border-bottom: 1px dashed var(--border); background: var(--surface-2); }
+  .md-acc-body { padding: 8px 11px 10px; }
+  .audit-port-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--warn);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .audit-port-body { margin-top: 9px; padding-top: 9px; border-top: 1px dashed var(--border); }
+  .audit-port-card.collapsed .audit-port-body { display: none; }
 
   /* 方案 A：AES-256-GCM 端到端加密解锁卡片 */
   .lock-card {
@@ -2181,26 +2291,32 @@
   <section id="tab-portfolio" class="hidden">
     <div id="portfolioLockBox" class="hidden"></div>
     <div id="portfolioCockpit" class="hidden"></div>
+    <div id="portfolioAuditCard" class="hidden"></div>
     <div id="accountRulesBox" class="hidden"></div>
     <div id="redteamQuickBar" class="hidden"></div>
   </section>
 
-  <!-- TAB 6: 智研简报（融合 07:30 / 09:00 / 14:40 / 17:30 / 23:50 全套自动化流水线） -->
+  <!-- TAB 6: 智研简报（精简导览 + 按需展开全文） -->
   <section id="tab-briefs" class="hidden">
-    <div class="card" style="margin-bottom:10px;">
-      <div class="card-hd" style="margin-bottom:4px;">
-        <div class="card-title">🤖 每日静默自动化简报中心</div>
-        <span class="card-meta" id="briefsMeta">加载中…</span>
+    <div class="card" style="padding:11px 14px;margin-bottom:10px;">
+      <div class="card-hd" style="margin-bottom:0;flex-wrap:wrap;gap:8px;">
+        <div class="card-title">🤖 每日简报 <span class="card-meta" id="briefsMeta" style="font-weight:500;">加载中…</span></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="brief-mode-seg" id="briefModeSeg">
+            <button class="brief-mode-btn active" data-bmode="compact" onclick="setBriefCompact(true)">✨ 精简</button>
+            <button class="brief-mode-btn" data-bmode="full" onclick="setBriefCompact(false)">📄 全文</button>
+          </div>
+          <span id="briefLockBtnSlot"></span>
+        </div>
       </div>
-      <div class="sub" style="font-size:12px;">聚合 07:30 盘前排雷 · 09:00 公众号精读 · 14:40 尾盘哨兵 · 17:30 盘后复盘 · 23:50 舆情与账户闭环（随飞书推送自动同步）</div>
     </div>
     <div class="chips" id="briefChips">
-      <button class="chip active" data-bslot="all">📅 全部时间轴</button>
-      <button class="chip" data-bslot="morning">🌅 07:30 早报排雷</button>
-      <button class="chip" data-bslot="wechat">📚 09:00 公众号</button>
-      <button class="chip" data-bslot="sentinel">🔔 14:40 尾盘哨兵</button>
-      <button class="chip" data-bslot="afterclose">📊 17:30 盘后复盘</button>
-      <button class="chip" data-bslot="night">🌙 23:50 晚间复盘</button>
+      <button class="chip active" data-bslot="all">📅 全部</button>
+      <button class="chip" data-bslot="morning">🌅 早报</button>
+      <button class="chip" data-bslot="wechat">📚 公众号</button>
+      <button class="chip" data-bslot="sentinel">🔔 尾盘</button>
+      <button class="chip" data-bslot="afterclose">📊 盘后</button>
+      <button class="chip" data-bslot="night">🌙 晚报</button>
     </div>
     <div id="briefList"></div>
   </section>
@@ -2253,6 +2369,9 @@ const STATE = {
   briefsIndex: null,
   latestPrivate: null,
   briefSlot: 'all',
+  briefCompact: true,
+  briefOpenMap: {},
+  portAuditOpen: true,
   briefPass: '',
   briefLocked: false,
   redteamMap: {},
@@ -2442,11 +2561,15 @@ function _cacheLatestPrivate(briefsObj) {
   const hasPort = !!(briefsObj.portfolio && briefsObj.portfolio.holdings && briefsObj.portfolio.holdings.length);
   const hasRt = !!(briefsObj.redteam && briefsObj.redteam.items && briefsObj.redteam.items.length);
   const hasAr = !!(briefsObj.account_rules && briefsObj.account_rules.iron_rules && briefsObj.account_rules.iron_rules.length);
-  if (hasPort || hasRt || hasAr) {
+  const mSlot = (briefsObj.slots && briefsObj.slots.morning) || null;
+  const prevM = STATE.latestPrivate && STATE.latestPrivate.morningSlot;
+  const pickMorning = (mSlot && (!prevM || String(mSlot.date || '') >= String(prevM.date || ''))) ? mSlot : prevM;
+  if (hasPort || hasRt || hasAr || pickMorning) {
     STATE.latestPrivate = {
       portfolio: hasPort ? briefsObj.portfolio : (STATE.latestPrivate && STATE.latestPrivate.portfolio) || {},
       redteam: hasRt ? briefsObj.redteam : (STATE.latestPrivate && STATE.latestPrivate.redteam) || {},
-      account_rules: hasAr ? briefsObj.account_rules : (STATE.latestPrivate && STATE.latestPrivate.account_rules) || {}
+      account_rules: hasAr ? briefsObj.account_rules : (STATE.latestPrivate && STATE.latestPrivate.account_rules) || {},
+      morningSlot: pickMorning || null
     };
   }
 }
@@ -4510,11 +4633,76 @@ function getActivePrivateBundle() {
   const hasPort = !!(lp.portfolio && lp.portfolio.holdings && lp.portfolio.holdings.length);
   const hasAr = !!(lp.account_rules && lp.account_rules.iron_rules && lp.account_rules.iron_rules.length);
   const hasRt = !!(lp.redteam && lp.redteam.items && lp.redteam.items.length);
+  const bMorning = (b.slots && b.slots.morning) || null;
   return {
     portfolio: hasPort ? lp.portfolio : (b.portfolio || {}),
     account_rules: hasAr ? lp.account_rules : (b.account_rules || {}),
-    redteam: hasRt ? lp.redteam : (b.redteam || {})
+    redteam: hasRt ? lp.redteam : (b.redteam || {}),
+    morningSlot: lp.morningSlot || bMorning
   };
+}
+
+function extractHoldingAuditSection(md) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  let start = -1;
+  let heading = '';
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].trim().match(/^##\s+(.+)$/);
+    if (m && /持仓排雷|红黄绿灯总览|实盘.*持仓.*监控/.test(m[1])) {
+      start = i;
+      heading = m[1].trim();
+      break;
+    }
+  }
+  if (start < 0) return null;
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^##\s+/.test(lines[i].trim())) {
+      end = i;
+      break;
+    }
+  }
+  const bodyLines = lines.slice(start + 1, end);
+  while (bodyLines.length && (!bodyLines[bodyLines.length - 1].trim() || /^---+$/.test(bodyLines[bodyLines.length - 1].trim()))) {
+    bodyLines.pop();
+  }
+  const bodyMd = bodyLines.join('\n').trim();
+  if (!bodyMd) return null;
+  return { heading, bodyMd };
+}
+
+function renderPortfolioAuditCard() {
+  const el = $('portfolioAuditCard');
+  if (!el) return;
+  const locked = isPrivateLocked();
+  if (locked) {
+    el.innerHTML = '';
+    el.classList.add('hidden');
+    return;
+  }
+  const priv = getActivePrivateBundle();
+  const m = priv.morningSlot;
+  const extracted = m && m.markdown ? extractHoldingAuditSection(m.markdown) : null;
+  if (!extracted) {
+    el.innerHTML = '';
+    el.classList.add('hidden');
+    return;
+  }
+  el.classList.remove('hidden');
+  const stamp = m.updated_at ? esc(m.updated_at.slice(5, 16)) : fDate(m.date);
+  const titleClean = extracted.heading.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]*/, '').replace(/^一、\s*/, '');
+  el.innerHTML = `<div class="audit-port-card ${STATE.portAuditOpen ? '' : 'collapsed'}" id="auditPortCardInner">`
+    + `<div class="brief-hd" onclick="STATE.portAuditOpen=!STATE.portAuditOpen;$('auditPortCardInner').classList.toggle('collapsed',!STATE.portAuditOpen);this.querySelector('.audit-tog').textContent=STATE.portAuditOpen?'收起 ▴':'展开 ▾'">`
+    + `<div style="min-width:0;">`
+    + `<div class="card-title">🚨 ${esc(titleClean)} <span class="badge b-warn" style="margin-left:4px;">早报排雷 · ${stamp}</span></div>`
+    + `<div class="sub" style="font-size:11.5px;margin-top:3px;">含账户快照、均线结构、过去 24h 公告/事件/六群交叉排雷与红黄绿灯定级（随早报自动同步，不受日期切换影响）</div>`
+    + `</div>`
+    + `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">`
+    + `<button class="mini-action-btn" onclick="event.stopPropagation();openBriefSlot('morning')">完整早报 ›</button>`
+    + `<span class="brief-toggle audit-tog">${STATE.portAuditOpen ? '收起 ▴' : '展开 ▾'}</span>`
+    + `</div></div>`
+    + `<div class="audit-port-body"><div class="md-view">${renderMarkdown(extracted.bodyMd)}</div></div>`
+    + `</div>`;
 }
 
 function _buildLockCardHtml(scope, titleText, descText) {
@@ -4541,7 +4729,7 @@ function renderPortfolioTab() {
       lockBox.innerHTML = _buildLockCardHtml(
         'port',
         '实盘持仓与红队底稿已启用 AES-256-GCM 隐私保护',
-        '本栏常驻展示你的实盘五维风控驾驶舱、6年账本军规与20股红队尽调（不随日期归档切换消失）。<br/>输入一次个人访问口令，即可同时解锁「实盘持仓」与「每日简报」。'
+        '本栏常驻展示你的实盘五维风控驾驶舱、持仓排雷总览、6年账本军规与20股红队尽调（不随日期归档切换消失）。<br/>输入一次个人访问口令，即可同时解锁「实盘持仓」与「每日简报」。'
       );
     } else {
       lockBox.innerHTML = '';
@@ -4549,6 +4737,7 @@ function renderPortfolioTab() {
     }
   }
   renderPortfolioCockpit();
+  renderPortfolioAuditCard();
   renderAccountRules();
   renderRedteamQuickBar();
 }
@@ -5364,6 +5553,115 @@ function renderAutoHub() {
   renderOverviewRightDeck();
 }
 
+function splitMarkdownSections(md) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const preambleLines = [];
+  const sections = [];
+  let cur = null;
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const t = raw.trim();
+    const m2 = t.match(/^##\s+(.+)$/);
+    if (m2) {
+      if (cur) sections.push(cur);
+      const title = m2[1].trim();
+      const shortTitle = title
+        .replace(/^[一二三四五六七八九十]+[、.]\s*/, '')
+        .replace(/（[^）]{6,}）/g, '')
+        .trim();
+      cur = {
+        title,
+        shortTitle: shortTitle.length > 22 ? shortTitle.slice(0, 22) + '…' : shortTitle,
+        isHoldingAudit: /持仓排雷|红黄绿灯总览/.test(title),
+        isPriority: /行动|清单|结论|定级|锚点|买点|总览/.test(title) && !/持仓排雷|红黄绿灯总览/.test(title),
+        lines: []
+      };
+      continue;
+    }
+    if (cur) {
+      cur.lines.push(raw);
+    } else {
+      // 精简模式下忽略与卡片标题重复的一级 # 标题及纯分隔线
+      if (/^#\s+/.test(t) || /^---+$/.test(t)) continue;
+      preambleLines.push(raw);
+    }
+  }
+  if (cur) sections.push(cur);
+  sections.forEach(s => {
+    while (s.lines.length && (!s.lines[s.lines.length - 1].trim() || /^---+$/.test(s.lines[s.lines.length - 1].trim()))) {
+      s.lines.pop();
+    }
+    s.body = s.lines.join('\n').trim();
+  });
+  // 若早报有“行动/清单”优先展开它，否则展开第一个重点章
+  let defaultOpenIdx = sections.findIndex(s => !s.isHoldingAudit && /行动|清单/.test(s.title));
+  if (defaultOpenIdx < 0) defaultOpenIdx = sections.findIndex(s => s.isPriority);
+  if (defaultOpenIdx < 0) defaultOpenIdx = sections.findIndex(s => !s.isHoldingAudit);
+  return {
+    preamble: preambleLines.join('\n').trim(),
+    sections,
+    defaultOpenIdx
+  };
+}
+
+function renderCompactBriefBody(slotKey, md) {
+  const parsed = splitMarkdownSections(md);
+  if (!parsed.sections.length) {
+    return renderMarkdown(md);
+  }
+  let html = '';
+  // 若有简短预警导语（如早报第一行“预警等级”），仅保留第一条引用核心提示
+  if (parsed.preamble) {
+    const firstQuote = parsed.preamble.split('\n').find(l => l.trim().startsWith('>'));
+    if (firstQuote) html += renderMarkdown(firstQuote);
+  }
+  parsed.sections.forEach((sec, idx) => {
+    if (sec.isHoldingAudit) {
+      html += `<div class="brief-moved-tip">`
+        + `<span>🚨 <b>${esc(sec.shortTitle)}</b> 已同步常驻在「实盘持仓」栏，避免重复刷屏</span>`
+        + `<button class="mini-action-btn" onclick="switchTab('portfolio')">前往实盘持仓 ›</button>`
+        + `</div>`;
+      return;
+    }
+    const isOpen = idx === parsed.defaultOpenIdx;
+    html += `<details class="md-acc" id="bacc-${esc(slotKey)}-${idx}" ${isOpen ? 'open' : ''}>`
+      + `<summary>${renderInlineMd(sec.title)}</summary>`
+      + `<div class="md-acc-body">${renderMarkdown(sec.body)}</div>`
+      + `</details>`;
+  });
+  return html;
+}
+
+function setBriefCompact(isCompact) {
+  STATE.briefCompact = !!isCompact;
+  if ($('briefModeSeg')) {
+    $('briefModeSeg').querySelectorAll('[data-bmode]').forEach(b => {
+      b.classList.toggle('active', (b.dataset.bmode === 'compact') === STATE.briefCompact);
+    });
+  }
+  renderBriefs();
+}
+
+function toggleBriefCard(slotKey, cardEl) {
+  const willOpen = !cardEl.classList.contains('open');
+  cardEl.classList.toggle('open', willOpen);
+  STATE.briefOpenMap[slotKey] = willOpen;
+  const tog = cardEl.querySelector('.brief-toggle');
+  if (tog) tog.textContent = willOpen ? '收起 ▴' : '展开 ▾';
+}
+
+function openBriefSection(slotKey, secIdx) {
+  const card = $('bcard-' + slotKey);
+  if (card && !card.classList.contains('open')) {
+    toggleBriefCard(slotKey, card);
+  }
+  const acc = $('bacc-' + slotKey + '-' + secIdx);
+  if (acc) {
+    acc.open = true;
+    try { acc.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+  }
+}
+
 function renderBriefs() {
   const b = STATE.briefs || {};
   const sched = (b.schedule && b.schedule.length) ? b.schedule : DEFAULT_SCHEDULE;
@@ -5373,9 +5671,15 @@ function renderBriefs() {
   const readyCount = sched.filter(s => slots[s.slot] || slotMeta[s.slot]).length;
 
   const lockBtnHtml = (b.encrypted && !isLocked)
-    ? `<button class="lock-mini-btn" onclick="lockBriefsNow()">🔒 立即锁定</button>`
+    ? `<button class="lock-mini-btn" onclick="lockBriefsNow()">🔒 锁定</button>`
     : '';
-  $('briefsMeta').innerHTML = (b.updated_at ? `已同步 ${readyCount}/${sched.length} 项 · ${esc(b.updated_at.slice(5, 16))}` : `排班 ${sched.length} 项定时任务`) + lockBtnHtml;
+  $('briefsMeta').textContent = b.updated_at ? `已同步 ${readyCount}/${sched.length} · ${b.updated_at.slice(5, 16)}` : `${readyCount}/${sched.length}`;
+  if ($('briefLockBtnSlot')) $('briefLockBtnSlot').innerHTML = lockBtnHtml;
+  if ($('briefModeSeg')) {
+    $('briefModeSeg').querySelectorAll('[data-bmode]').forEach(btn => {
+      btn.classList.toggle('active', (btn.dataset.bmode === 'compact') === STATE.briefCompact);
+    });
+  }
 
   if (isLocked) {
     $('briefList').innerHTML = _buildLockCardHtml(
@@ -5387,44 +5691,72 @@ function renderBriefs() {
   }
 
   const targets = STATE.briefSlot === 'all' ? sched : sched.filter(s => s.slot === STATE.briefSlot);
-  let openedFirst = false;
+  const pendingSlots = [];
+  const cards = [];
 
-  $('briefList').innerHTML = targets.map(s => {
+  targets.forEach(s => {
     const entry = slots[s.slot];
     if (!entry) {
-      return `<div class="brief-card c-grey">`
+      if (STATE.briefSlot === 'all' && STATE.briefCompact) {
+        pendingSlots.push(s);
+        return;
+      }
+      cards.push(`<div class="brief-card c-grey">`
         + `<div class="brief-hd" style="cursor:default;">`
         + `<div><div class="brief-title">${s.icon} ${esc(s.time)} ${esc(s.label)}</div>`
-        + `<div class="brief-meta"><span>📅 调度：${esc(s.days)}</span><span>· 静默后台执行（无历史记忆）</span></div></div>`
+        + `<div class="brief-meta"><span>📅 ${esc(s.days)}</span></div></div>`
         + `<span class="badge" style="background:var(--surface-2);color:var(--sub);">待自动触发</span>`
         + `</div>`
-        + `<div class="brief-sum">该时段定时任务已就绪，首次自动运行推飞书后将同步在此展示完整精读内容。</div>`
-        + `</div>`;
+        + `</div>`);
+      return;
     }
 
-    const shouldOpen = (STATE.briefSlot !== 'all') || !openedFirst;
-    if (shouldOpen) openedFirst = true;
+    const explicitOpen = STATE.briefOpenMap[s.slot];
+    const shouldOpen = explicitOpen != null ? !!explicitOpen : (STATE.briefSlot !== 'all');
     const col = entry.color || 'blue';
     const bCls = col === 'red' ? 'b-up' : col === 'orange' ? 'b-warn' : col === 'indigo' || col === 'purple' ? 'b-purple' : 'b-brand';
     const docBtn = entry.doc_url
       ? `<a class="doc-btn" href="${esc(entry.doc_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 云文档 ↗</a>`
       : '';
 
-    return `<div class="brief-card c-${esc(col)} ${shouldOpen ? 'open' : ''}">`
-      + `<div class="brief-hd" onclick="this.parentElement.classList.toggle('open')">`
+    const parsed = STATE.briefCompact ? splitMarkdownSections(entry.markdown || '') : null;
+    const tocChips = (parsed && parsed.sections.length > 1)
+      ? `<div class="brief-toc" onclick="event.stopPropagation()">` + parsed.sections.map((sec, idx) =>
+          sec.isHoldingAudit
+            ? `<button class="brief-toc-chip" style="border-color:rgba(37,99,235,0.35);color:var(--brand);" onclick="switchTab('portfolio')">🚨 持仓排雷 → 实盘栏</button>`
+            : `<button class="brief-toc-chip" onclick="openBriefSection('${esc(s.slot)}',${idx})">${esc(sec.shortTitle)}</button>`
+        ).join('') + `</div>`
+      : '';
+
+    const bodyHtml = STATE.briefCompact
+      ? renderCompactBriefBody(s.slot, entry.markdown || '')
+      : renderMarkdown(entry.markdown || '');
+
+    cards.push(`<div class="brief-card c-${esc(col)} ${shouldOpen ? 'open' : ''}" id="bcard-${esc(s.slot)}">`
+      + `<div class="brief-hd" onclick="toggleBriefCard('${esc(s.slot)}',this.parentElement)">`
       + `<div style="min-width:0;">`
       + `<div class="brief-title">${esc(entry.title || (s.icon + ' ' + s.label))}</div>`
       + `<div class="brief-meta">`
       + `<span class="badge ${bCls}" style="margin-left:0;">${esc(entry.status_text || '已更新')}</span>`
       + `<span>🗓️ ${fDate(entry.date)}</span>`
       + `<span>🕒 ${esc((entry.updated_at || '').slice(11, 16) || s.time)}</span>`
+      + (parsed && parsed.sections.length ? `<span>· ${parsed.sections.filter(x => !x.isHoldingAudit).length}节导览</span>` : '')
       + `</div></div>`
-      + `<div class="brief-actions">${docBtn}<span class="brief-toggle">展开/收起 ▾</span></div>`
+      + `<div class="brief-actions">${docBtn}<span class="brief-toggle">${shouldOpen ? '收起 ▴' : '展开 ▾'}</span></div>`
       + `</div>`
       + `<div class="brief-sum">${renderInlineMd(entry.summary || '')}</div>`
-      + `<div class="brief-body"><div class="md-view">${renderMarkdown(entry.markdown || '')}</div></div>`
-      + `</div>`;
-  }).join('') || '<div class="empty">暂无简报数据</div>';
+      + tocChips
+      + `<div class="brief-body"><div class="md-view">${bodyHtml}</div></div>`
+      + `</div>`);
+  });
+
+  if (pendingSlots.length) {
+    cards.push(`<div class="brief-pending-strip"><span>⏳ 今日待自动触发：</span>`
+      + pendingSlots.map(s => `<span class="pill" style="padding:2px 8px;font-size:11px;">${s.icon} ${esc(s.time)} ${esc(s.short)}</span>`).join('')
+      + `</div>`);
+  }
+
+  $('briefList').innerHTML = cards.join('') || '<div class="empty">暂无简报数据</div>';
 }
 
 function renderAll() {
@@ -5576,7 +5908,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=4').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=5').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {
