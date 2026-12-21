@@ -47,6 +47,7 @@ const STATE = {
   briefLocked: false,
   redteamMap: {},
   staticStockMeta: {},
+  nameToCode: {},
   liveQuotes: {},
   liveBreadth: null,
   liveConcepts: [],
@@ -260,6 +261,7 @@ function buildStaticStockMeta(data) {
   Object.values(buckets).forEach(arr => (arr || []).forEach(r => addRec(r, false)));
   ((data.dual_engine && data.dual_engine.accum_reappear_top) || []).forEach(r => addRec(r, false));
   ((data.tianjie_defensive && data.tianjie_defensive.top16) || []).forEach(r => addRec(r, false));
+  ((data.tianjie_defensive && data.tianjie_defensive.excluded_traps) || []).forEach(r => addRec(r, false));
   ((data.industry_etf_rps && data.industry_etf_rps.rows) || []).forEach(r => {
     addRec(r, false);
     if (r.close != null && r.ext_ma20_pct != null && r._static_ma20 == null) {
@@ -267,10 +269,30 @@ function buildStaticStockMeta(data) {
       if (denom > 0.1) r._static_ma20 = Number(r.close) / denom;
     }
   });
+  ((data.etf_rotation && data.etf_rotation.rows) || []).forEach(r => addRec(r, false));
+  ((data.national_team && data.national_team.etfs) || []).forEach(r => addRec({ code6: r.code, name: r.full_name || r.name }, false));
+  ((data.sector_rps_radar && data.sector_rps_radar.rows) || []).forEach(s => {
+    if (s.etf_code && s.etf_name) addRec({ code6: s.etf_code, name: s.etf_name }, false);
+    (s.leaders || []).forEach(l => addRec(l, false));
+  });
+  ((data.dual_engine && data.dual_engine.sector_diffusion_top) || []).forEach(it => {
+    if (it.first_leader_code && it.first_leader_name) addRec({ ts_code: it.first_leader_code, name: it.first_leader_name }, false);
+    if (it.zhongjun_code && it.zhongjun_name) addRec({ ts_code: it.zhongjun_code, name: it.zhongjun_name }, false);
+  });
+  const z = data.zsetf || {};
+  ['top_inflow_1d', 'contrarian_buy_1d', 'top_outflow_1d', 'top_inflow_5d', 'top_inflow_20d'].forEach(k => {
+    (z[k] || []).forEach(r => addRec(r, false));
+  });
   if (data.regime && data.regime.market_amount_yi && data.regime.market_amount_ratio) {
     data.regime._ma20_amt_yi = Number(data.regime.market_amount_yi) / Math.max(0.05, Number(data.regime.market_amount_ratio));
   }
   STATE.staticStockMeta = mp;
+  const n2c = { ...(STATE.nameToCode || {}) };
+  Object.entries(mp).forEach(([c6, info]) => {
+    const nm = String(info.name || '').replace(/\s+/g, '');
+    if (nm.length >= 2) n2c[nm] = c6;
+  });
+  STATE.nameToCode = n2c;
 }
 
 /* ================= 1. 腾讯批量实时行情 (ACAO=*) ================= */
@@ -482,6 +504,8 @@ function fetchLiveConceptPlates() {
             if (p.length < 13) return;
             const name = p[1].trim();
             const pct = Number(p[5]);
+            const leadRaw = String(p[8] || '').trim();
+            const leadCode = leadRaw.replace(/^[a-z]{2}/i, '');
             const leadName = (p[12] || '').trim();
             const leadPct = Number(p[9]);
             if (!name || isNaN(pct)) return;
@@ -490,6 +514,7 @@ function fetchLiveConceptPlates() {
               name,
               pct: Math.round(pct * 100) / 100,
               count: Number(p[2] || 0),
+              lead_code: /^\d{6}$/.test(leadCode) ? leadCode : '',
               lead_name: leadName,
               lead_pct: isNaN(leadPct) ? null : Math.round(leadPct * 100) / 100,
               etf_code: ref ? ref.etf_code : '',

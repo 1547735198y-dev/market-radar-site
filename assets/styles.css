@@ -2246,3 +2246,22 @@
     .bnav-btn { font-size: 10px; padding: 5px 1px; gap: 2px; }
     .bnav-btn .ico { width: 18px; height: 18px; }
   }
+
+  /* 全站简报/排雷正文内股票代码一键弹图样式 */
+  .md-view code.code-chart-link {
+    cursor: pointer;
+    color: var(--brand);
+    background: var(--brand-bg);
+    border-color: rgba(37, 99, 235, 0.28);
+    font-weight: 700;
+    transition: all 0.14s ease;
+  }
+  .md-view code.code-chart-link:hover {
+    background: var(--brand);
+    color: #fff;
+    border-color: var(--brand);
+  }
+  button.leader-chip {
+    font-family: inherit;
+    cursor: pointer;
+  }
