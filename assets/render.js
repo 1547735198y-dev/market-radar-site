@@ -2436,7 +2436,8 @@ function renderInlineMd(raw) {
 }
 
 function renderMarkdown(md) {
-  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const cleanedMd = String(md || '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n+/, '');
+  const lines = cleanedMd.split('\n');
   let html = '';
   let i = 0;
   while (i < lines.length) {
@@ -2444,6 +2445,19 @@ function renderMarkdown(md) {
     const trimmed = line.trim();
     if (!trimmed) { i++; continue; }
     if (/^---+$/.test(trimmed)) { html += '<hr />'; i++; continue; }
+
+    // 代码块（自动换行，严禁产生横向滚动条）
+    if (trimmed.startsWith('```')) {
+      i++;
+      const codeLines = [];
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(esc(lines[i]));
+        i++;
+      }
+      if (i < lines.length) i++;
+      html += `<pre class="md-pre"><code>${codeLines.join('\n')}</code></pre>`;
+      continue;
+    }
 
     // 标题
     const hm = trimmed.match(/^(#{1,4})\s+(.+)$/);
@@ -2464,18 +2478,52 @@ function renderMarkdown(md) {
       continue;
     }
 
-    // 表格
+    // 表格（零横向滚动条：中短表自动折行 + 窄屏转双列卡片；≥8列重型体检表全端转流式自适应卡片网格）
     if (trimmed.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
       const parseRow = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
       const headers = parseRow(trimmed);
+      const plainHeaders = headers.map(h => h.replace(/`/g, '').replace(/\*\*/g, '').trim());
       i += 2;
       const bodyRows = [];
       while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
         bodyRows.push(parseRow(lines[i]));
         i++;
       }
-      html += `<div class="md-tbl-wrap"><table><thead><tr>${headers.map(h => `<th>${renderInlineMd(h)}</th>`).join('')}</tr></thead>`
-        + `<tbody>${bodyRows.map(r => `<tr>${r.map(c => `<td>${renderInlineMd(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const colCnt = headers.length;
+      const maxRowChars = bodyRows.reduce((mx, r) => Math.max(mx, r.join('').length), 0);
+      const isHeavyWide = colCnt >= 9;
+
+      if (isHeavyWide) {
+        const cardsHtml = bodyRows.map(r => {
+          const titleCell = r[0] || '';
+          const cells = [];
+          for (let ci = 1; ci < colCnt; ci++) {
+            const valRaw = r[ci] != null ? r[ci] : '';
+            if (!valRaw || valRaw === '—' || valRaw === '-') continue;
+            const lbl = plainHeaders[ci] || `项${ci}`;
+            const plainLen = valRaw.replace(/[*`]/g, '').length;
+            const isFull = plainLen >= 52 || (ci === colCnt - 1 && plainLen >= 32);
+            cells.push(
+              `<div class="md-rcard-cell ${isFull ? 'is-full' : ''}">`
+              + `<span class="md-rcard-lbl">${esc(lbl)}</span>`
+              + `<div class="md-rcard-val">${renderInlineMd(valRaw)}</div>`
+              + `</div>`
+            );
+          }
+          return `<div class="md-rcard">`
+            + `<div class="md-rcard-hd"><span>${renderInlineMd(titleCell)}</span></div>`
+            + `<div class="md-rcard-grid">${cells.join('')}</div>`
+            + `</div>`;
+        }).join('');
+        html += `<div class="md-row-cards">${cardsHtml}</div>`;
+      } else {
+        const isMid = colCnt >= 4 || (colCnt === 3 && maxRowChars >= 80);
+        html += `<div class="md-tbl-wrap ${isMid ? 'is-mid-cols' : ''}"><table class="${isMid ? 'md-tbl-mid' : ''}"><thead><tr>${headers.map(h => `<th>${renderInlineMd(h)}</th>`).join('')}</tr></thead>`
+          + `<tbody>${bodyRows.map(r => `<tr>${r.map((c, ci) => {
+            const plainLen = String(c || '').replace(/[*`]/g, '').length;
+            return `<td data-th="${esc(plainHeaders[ci] || '')}" class="${plainLen >= 36 ? 'is-long-cell' : ''}">${renderInlineMd(c)}</td>`;
+          }).join('')}</tr>`).join('')}</tbody></table></div>`;
+      }
       continue;
     }
 
@@ -2539,7 +2587,8 @@ function renderAutoHub() {
 }
 
 function splitMarkdownSections(md) {
-  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const cleanedMd = String(md || '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n+/, '');
+  const lines = cleanedMd.split('\n');
   const preambleLines = [];
   const sections = [];
   let cur = null;
@@ -2906,7 +2955,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=10').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=11').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {
