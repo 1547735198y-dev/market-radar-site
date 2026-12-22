@@ -1556,7 +1556,7 @@ function renderPortfolioAuditCard() {
     + `<div class="brief-hd" onclick="STATE.portAuditOpen=!STATE.portAuditOpen;$('auditPortCardInner').classList.toggle('collapsed',!STATE.portAuditOpen);this.querySelector('.audit-tog').textContent=STATE.portAuditOpen?'收起 ▴':'展开 ▾'">`
     + `<div style="min-width:0;">`
     + `<div class="card-title">🚨 ${esc(titleClean)} <span class="badge b-warn" style="margin-left:4px;">早报快照 · ${stamp}</span></div>`
-    + `<div class="sub" style="font-size:11.5px;margin-top:3px;">锚定 07:30 早报盘前排雷快照（与上方盘中实时估算区分）· 含 24h 公告/事件/六群交叉排雷详表</div>`
+    + `<div class="sub" style="font-size:11.5px;margin-top:3px;">锚定 07:00 盘前全景早报排雷快照（与上方盘中实时估算区分）· 含 24h 公告/事件/六群交叉排雷详表</div>`
     + `</div>`
     + `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">`
     + `<button class="mini-action-btn" onclick="event.stopPropagation();openBriefSlot('morning')">完整早报 ›</button>`
@@ -2435,8 +2435,29 @@ function renderInlineMd(raw) {
     .join('');
 }
 
+function _stripFrontmatter(md) {
+  const s = String(md || '').replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
+  if (!/^---\n/.test(s)) return s;
+  const lines = s.split('\n');
+  const maxScan = Math.min(lines.length, 46);
+  let closeIdx = -1;
+  for (let i = 1; i < maxScan; i++) {
+    if (lines[i].trim() === '---') { closeIdx = i; break; }
+  }
+  if (closeIdx < 2) return s;
+  let hasKv = false;
+  for (let i = 1; i < closeIdx; i++) {
+    const t = lines[i].trim();
+    if (!t) continue;
+    if (/^(##|\||>)/.test(t)) return s;
+    if (/^[A-Za-z0-9_\-\u4e00-\u9fff]+\s*:/.test(t)) hasKv = true;
+    else if (!/^(?:[-*]\s+\S|#)/.test(t) && !/^\s+\S/.test(lines[i])) return s;
+  }
+  return hasKv ? lines.slice(closeIdx + 1).join('\n').replace(/^\n+/, '') : s;
+}
+
 function renderMarkdown(md) {
-  const cleanedMd = String(md || '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n+/, '');
+  const cleanedMd = _stripFrontmatter(md);
   const lines = cleanedMd.split('\n');
   let html = '';
   let i = 0;
@@ -2556,16 +2577,40 @@ function renderMarkdown(md) {
 }
 
 const DEFAULT_SCHEDULE = [
-  { slot: 'morning', time: '07:30', days: '周一至周五（交易日）', icon: '🌅', label: '盘前早报与持仓排雷', short: '早报排雷' },
+  { slot: 'morning', time: '07:00', days: '周一至周五（交易日）', icon: '🌅', label: '盘前全景复盘与排雷早报', short: '早报复盘' },
   { slot: 'wechat', time: '09:00', days: '每日', icon: '📚', label: '公众号入库 + AI 精读', short: '公众号' },
-  { slot: 'sentinel', time: '14:40', days: '周一至周五（交易日）', icon: '🔔', label: '尾盘决策哨兵', short: '尾盘哨兵' },
-  { slot: 'afterclose', time: '17:30', days: '周一至周五（交易日）', icon: '📊', label: '盘后图文复盘（行情×资金×博士之路）', short: '盘后复盘' },
-  { slot: 'night', time: '23:50', days: '周日及周一至周四', icon: '🌙', label: '舆情精华 + 五群过滤 + 账户复盘', short: '晚间复盘' }
+  { slot: 'sentinel', time: '14:40', days: '周一至周五（交易日）', icon: '🔔', label: '尾盘决策哨兵', short: '尾盘哨兵' }
 ];
+
+const LEGACY_SCHEDULE_META = {
+  afterclose: { slot: 'afterclose', time: '17:30', days: '历史归档', icon: '📊', label: 'A股盘后复盘（旧归档）', short: '盘后(旧)' },
+  night: { slot: 'night', time: '23:50', days: '历史归档', icon: '🌙', label: '晚间全景复盘（旧归档）', short: '晚报(旧)' }
+};
+
+function getEffectiveBriefSchedule(b) {
+  if (!STATE.isArchiveView) {
+    if (STATE.briefSlot === 'afterclose' || STATE.briefSlot === 'night') {
+      STATE.briefSlot = 'all';
+    }
+    return DEFAULT_SCHEDULE;
+  }
+  const sched = DEFAULT_SCHEDULE.slice();
+  const slots = (b && b.slots) || {};
+  const slotMeta = (b && b.slot_meta) || {};
+  ['afterclose', 'night'].forEach(k => {
+    if ((slots[k] || slotMeta[k]) && LEGACY_SCHEDULE_META[k]) {
+      sched.push(LEGACY_SCHEDULE_META[k]);
+    }
+  });
+  if (STATE.briefSlot !== 'all' && !sched.some(s => s.slot === STATE.briefSlot)) {
+    STATE.briefSlot = 'all';
+  }
+  return sched;
+}
 
 function renderAutoHub() {
   const b = STATE.briefs || {};
-  const sched = (b.schedule && b.schedule.length) ? b.schedule : DEFAULT_SCHEDULE;
+  const sched = getEffectiveBriefSchedule(b);
   const slots = b.slots || {};
   const slotMeta = b.slot_meta || {};
   const isLocked = !!(b.encrypted && STATE.briefLocked);
@@ -2574,20 +2619,23 @@ function renderAutoHub() {
     ? `${readyCount}/${sched.length} 已加密就绪 · 点选解锁 ›`
     : `${readyCount}/${sched.length} 已就绪 · 点选阅读 ›`;
 
-  $('autoHubGrid').innerHTML = sched.map(s => {
-    const entry = slots[s.slot];
-    const meta = slotMeta[s.slot];
-    const dotCls = entry ? ('dot-' + (entry.color || 'blue')) : (meta ? ('dot-' + (meta.color || 'blue')) : 'dot-grey');
-    return `<div class="auto-slot" style="padding:7px 5px;text-align:center;align-items:center;" onclick="openBriefSlot('${s.slot}')" title="${esc(s.time + ' ' + s.label)}">`
-      + `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--sub);font-family:var(--mono);"><span>${s.time}</span><span class="sdot ${dotCls}"></span></div>`
-      + `<div class="auto-slot-name" style="font-size:11px;margin-top:2px;">${esc(s.short)}</div>`
-      + `</div>`;
-  }).join('');
+  if ($('autoHubGrid')) {
+    $('autoHubGrid').style.gridTemplateColumns = 'repeat(' + Math.max(1, sched.length) + ', minmax(0, 1fr))';
+    $('autoHubGrid').innerHTML = sched.map(s => {
+      const entry = slots[s.slot];
+      const meta = slotMeta[s.slot];
+      const dotCls = entry ? ('dot-' + (entry.color || 'blue')) : (meta ? ('dot-' + (meta.color || 'blue')) : 'dot-grey');
+      return `<div class="auto-slot" style="padding:7px 5px;text-align:center;align-items:center;" onclick="openBriefSlot('${s.slot}')" title="${esc(s.time + ' ' + s.label)}">`
+        + `<div style="display:flex;align-items:center;gap:4px;font-size:10px;color:var(--sub);font-family:var(--mono);"><span>${s.time}</span><span class="sdot ${dotCls}"></span></div>`
+        + `<div class="auto-slot-name" style="font-size:11px;margin-top:2px;">${esc(s.short)}</div>`
+        + `</div>`;
+    }).join('');
+  }
   renderOverviewRightDeck();
 }
 
 function splitMarkdownSections(md) {
-  const cleanedMd = String(md || '').replace(/\r\n/g, '\n').replace(/^---\n[\s\S]*?\n---\n+/, '');
+  const cleanedMd = _stripFrontmatter(md);
   const lines = cleanedMd.split('\n');
   const preambleLines = [];
   const sections = [];
@@ -2692,11 +2740,19 @@ function openBriefSection(slotKey, secIdx) {
 
 function renderBriefs() {
   const b = STATE.briefs || {};
-  const sched = (b.schedule && b.schedule.length) ? b.schedule : DEFAULT_SCHEDULE;
+  const sched = getEffectiveBriefSchedule(b);
   const slots = b.slots || {};
   const slotMeta = b.slot_meta || {};
   const isLocked = !!(b.encrypted && STATE.briefLocked);
   const readyCount = sched.filter(s => slots[s.slot] || slotMeta[s.slot]).length;
+
+  if ($('briefChips')) {
+    const chipBtns = [
+      `<button class="chip ${STATE.briefSlot === 'all' ? 'active' : ''}" data-bslot="all">📅 全部</button>`,
+      ...sched.map(s => `<button class="chip ${STATE.briefSlot === s.slot ? 'active' : ''}" data-bslot="${esc(s.slot)}">${s.icon} ${esc(s.short)}</button>`)
+    ];
+    $('briefChips').innerHTML = chipBtns.join('');
+  }
 
   const lockBtnHtml = (b.encrypted && !isLocked)
     ? `<button class="lock-mini-btn" onclick="lockBriefsNow()">🔒 锁定</button>`
@@ -2955,7 +3011,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=11').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=12').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {
