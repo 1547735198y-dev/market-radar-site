@@ -1,6 +1,6 @@
 {
-  "name": "A股复盘雷达 · 每日全自动投研终端",
-  "short_name": "复盘雷达",
+  "name": "最新资讯",
+  "short_name": "最新资讯",
   "description": "短线情绪、国家队宽基脉冲、陶博士ZSETF申赎、博士之路买点与加密实盘简报",
   "start_url": "./",
   "scope": "./",
