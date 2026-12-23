@@ -1,14 +1,14 @@
-/* A股复盘雷达 PWA Service Worker v17 — 模块化资源预缓存 + 2.5秒弱网超时兜底 */
-const CACHE_NAME = 'market-radar-pwa-v17';
+/* A股复盘雷达 PWA Service Worker v18 — 模块化资源预缓存 + 2.5秒弱网超时兜底 */
+const CACHE_NAME = 'market-radar-pwa-v18';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=17',
-  './assets/live.js?v=17',
+  './assets/styles.css?v=18',
+  './assets/live.js?v=18',
   './assets/features.js?v=16',
-  './assets/render.js?v=17',
+  './assets/render.js?v=18',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

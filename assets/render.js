@@ -1005,9 +1005,12 @@ function renderBreadthCard() {
       + `</div>`;
   }
 
+  const eb10s = STATE.data && STATE.data.market_cycle && STATE.data.market_cycle.elder_breadth_10y && STATE.data.market_cycle.elder_breadth_10y.summary;
+  const p50Pct10Tag = (eb10s && eb10s.p50_pct_10y != null) ? ` · 10年${Math.round(eb10s.p50_pct_10y)}%分位` : '';
+
   el.innerHTML = `<div class="card-hd" style="margin-bottom:4px;">`
     + `<div class="card-title">埃尔德全市场广度 ${badgeHtml}</div>`
-    + `<span class="card-meta" title="样本口径：上市满365自然日非ST活跃A股（与陶博士RPS池一致）">${br.eligible_stocks || '—'} 股</span>`
+    + `<span class="card-meta" title="样本口径：上市满365自然日非ST活跃A股（与陶博士RPS池一致）">${br.eligible_stocks || '—'} 股${p50Pct10Tag}</span>`
     + `</div>`
     + `<div class="gauge-wrap">${gaugeSvg}`
     + `<div class="gauge-kv">`
@@ -1193,7 +1196,10 @@ function renderOverviewMarketCycle() {
   const cm = es.current_month || {};
   const un = es.unlocks || {};
   if (es.ok && th.label) {
-    const pct5 = Math.max(0, Math.min(100, Number(th.total_pct_5y || 0)));
+    const has10y = th.total_pct_10y != null;
+    const pctMain = Math.max(0, Math.min(100, Number(has10y ? th.total_pct_10y : (th.total_pct_5y || 0))));
+    const pctLbl = has10y ? '10年' : '5年';
+    const pct5Sub = has10y && th.total_pct_5y != null ? ` / 5年 ${Math.round(th.total_pct_5y)}%` : '';
     const bCls = th.level === 'low' ? 'b-green' : (th.level === 'high' ? 'b-up' : 'b-warn');
     const dotCol = th.level === 'low' ? 'var(--down)' : (th.level === 'high' ? 'var(--up)' : 'var(--warn)');
     const etfVs = th.broad_etf_20d_net_yi != null
@@ -1201,13 +1207,13 @@ function renderOverviewMarketCycle() {
       : '';
     supEl.innerHTML = `<div class="cycle-gauge-row">`
       + `<span class="badge ${bCls}" style="margin:0;">${esc(th.label)}</span>`
-      + `<span class="sub mono" style="font-size:11.2px;">近3月月均 <b style="color:var(--text);">${th.total_roll3m_avg_yi ?? '—'}亿</b> · 5年 <b>${pct5.toFixed(0)}%</b> 分位</span>`
+      + `<span class="sub mono" style="font-size:11.2px;">近3月月均 <b style="color:var(--text);">${th.total_roll3m_avg_yi ?? '—'}亿</b> · ${pctLbl} <b>${pctMain.toFixed(0)}%</b> 分位${pct5Sub}</span>`
       + `</div>`
-      + `<div class="cycle-bar-track"><div class="cycle-bar-fill" style="width:${pct5}%"></div><div class="cycle-bar-dot" style="left:${pct5}%;border-color:${dotCol};"></div></div>`
+      + `<div class="cycle-bar-track"><div class="cycle-bar-fill" style="width:${pctMain}%"></div><div class="cycle-bar-dot" style="left:${pctMain}%;border-color:${dotCol};"></div></div>`
       + `<div class="cycle-kv4">`
-      + `<div class="cycle-cell"><span>本月IPO (${cm.ipo_count ?? 0}家)</span><b>${Number(cm.ipo_funds_yi || 0).toFixed(1)}亿</b><small>5年${Math.round(th.ipo_pct_5y || 0)}%分位</small></div>`
-      + `<div class="cycle-cell"><span>本月现金定增</span><b>${Number(cm.seo_cash_yi || 0).toFixed(1)}亿</b><small>5年${Math.round(th.seo_cash_pct_5y || 0)}%分位</small></div>`
-      + `<div class="cycle-cell"><span>本月股东净减持</span><b class="${pCls(cm.net_reduce_yi)}">${Number(cm.net_reduce_yi || 0) >= 0 ? '+' : ''}${Number(cm.net_reduce_yi || 0).toFixed(1)}亿</b><small>5年${Math.round(th.net_reduce_pct_5y || 0)}%分位</small></div>`
+      + `<div class="cycle-cell"><span>本月IPO (${cm.ipo_count ?? 0}家)</span><b>${Number(cm.ipo_funds_yi || 0).toFixed(1)}亿</b><small>${pctLbl}${Math.round(has10y ? (th.ipo_pct_10y || 0) : (th.ipo_pct_5y || 0))}%分位</small></div>`
+      + `<div class="cycle-cell"><span>本月现金定增</span><b>${Number(cm.seo_cash_yi || 0).toFixed(1)}亿</b><small>${pctLbl}${Math.round(has10y ? (th.seo_cash_pct_10y || 0) : (th.seo_cash_pct_5y || 0))}%分位</small></div>`
+      + `<div class="cycle-cell"><span>本月股东净减持</span><b class="${pCls(cm.net_reduce_yi)}">${Number(cm.net_reduce_yi || 0) >= 0 ? '+' : ''}${Number(cm.net_reduce_yi || 0).toFixed(1)}亿</b><small>${pctLbl}${Math.round(has10y ? (th.net_reduce_pct_10y || 0) : (th.net_reduce_pct_5y || 0))}%分位</small></div>`
       + `<div class="cycle-cell"><span>未来30天解禁</span><b class="up">${un.next_30d_yi ?? '—'}亿</b><small>90天 ${un.next_90d_yi ?? '—'}亿</small></div>`
       + `</div>`
       + `<div class="sub" style="font-size:11.2px;margin-top:8px;line-height:1.45;">${esc(th.hint || '')}${etfVs}</div>`;
@@ -1243,9 +1249,9 @@ function renderOverviewMarketCycle() {
   renderLiquidityPulse();
 }
 
-/* ================= 融资余额 × 全市场成交量/成交额双曲线（支持 1个月 / 1年 切换） ================= */
+/* ================= 融资余额 × 全市场成交量/成交额双曲线（支持 1个月 / 1年 / 5年 / 10年 切换） ================= */
 function setLiqWin(win) {
-  STATE.liqWin = win === '1m' ? '1m' : '1y';
+  STATE.liqWin = ['1m', '1y', '5y', '10y'].includes(win) ? win : '1y';
   renderLiquidityPulse();
 }
 
@@ -1336,11 +1342,21 @@ function attachSvgCrosshair(hostEl, cfg) {
 
 function _buildLiquidityPulseBundle(lp) {
   const sm = lp.summary || {};
-  const allPts = lp.series || [];
-  const win = STATE.liqWin === '1m' ? '1m' : '1y';
+  const dailyAll = lp.series || [];
+  const weeklyAll = Array.isArray(lp.weekly_series) ? lp.weekly_series : [];
+  const hasLong = weeklyAll.length >= 30;
+  let win = ['1m', '1y', '5y', '10y'].includes(STATE.liqWin) ? STATE.liqWin : '1y';
+  if ((win === '5y' || win === '10y') && !hasLong) win = '1y';
+  const isWeekly = (win === '5y' || win === '10y');
   const vMode = STATE.liqVolMode === 'vol' ? 'vol' : 'amt';
   const isVol = vMode === 'vol';
-  const pts = win === '1m' ? allPts.slice(-Math.min(allPts.length, 22)) : allPts;
+
+  const allPts = isWeekly ? weeklyAll : dailyAll;
+  const pts = win === '1m'
+    ? allPts.slice(-Math.min(allPts.length, 22))
+    : (win === '1y'
+      ? allPts
+      : (win === '5y' ? allPts.slice(-Math.min(allPts.length, 260)) : allPts.slice(-Math.min(allPts.length, 525))));
   const n = pts.length;
   if (n < 3) return { html: '<div class="empty">暂无足够的融资余额与成交量序列</div>', xhCfg: null };
 
@@ -1379,16 +1395,19 @@ function _buildLiquidityPulseBundle(lp) {
       + `<text x="${padL - 5}" y="${(avgY + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--purple)" font-family="var(--mono)">均${_fmtWanYi(rzAvg)}</text>`
       + `<text x="${padL - 5}" y="${topT + topH}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">${_fmtWanYi(yMin)}</text>`
       + `<path d="${areaD}" fill="var(--purple)" opacity="0.13" />`
-      + `<path d="${pathD}" fill="none" stroke="var(--purple)" stroke-width="2.1" stroke-linejoin="round" />`
+      + `<path d="${pathD}" fill="none" stroke="var(--purple)" stroke-width="${n > 300 ? '1.75' : '2.1'}" stroke-linejoin="round" />`
       + `<circle cx="${xAt(lastR.i).toFixed(1)}" cy="${yRz(lastR.v).toFixed(1)}" r="3.6" fill="var(--purple)" />`
       + `<text x="${W - padR}" y="${topT + 10}" text-anchor="end" font-size="9.5" font-weight="700" font-family="var(--mono)" fill="var(--purple)">最新 ${_fmtWanYi(lastR.v)} (${rzWinChg >= 0 ? '+' : ''}${rzWinChg.toFixed(0)}亿)</text>`;
   } else {
     rzSvg = `<text x="${W / 2}" y="${topT + topH / 2}" text-anchor="middle" font-size="11" fill="var(--sub)">暂无融资余额数据</text>`;
   }
 
-  // 下栏：全市场成交额(亿元) 或 成交量(亿股) 柱状 + MA5/MA20 均线曲线
+  // 下栏：全市场成交额(亿元) 或 成交量(亿股) 柱状 + 短/长均线（日频 MA5/MA20；周频 MA4/MA12）
   const vKey = isVol ? 'vol' : 'amt';
-  const vUnit = isVol ? '亿股' : '亿';
+  const maS = isWeekly ? 4 : 5;
+  const maL = isWeekly ? 12 : 20;
+  const maSLbl = isWeekly ? '4周均' : '5日均线';
+  const maLLbl = isWeekly ? '12周均' : '20日均线';
   const allVals = allPts.map(p => (p[vKey] != null ? Number(p[vKey]) : null));
   const offset = allPts.length - pts.length;
   const maAt = (globalIdx, w) => {
@@ -1402,15 +1421,15 @@ function _buildLiquidityPulseBundle(lp) {
   const winVals = pts.map(p => (p[vKey] != null ? Number(p[vKey]) : 0));
   const vMax = Math.max(10, ...winVals) * 1.12;
   const yVol = v => botT + botH - (Math.max(0, v) / vMax) * botH;
-  const bw = Math.max(1.4, Math.min(18, step * (n <= 30 ? 0.62 : 0.78)));
+  const bw = Math.max(0.95, Math.min(18, step * (n <= 30 ? 0.62 : (n > 300 ? 0.84 : 0.78))));
 
   let volBars = '', ma5Path = '', ma20Path = '';
   const ma5Arr = [], ma20Arr = [];
   pts.forEach((p, i) => {
     const gIdx = offset + i;
     const v = p[vKey] != null ? Number(p[vKey]) : null;
-    const m5 = maAt(gIdx, 5);
-    const m20 = maAt(gIdx, 20);
+    const m5 = maAt(gIdx, maS);
+    const m20 = maAt(gIdx, maL);
     ma5Arr.push(m5);
     ma20Arr.push(m20);
     const cx = xAt(i);
@@ -1419,53 +1438,85 @@ function _buildLiquidityPulseBundle(lp) {
       const h = Math.max(1.2, botT + botH - y1);
       const isHot = m20 != null && v >= m20;
       const col = isHot ? 'var(--up)' : 'var(--brand)';
-      volBars += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${n <= 30 ? 2 : 0.6}" fill="${col}" opacity="${isHot ? 0.72 : 0.48}" />`;
+      volBars += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${n <= 30 ? 2 : 0.4}" fill="${col}" opacity="${isHot ? 0.72 : 0.48}" />`;
     }
     if (m5 != null) ma5Path += `${ma5Path ? 'L' : 'M'}${cx.toFixed(1)},${yVol(m5).toFixed(1)} `;
     if (m20 != null) ma20Path += `${ma20Path ? 'L' : 'M'}${cx.toFixed(1)},${yVol(m20).toFixed(1)} `;
   });
 
-  const tickCount = Math.min(6, n);
-  const tickSet = new Set();
-  for (let t = 0; t < tickCount; t++) {
-    tickSet.add(Math.round((t / Math.max(1, tickCount - 1)) * (n - 1)));
+  // X 轴刻度：5年/10年按自然年首周标注年份，1月/1年均匀6刻度
+  let xTicks = '';
+  if (isWeekly) {
+    const yrSeen = new Set();
+    const yrIdxs = [];
+    pts.forEach((p, i) => {
+      const yr = String(p.d || '').slice(0, 4);
+      if (yr && !yrSeen.has(yr)) {
+        yrSeen.add(yr);
+        yrIdxs.push({ i, lbl: yr });
+      }
+    });
+    const minGap = win === '10y' ? 28 : 24;
+    let lastDrawn = -999;
+    yrIdxs.forEach((tk, idx) => {
+      if (tk.i - lastDrawn >= minGap || idx === 0) {
+        xTicks += `<text x="${xAt(tk.i).toFixed(1)}" y="${H - 6}" text-anchor="${idx === 0 ? 'start' : 'middle'}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${tk.lbl}</text>`;
+        lastDrawn = tk.i;
+      }
+    });
+    if (n - 1 - lastDrawn > 16) {
+      const ld = pts[n - 1].d || '';
+      xTicks += `<text x="${xAt(n - 1).toFixed(1)}" y="${H - 6}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--text)" font-family="var(--mono)">${ld.slice(2, 4)}-${ld.slice(4, 6)}</text>`;
+    }
+  } else {
+    const tickCount = Math.min(6, n);
+    const tickSet = new Set();
+    for (let t = 0; t < tickCount; t++) {
+      tickSet.add(Math.round((t / Math.max(1, tickCount - 1)) * (n - 1)));
+    }
+    xTicks = Array.from(tickSet).sort((a, b) => a - b).map((i, idx, arr) => {
+      const dStr = pts[i].d || '';
+      const lbl = win === '1m' ? `${dStr.slice(4, 6)}-${dStr.slice(6, 8)}` : `${dStr.slice(2, 4)}-${dStr.slice(4, 6)}`;
+      const anchor = idx === 0 ? 'start' : (idx === arr.length - 1 ? 'end' : 'middle');
+      return `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="${anchor}" font-size="9.5" fill="${idx === arr.length - 1 ? 'var(--text)' : 'var(--sub)'}" font-weight="${idx === arr.length - 1 ? '700' : '400'}" font-family="var(--mono)">${lbl}</text>`;
+    }).join('');
   }
-  const xTicks = Array.from(tickSet).sort((a, b) => a - b).map((i, idx, arr) => {
-    const dStr = pts[i].d || '';
-    const lbl = win === '1m' ? `${dStr.slice(4, 6)}-${dStr.slice(6, 8)}` : `${dStr.slice(2, 4)}-${dStr.slice(4, 6)}`;
-    const anchor = idx === 0 ? 'start' : (idx === arr.length - 1 ? 'end' : 'middle');
-    return `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="${anchor}" font-size="9.5" fill="${idx === arr.length - 1 ? 'var(--text)' : 'var(--sub)'}" font-weight="${idx === arr.length - 1 ? '700' : '400'}" font-family="var(--mono)">${lbl}</text>`;
-  }).join('');
 
+  const freqLbl = isWeekly ? `${n}周 · 周频` : `${n}交易日`;
   const svg = `<div class="svg-tip-host">`
     + `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="融资余额与市场成交量曲线">`
     + `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="var(--purple)">● 上栏：沪深北融资余额曲线（亿元）</text>`
-    + `<text x="${W - padR}" y="14" text-anchor="end" font-size="9.8" fill="var(--sub)">${fDate(pts[0].d)} ~ ${fDate(pts[n - 1].d)} (${n}交易日)</text>`
+    + `<text x="${W - padR}" y="14" text-anchor="end" font-size="9.8" fill="var(--sub)">${fDate(pts[0].d)} ~ ${fDate(pts[n - 1].d)} (${freqLbl})</text>`
     + rzSvg
-    + `<text x="${padL}" y="${botT - 9}" font-size="10.2" font-weight="700" fill="var(--text)">■ 下栏：全A${isVol ? '成交量(亿股)' : '成交额(亿元)'} <tspan fill="var(--up)" font-weight="600">(红=超20日均)</tspan></text>`
-    + `<text x="${W - padR}" y="${botT - 9}" text-anchor="end" font-size="9.6" fill="var(--warn)">━ 5日均线  <tspan fill="var(--teal)">┅ 20日均线</tspan></text>`
+    + `<text x="${padL}" y="${botT - 9}" font-size="10.2" font-weight="700" fill="var(--text)">■ 下栏：全A${isWeekly ? '周日均' : ''}${isVol ? '成交量(亿股)' : '成交额(亿元)'} <tspan fill="var(--up)" font-weight="600">(红=超${maLLbl})</tspan></text>`
+    + `<text x="${W - padR}" y="${botT - 9}" text-anchor="end" font-size="9.6" fill="var(--warn)">━ ${maSLbl}  <tspan fill="var(--teal)">┅ ${maLLbl}</tspan></text>`
     + `<line x1="${padL}" y1="${botT + botH}" x2="${W - padR}" y2="${botT + botH}" stroke="var(--border)" stroke-width="1" />`
     + `<text x="${padL - 5}" y="${botT + 8}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">${isVol ? vMax.toFixed(0) : _fmtWanYi(vMax)}</text>`
     + `<text x="${padL - 5}" y="${botT + botH}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">0</text>`
     + volBars
     + (ma20Path ? `<path d="${ma20Path}" fill="none" stroke="var(--teal)" stroke-width="1.35" stroke-dasharray="4,3" />` : '')
-    + (ma5Path ? `<path d="${ma5Path}" fill="none" stroke="var(--warn)" stroke-width="1.85" stroke-linejoin="round" />` : '')
+    + (ma5Path ? `<path d="${ma5Path}" fill="none" stroke="var(--warn)" stroke-width="${n > 300 ? '1.45' : '1.85'}" stroke-linejoin="round" />` : '')
     + xTicks
     + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
     + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${botT + botH - topT}" fill="transparent" style="cursor:crosshair;" />`
     + `</svg><div class="svg-float-tip hidden"></div></div>`;
 
-  const chgWin = win === '1m' ? sm.rzye_chg1m_yi : sm.rzye_chg1y_yi;
-  const chgWinLbl = win === '1m' ? '1月变动' : '1年变动';
-  const amtWinAvg = win === '1m' ? sm.amt_avg_1m_yi : sm.amt_avg_1y_yi;
-  const volWinAvg = win === '1m' ? sm.vol_avg_1m_yigu : sm.vol_avg_1y_yigu;
+  const chgWin = win === '1m' ? sm.rzye_chg1m_yi : (win === '1y' ? sm.rzye_chg1y_yi : (win === '5y' ? sm.rzye_chg5y_yi : sm.rzye_chg10y_yi));
+  const chgWinLbl = win === '1m' ? '1月变' : (win === '1y' ? '1年变' : (win === '5y' ? '5年变' : '10年变'));
+  const rzPctWin = win === '5y' ? sm.rzye_pct_5y : (win === '10y' ? sm.rzye_pct_10y : sm.rzye_pct_1y);
+  const rzPctLbl = win === '5y' ? '5年' : (win === '10y' ? '10年' : '1年');
+  const amtWinAvg = win === '1m' ? sm.amt_avg_1m_yi : (win === '1y' ? sm.amt_avg_1y_yi : (win === '5y' ? sm.amt_avg_5y_yi : sm.amt_avg_10y_yi));
+  const volWinAvg = win === '1m' ? sm.vol_avg_1m_yigu : (win === '1y' ? sm.vol_avg_1y_yigu : (win === '5y' ? sm.vol_avg_5y_yigu : sm.vol_avg_10y_yigu));
+  const amtPctWin = win === '5y' ? sm.amt_pct_5y : (win === '10y' ? sm.amt_pct_10y : sm.amt_pct_1y);
 
   const html = `<div class="card-hd" style="flex-wrap:wrap;gap:6px;margin-bottom:6px;">`
-    + `<div class="card-title">📈 融资余额 × 全市场成交量/成交额曲线 <span class="card-meta">移动光标查看每日明细</span></div>`
+    + `<div class="card-title">📈 融资余额 × 全市场成交量/成交额曲线 <span class="card-meta">移动光标查看${isWeekly ? '每周' : '每日'}明细</span></div>`
     + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
     + `<div class="brief-mode-seg">`
-    + `<button class="brief-mode-btn ${win === '1m' ? 'active' : ''}" onclick="setLiqWin('1m')">近1个月</button>`
+    + `<button class="brief-mode-btn ${win === '1m' ? 'active' : ''}" onclick="setLiqWin('1m')">近1月</button>`
     + `<button class="brief-mode-btn ${win === '1y' ? 'active' : ''}" onclick="setLiqWin('1y')">近1年</button>`
+    + (hasLong ? `<button class="brief-mode-btn ${win === '5y' ? 'active' : ''}" onclick="setLiqWin('5y')">近5年</button>` : '')
+    + (hasLong ? `<button class="brief-mode-btn ${win === '10y' ? 'active' : ''}" onclick="setLiqWin('10y')">近10年</button>` : '')
     + `</div>`
     + `<div class="brief-mode-seg">`
     + `<button class="brief-mode-btn ${!isVol ? 'active' : ''}" onclick="setLiqVolMode('amt')">成交额(亿)</button>`
@@ -1473,14 +1524,14 @@ function _buildLiquidityPulseBundle(lp) {
     + `</div></div></div>`
     + svg
     + `<div class="cycle-kv4" style="margin-top:8px;">`
-    + `<div class="cycle-cell"><span>最新融资余额 (${fDate(sm.margin_date).slice(5)})</span><b style="color:var(--purple);">${_fmtWanYi(sm.rzye_yi)}</b><small>${chgWinLbl} ${chgWin != null ? (chgWin >= 0 ? '+' : '') + chgWin + '亿' : '—'} · 1年${Math.round(sm.rzye_pct_1y || 0)}%分位</small></div>`
-    + `<div class="cycle-cell"><span>融资买入 / 占成交比</span><b>${sm.rz_buy_ratio_pct != null ? sm.rz_buy_ratio_pct + '%' : '—'}</b><small>买入 ${sm.rzmre_yi ?? '—'}亿 · 日变 ${sm.rzye_chg1d_yi != null ? (sm.rzye_chg1d_yi >= 0 ? '+' : '') + sm.rzye_chg1d_yi + '亿' : '—'}</small></div>`
-    + `<div class="cycle-cell"><span>最新全A成交额</span><b class="${(sm.amt_ratio_ma20 || 1) >= 1 ? 'up' : ''}">${_fmtWanYi(sm.amt_yi)}</b><small>MA20比 ${sm.amt_ratio_ma20 ?? '—'}x · 窗口均 ${_fmtWanYi(amtWinAvg)}</small></div>`
+    + `<div class="cycle-cell"><span>最新融资余额 (${fDate(sm.margin_date).slice(5)})</span><b style="color:var(--purple);">${_fmtWanYi(sm.rzye_yi)}</b><small>${chgWinLbl} ${chgWin != null ? (chgWin >= 0 ? '+' : '') + chgWin + '亿' : '—'} · ${rzPctLbl}${Math.round(rzPctWin || 0)}%分位</small></div>`
+    + `<div class="cycle-cell"><span>融资买入 / 占成交比</span><b>${sm.rz_buy_ratio_pct != null ? sm.rz_buy_ratio_pct + '%' : '—'}</b><small>买入 ${sm.rzmre_yi ?? '—'}亿 · 10年${Math.round(sm.rzye_pct_10y || 0)}%分位</small></div>`
+    + `<div class="cycle-cell"><span>最新全A成交额</span><b class="${(sm.amt_ratio_ma20 || 1) >= 1 ? 'up' : ''}">${_fmtWanYi(sm.amt_yi)}</b><small>${rzPctLbl}均 ${_fmtWanYi(amtWinAvg)}${amtPctWin != null ? ' · ' + Math.round(amtPctWin) + '%分位' : ''}</small></div>`
     + `<div class="cycle-cell"><span>最新全A成交量</span><b class="${(sm.vol_ratio_ma20 || 1) >= 1 ? 'up' : ''}">${sm.vol_yigu != null ? Number(sm.vol_yigu).toFixed(0) + '亿股' : '—'}</b><small>MA20比 ${sm.vol_ratio_ma20 ?? '—'}x · 窗口均 ${volWinAvg != null ? Number(volWinAvg).toFixed(0) + '亿股' : '—'}</small></div>`
     + `</div>`;
 
   const xhCfg = {
-    W, H, padL, padR, topY: topT, botY: botT + botH, count: n, xAt, bandW: Math.max(4, bw + 2),
+    W, H, padL, padR, topY: topT, botY: botT + botH, count: n, xAt, bandW: Math.max(3, bw + 2),
     markers: i => {
       const p = pts[i], out = [];
       if (p.rzye != null && isFinite(p.rzye)) out.push({ y: yRz(Number(p.rzye)), color: 'var(--purple)' });
@@ -1491,16 +1542,17 @@ function _buildLiquidityPulseBundle(lp) {
       const p = pts[i];
       const gIdx = offset + i;
       const prevP = gIdx > 0 ? allPts[gIdx - 1] : null;
-      const rzDayChg = (p.rzye != null && prevP && prevP.rzye != null) ? (Number(p.rzye) - Number(prevP.rzye)) : null;
+      const rzChg = (p.rzye != null && prevP && prevP.rzye != null) ? (Number(p.rzye) - Number(prevP.rzye)) : null;
       const buyRatio = (p.rzmre != null && p.amt && Number(p.amt) > 0) ? (Number(p.rzmre) / Number(p.amt) * 100) : null;
       const m5 = ma5Arr[i], m20 = ma20Arr[i];
-      return `<div class="tip-hd"><b>${fDate(p.d)}</b>${p.sh != null ? `<span>上证 ${p.sh}</span>` : ''}</div>`
-        + `<div class="tip-row"><span>融资余额</span><b class="purple">${p.rzye != null ? _fmtWanYi(p.rzye) + ' (' + Number(p.rzye).toFixed(0) + '亿)' : '—'}</b></div>`
-        + (rzDayChg != null ? `<div class="tip-row"><span>融资日变动</span><b class="${rzDayChg >= 0 ? 'up' : 'down'}">${rzDayChg >= 0 ? '+' : ''}${rzDayChg.toFixed(1)}亿</b></div>` : '')
-        + (p.rzmre != null ? `<div class="tip-row"><span>融资买入/占比</span><b>${Number(p.rzmre).toFixed(0)}亿${buyRatio != null ? ' (' + buyRatio.toFixed(2) + '%)' : ''}</b></div>` : '')
-        + `<div class="tip-row"><span>全A成交额</span><b class="${!isVol ? 'warn' : ''}">${p.amt != null ? _fmtWanYi(p.amt) + ' (' + Number(p.amt).toFixed(0) + '亿)' : '—'}</b></div>`
-        + `<div class="tip-row"><span>全A成交量</span><b class="${isVol ? 'warn' : ''}">${p.vol != null ? Number(p.vol).toFixed(1) + '亿股' : '—'}</b></div>`
-        + (m5 != null && m20 != null ? `<div class="tip-row"><span>5日 / 20日均</span><b class="teal">${isVol ? m5.toFixed(0) + '/' + m20.toFixed(0) + '亿股' : _fmtWanYi(m5) + '/' + _fmtWanYi(m20)}</b></div>` : '');
+      const tagRight = isWeekly ? (p.sh != null ? `周频 · 上证 ${p.sh}` : '周频') : (p.sh != null ? `上证 ${p.sh}` : '');
+      return `<div class="tip-hd"><b>${isWeekly ? '截至 ' : ''}${fDate(p.d)}</b>${tagRight ? `<span>${tagRight}</span>` : ''}</div>`
+        + `<div class="tip-row"><span>${isWeekly ? '周末融资余额' : '融资余额'}</span><b class="purple">${p.rzye != null ? _fmtWanYi(p.rzye) + ' (' + Number(p.rzye).toFixed(0) + '亿)' : '—'}</b></div>`
+        + (rzChg != null ? `<div class="tip-row"><span>融资${isWeekly ? '周' : '日'}变动</span><b class="${rzChg >= 0 ? 'up' : 'down'}">${rzChg >= 0 ? '+' : ''}${rzChg.toFixed(1)}亿</b></div>` : '')
+        + (p.rzmre != null ? `<div class="tip-row"><span>${isWeekly ? '周均' : ''}融资买入</span><b>${Number(p.rzmre).toFixed(0)}亿${buyRatio != null ? ' (' + buyRatio.toFixed(2) + '%)' : ''}</b></div>` : '')
+        + `<div class="tip-row"><span>${isWeekly ? '周日均' : '全A'}成交额</span><b class="${!isVol ? 'warn' : ''}">${p.amt != null ? _fmtWanYi(p.amt) + ' (' + Number(p.amt).toFixed(0) + '亿)' : '—'}</b></div>`
+        + `<div class="tip-row"><span>${isWeekly ? '周日均' : '全A'}成交量</span><b class="${isVol ? 'warn' : ''}">${p.vol != null ? Number(p.vol).toFixed(1) + '亿股' : '—'}</b></div>`
+        + (m5 != null && m20 != null ? `<div class="tip-row"><span>${maSLbl} / ${maLLbl}</span><b class="teal">${isVol ? m5.toFixed(0) + '/' + m20.toFixed(0) + '亿股' : _fmtWanYi(m5) + '/' + _fmtWanYi(m20)}</b></div>` : '');
     }
   };
 
@@ -1541,13 +1593,17 @@ function renderSupplyCycle() {
   const ytd = es.ytd || {};
   const un = es.unlocks || {};
 
+  const has10y = th.total_pct_10y != null;
+  const pctMain = Math.max(0, Math.min(100, Number(has10y ? th.total_pct_10y : (th.total_pct_5y || 0))));
+  const pctTag = has10y ? `近10年 ${pctMain.toFixed(0)}% 分位（近5年 ${Math.round(th.total_pct_5y || 0)}% 分位）` : `近5年 ${pctMain.toFixed(0)}% 分位`;
+  const pctShort = has10y ? '10年' : '5年';
+
   if (thermBox) {
     thermBox.className = 'guidance ' + (th.level === 'high' ? 'hot' : (th.level === 'low' ? 'cold' : 'warm'));
-    const pct5 = Math.max(0, Math.min(100, Number(th.total_pct_5y || 0)));
     const etfComp = th.broad_etf_20d_net_yi != null
       ? `<span class="pill ${th.broad_etf_20d_net_yi >= 0 ? 'up' : 'down'}">近20日宽基ETF净申购 ${th.broad_etf_20d_net_yi >= 0 ? '+' : ''}${th.broad_etf_20d_net_yi}亿</span>`
       : '';
-    thermBox.innerHTML = `<b>${esc(th.label || '供给温度计')} · 近5年 ${pct5.toFixed(0)}% 分位（口径：IPO + 现金定增 + 重要股东净减持）</b>`
+    thermBox.innerHTML = `<b>${esc(th.label || '供给温度计')} · ${pctTag}（口径：IPO + 现金定增 + 重要股东净减持）</b>`
       + `<div>${esc(th.hint || '')}</div>`
       + `<div class="pill-row" style="margin:6px 0 0;">`
       + `<span class="pill">近3月月均总供给 <b>${th.total_roll3m_avg_yi ?? '—'}亿</b></span>`
@@ -1559,19 +1615,20 @@ function renderSupplyCycle() {
 
   if ($('supplyKpis')) {
     $('supplyKpis').innerHTML = [
-      { cls: th.level === 'high' ? 'k-up' : (th.level === 'low' ? 'k-down' : 'k-warn'), lbl: '🧱 近3月月均总供给', val: `${th.total_roll3m_avg_yi ?? '—'}<span style="font-size:12px;">亿</span>`, sub: `5年 ${th.total_pct_5y ?? '—'}%分位 · 本月 ${cm.total_supply_yi ?? '—'}亿` },
-      { cls: 'k-brand', lbl: `🚀 ${ytd.year || ''}年 IPO 募资`, val: `${ytd.ipo_funds_yi ?? '—'}<span style="font-size:12px;">亿</span>`, sub: `${ytd.ipo_count ?? 0}家 · 3M月均${th.ipo_roll3m_avg_yi ?? '—'}亿(${Math.round(th.ipo_pct_5y || 0)}%分位)` },
+      { cls: th.level === 'high' ? 'k-up' : (th.level === 'low' ? 'k-down' : 'k-warn'), lbl: '🧱 近3月月均总供给', val: `${th.total_roll3m_avg_yi ?? '—'}<span style="font-size:12px;">亿</span>`, sub: `${pctShort} ${pctMain.toFixed(0)}%分位 · 本月 ${cm.total_supply_yi ?? '—'}亿` },
+      { cls: 'k-brand', lbl: `🚀 ${ytd.year || ''}年 IPO 募资`, val: `${ytd.ipo_funds_yi ?? '—'}<span style="font-size:12px;">亿</span>`, sub: `${ytd.ipo_count ?? 0}家 · 3M月均${th.ipo_roll3m_avg_yi ?? '—'}亿(${pctShort}${Math.round(has10y ? (th.ipo_pct_10y || 0) : (th.ipo_pct_5y || 0))}%)` },
       { cls: 'k-purple', lbl: `💼 ${ytd.year || ''}年 现金定增`, val: `${ytd.seo_cash_yi ?? '—'}<span style="font-size:12px;">亿</span>`, sub: `${ytd.seo_cash_count ?? 0}笔 · 另资产重组 ${ytd.seo_asset_yi ?? 0}亿` },
       { cls: 'k-up', lbl: `📉 ${ytd.year || ''}年 股东净减持`, val: `<span class="${pCls(ytd.net_reduce_yi)}">${Number(ytd.net_reduce_yi || 0) >= 0 ? '+' : ''}${ytd.net_reduce_yi ?? '—'}</span><span style="font-size:12px;">亿</span>`, sub: `减${ytd.reduce_yi ?? 0} / 增${ytd.increase_yi ?? 0} · 30天解禁${un.next_30d_yi ?? 0}亿` }
     ].map(k => `<div class="kpi ${k.cls}" style="cursor:default;"><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val" style="font-size:18px;">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
   }
   renderLiquidityPulse();
 
-  // 月度趋势 SVG 图（支持近1年/3年/5年 + 堆叠/单项切换）
+  // 月度趋势 SVG 图（支持近1年/3年/5年/10年 + 堆叠/单项切换）
   const allM = es.monthly || [];
-  const winN = Number(STATE.supplyWin || 36);
+  const winN = Number(STATE.supplyWin || 60);
   const pts = allM.slice(-Math.min(allM.length, winN));
   const met = STATE.supplyMetric || 'total';
+  const medSpanLbl = allM.length > 66 ? '10年' : '5年';
   if ($('supplyChartMeta')) {
     $('supplyChartMeta').textContent = pts.length ? `${pts[0].label} ~ ${pts[pts.length - 1].label} (${pts.length}个月)` : '';
   }
@@ -1582,7 +1639,7 @@ function renderSupplyCycle() {
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const n = pts.length;
     const step = plotW / n;
-    const bw = Math.max(4, Math.min(22, step * 0.68));
+    const bw = Math.max(2.6, Math.min(22, step * (n > 80 ? 0.76 : 0.68)));
     const xAt = i => padL + step * (i + 0.5);
 
     const getVal = p => met === 'ipo' ? Number(p.ipo_funds_yi || 0)
@@ -1590,7 +1647,7 @@ function renderSupplyCycle() {
       : (met === 'net_reduce' ? Number(p.net_reduce_yi || 0) : Number(p.total_supply_yi || 0)));
 
     const vals = pts.map(getVal);
-    // 5 年全样本中位数参考线
+    // 全样本（10年/5年）中位数参考线
     const allVals = allM.map(getVal).slice().sort((a, b) => a - b);
     const med5y = allVals.length ? allVals[Math.floor(allVals.length / 2)] : 0;
 
@@ -1656,18 +1713,33 @@ function renderSupplyCycle() {
       }
     });
 
-    const tickStep = Math.max(1, Math.ceil(n / 7));
     let xTicks = '';
-    for (let i = 0; i < n; i += tickStep) {
-      xTicks += `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${pts[i].label.slice(2)}</text>`;
-    }
-    if ((n - 1) % tickStep !== 0 && n > 2) {
-      xTicks += `<text x="${xAt(n - 1).toFixed(1)}" y="${H - 6}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--text)" font-family="var(--mono)">${pts[n - 1].label.slice(2)}</text>`;
+    if (n > 66) {
+      let lastX = -99;
+      pts.forEach((p, i) => {
+        if (String(p.ym || '').endsWith('01') || i === 0) {
+          if (i - lastX >= 9 || i === 0) {
+            xTicks += `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : 'middle'}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${String(p.label || '').slice(0, 4)}</text>`;
+            lastX = i;
+          }
+        }
+      });
+      if (n - 1 - lastX >= 7) {
+        xTicks += `<text x="${xAt(n - 1).toFixed(1)}" y="${H - 6}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--text)" font-family="var(--mono)">${pts[n - 1].label.slice(2)}</text>`;
+      }
+    } else {
+      const tickStep = Math.max(1, Math.ceil(n / 7));
+      for (let i = 0; i < n; i += tickStep) {
+        xTicks += `<text x="${xAt(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${pts[i].label.slice(2)}</text>`;
+      }
+      if ((n - 1) % tickStep !== 0 && n > 2) {
+        xTicks += `<text x="${xAt(n - 1).toFixed(1)}" y="${H - 6}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--text)" font-family="var(--mono)">${pts[n - 1].label.slice(2)}</text>`;
+      }
     }
 
     const legendHtml = met === 'total'
-      ? `<div class="supply-legend"><span><b style="color:var(--brand);">■</b> IPO首发</span><span><b style="color:var(--purple);">■</b> 现金定增</span><span><b style="color:var(--up);">■</b> 股东净减持(负值绿色=净增持)</span><span><b style="color:var(--warn);">━</b> 3月滚动均线</span><span><b style="color:var(--sub);">┅</b> 5年中位数(${med5y.toFixed(0)}亿)</span></div>`
-      : `<div class="supply-legend"><span><b style="color:var(--warn);">━</b> 3月滚动均线</span><span><b style="color:var(--sub);">┅</b> 5年月度中位数 ${med5y.toFixed(0)} 亿元</span></div>`;
+      ? `<div class="supply-legend"><span><b style="color:var(--brand);">■</b> IPO首发</span><span><b style="color:var(--purple);">■</b> 现金定增</span><span><b style="color:var(--up);">■</b> 股东净减持(负值绿色=净增持)</span><span><b style="color:var(--warn);">━</b> 3月滚动均线</span><span><b style="color:var(--sub);">┅</b> ${medSpanLbl}中位数(${med5y.toFixed(0)}亿)</span></div>`
+      : `<div class="supply-legend"><span><b style="color:var(--warn);">━</b> 3月滚动均线</span><span><b style="color:var(--sub);">┅</b> ${medSpanLbl}月度中位数 ${med5y.toFixed(0)} 亿元</span></div>`;
 
     chartEl.innerHTML = legendHtml
       + `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="A股月度股权供给周期">`
@@ -1677,7 +1749,7 @@ function renderSupplyCycle() {
       + `<text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${Math.round(maxV)}亿</text>`
       + `<text x="${padL - 4}" y="${(zeroY + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">0</text>`
       + (minV < -5 ? `<text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" font-size="9.5" fill="var(--down)" font-family="var(--mono)">${Math.round(minV)}亿</text>` : '')
-      + `<text x="${W - padR - 2}" y="${(medY - 3).toFixed(1)}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">5年中位 ${med5y.toFixed(0)}亿</text>`
+      + `<text x="${W - padR - 2}" y="${(medY - 3).toFixed(1)}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">${medSpanLbl}中位 ${med5y.toFixed(0)}亿</text>`
       + barsSvg
       + `<path d="${ma3Pts}" fill="none" stroke="var(--warn)" stroke-width="2" stroke-linejoin="round" />`
       + xTicks
@@ -1820,19 +1892,22 @@ function renderIndustryEarnings() {
     ].map(k => `<div class="kpi ${k.cls}" style="cursor:default;"><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val" style="font-size:18px;">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
   }
 
-  // 近 12 季全A盈利周期 SVG 图
+  // 全A宏观盈利周期 SVG 图（支持 近3年12季 / 近5年20季 / 近10年40季 切换）
+  const winQ = Number(STATE.earnWin || 20);
+  const allQs = qs;
+  const viewQs = allQs.slice(-Math.min(allQs.length, winQ));
   const scope = STATE.earnScope || 'ex_fin_oil';
   const mode = STATE.earnMode || 'np_roe';
-  if ($('earnMacroMeta') && qs.length) {
-    $('earnMacroMeta').textContent = `${qs[0].label} ~ ${qs[qs.length - 1].label} · 同口径可比合并报表`;
+  if ($('earnMacroMeta') && viewQs.length) {
+    $('earnMacroMeta').textContent = `${viewQs[0].label} ~ ${viewQs[viewQs.length - 1].label} (${viewQs.length}季 · 移动光标查每季明细)`;
   }
   const mChart = $('earnMacroChart');
-  if (mChart && qs.length >= 3) {
+  if (mChart && viewQs.length >= 3) {
     const W = 680, H = 224, padL = 44, padR = 44, padT = 26, padB = 26;
     const plotW = W - padL - padR, plotH = H - padT - padB;
-    const n = qs.length;
+    const n = viewQs.length;
     const step = plotW / n;
-    const bw = Math.max(10, Math.min(26, step * 0.56));
+    const bw = Math.max(5.5, Math.min(26, step * (n > 24 ? 0.68 : 0.56)));
     const xAt = i => padL + step * (i + 0.5);
 
     const barKey = mode === 'sq_rev' ? 'sq_np_yoy' : 'np_yoy';
@@ -1840,8 +1915,8 @@ function renderIndustryEarnings() {
     const barLbl = mode === 'sq_rev' ? '单季归母净利YoY(左轴柱)' : '累计归母净利YoY(左轴柱)';
     const lineLbl = mode === 'sq_rev' ? '累计营收YoY(右轴折线)' : '汇总ROE(TTM)(右轴折线)';
 
-    const bVals = qs.map(q => Number((q[scope] || {})[barKey] || 0));
-    const lVals = qs.map(q => {
+    const bVals = viewQs.map(q => Number((q[scope] || {})[barKey] || 0));
+    const lVals = viewQs.map(q => {
       const v = (q[scope] || {})[lineKey];
       return v == null ? null : Number(v);
     });
@@ -1859,27 +1934,40 @@ function renderIndustryEarnings() {
     const yLine = v => padT + ((lMax - v) / Math.max(0.5, lMax - lMin)) * plotH;
 
     let bars = '', dots = '', linePath = '', xTicks = '';
-    qs.forEach((q, i) => {
+    const dotR = n > 24 ? 2.1 : 3.2;
+    viewQs.forEach((q, i) => {
       const bv = bVals[i], lv = lVals[i];
       const cx = xAt(i), bx = cx - bw / 2;
       const y1 = yBar(Math.max(0, bv)), y2 = yBar(Math.min(0, bv));
       const col = bv >= 0 ? 'var(--up)' : 'var(--down)';
       const scObj = q[scope] || {};
       const tip = `${q.label} | 归母YoY ${fPct(scObj.np_yoy)} | 单季YoY ${fPct(scObj.sq_np_yoy)} | 营收YoY ${fPct(scObj.rev_yoy)} | ROE ${scObj.roe_ttm ?? '—'}%`;
-      bars += `<rect x="${bx.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5, y2 - y1).toFixed(1)}" rx="2.5" fill="${col}" opacity="0.72"><title>${tip}</title></rect>`;
+      bars += `<rect x="${bx.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.5, y2 - y1).toFixed(1)}" rx="${n > 24 ? 1.4 : 2.5}" fill="${col}" opacity="0.72"><title>${tip}</title></rect>`;
       const valY = bv >= 0 ? (y1 - 4) : (y2 + 10);
-      if (i === n - 1 || i % 2 === 1) {
-        bars += `<text x="${cx.toFixed(1)}" y="${valY.toFixed(1)}" text-anchor="middle" font-size="9.2" font-weight="700" font-family="var(--mono)" fill="${col}">${bv >= 0 ? '+' : ''}${bv.toFixed(1)}%</text>`;
+      if (i === n - 1 || (n <= 14 && i % 2 === 1)) {
+        bars += `<text x="${cx.toFixed(1)}" y="${valY.toFixed(1)}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" font-size="9.2" font-weight="700" font-family="var(--mono)" fill="${col}">${bv >= 0 ? '+' : ''}${bv.toFixed(1)}%</text>`;
       }
       if (lv != null) {
         const ly = yLine(lv);
         linePath += `${linePath ? 'L' : 'M'}${cx.toFixed(1)},${ly.toFixed(1)} `;
-        dots += `<circle cx="${cx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.2" fill="var(--brand)" stroke="var(--surface)" stroke-width="1.4"><title>${tip}</title></circle>`;
+        dots += `<circle cx="${cx.toFixed(1)}" cy="${ly.toFixed(1)}" r="${dotR}" fill="var(--brand)" stroke="var(--surface)" stroke-width="${n > 24 ? 1.0 : 1.4}"><title>${tip}</title></circle>`;
       }
-      xTicks += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="${i === n - 1 ? 'var(--text)' : 'var(--sub)'}" font-weight="${i === n - 1 ? '700' : '400'}" font-family="var(--mono)">${q.label.slice(2)}</text>`;
+      if (n <= 14) {
+        xTicks += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.5" fill="${i === n - 1 ? 'var(--text)' : 'var(--sub)'}" font-weight="${i === n - 1 ? '700' : '400'}" font-family="var(--mono)">${q.label.slice(2)}</text>`;
+      } else if (n <= 24) {
+        if (i % 2 === 0 || i === n - 1) {
+          xTicks += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" font-size="9.3" fill="${i === n - 1 ? 'var(--text)' : 'var(--sub)'}" font-weight="${i === n - 1 ? '700' : '400'}" font-family="var(--mono)">${q.label.slice(2)}</text>`;
+        }
+      } else {
+        if (String(q.label || '').endsWith('Q1') || i === 0) {
+          xTicks += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : 'middle'}" font-size="9.4" fill="var(--sub)" font-family="var(--mono)">${q.label.slice(0, 4)}</text>`;
+        } else if (i === n - 1) {
+          xTicks += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="end" font-size="9.4" font-weight="700" fill="var(--text)" font-family="var(--mono)">${q.label.slice(2)}</text>`;
+        }
+      }
     });
 
-    mChart.innerHTML = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="全A近12季盈利周期">`
+    mChart.innerHTML = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="全A盈利周期">`
       + `<text x="${padL}" y="13" font-size="10.2" font-weight="700" fill="var(--up)">■ ${barLbl}</text>`
       + `<text x="${W - padR}" y="13" text-anchor="end" font-size="10.2" font-weight="700" fill="var(--brand)">● ${lineLbl}</text>`
       + `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3,3" />`
@@ -1889,7 +1977,7 @@ function renderIndustryEarnings() {
       + `<text x="${W - padR + 4}" y="${padT + 8}" text-anchor="start" font-size="9.2" fill="var(--brand)" font-family="var(--mono)">${lMax.toFixed(1)}%</text>`
       + `<text x="${W - padR + 4}" y="${padT + plotH}" text-anchor="start" font-size="9.2" fill="var(--brand)" font-family="var(--mono)">${lMin.toFixed(1)}%</text>`
       + bars
-      + (linePath ? `<path d="${linePath}" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linejoin="round" />` : '')
+      + (linePath ? `<path d="${linePath}" fill="none" stroke="var(--brand)" stroke-width="${n > 24 ? '1.8' : '2.2'}" stroke-linejoin="round" />` : '')
       + dots
       + xTicks
       + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
@@ -1899,14 +1987,14 @@ function renderIndustryEarnings() {
     const earnHost = mChart.querySelector('.svg-tip-host');
     if (earnHost) {
       attachSvgCrosshair(earnHost, {
-        W, H, padL, padR, topY: padT, botY: padT + plotH, count: n, xAt, bandW: Math.max(12, bw + 6),
+        W, H, padL, padR, topY: padT, botY: padT + plotH, count: n, xAt, bandW: Math.max(8, bw + 4),
         markers: i => {
           const out = [{ y: yBar(bVals[i]), color: bVals[i] >= 0 ? 'var(--up)' : 'var(--down)' }];
           if (lVals[i] != null) out.push({ y: yLine(lVals[i]), color: 'var(--brand)' });
           return out;
         },
         renderTip: i => {
-          const q = qs[i], sc = q[scope] || {};
+          const q = viewQs[i], sc = q[scope] || {};
           return `<div class="tip-hd"><b>${esc(q.label)}</b><span>${scope === 'all_a' ? '全A整体' : '非金融石化'}</span></div>`
             + `<div class="tip-row"><span>累计归母YoY</span><b class="${pCls(sc.np_yoy)}">${fPct(sc.np_yoy)}</b></div>`
             + `<div class="tip-row"><span>单季归母YoY</span><b class="${pCls(sc.sq_np_yoy)}">${fPct(sc.sq_np_yoy)}</b></div>`
@@ -1917,10 +2005,10 @@ function renderIndustryEarnings() {
       });
     }
 
-    const lastObj = qs[n - 1][scope] || {};
+    const lastObj = viewQs[n - 1][scope] || {};
     if ($('earnMacroStats')) {
       $('earnMacroStats').innerHTML =
-        `<div class="stat-pill"><span>${qs[n - 1].label} 样本股</span><b class="mono">${lastObj.stock_count ?? '—'} 家</b></div>`
+        `<div class="stat-pill"><span>${viewQs[n - 1].label} 样本股</span><b class="mono">${lastObj.stock_count ?? '—'} 家</b></div>`
         + `<div class="stat-pill"><span>累计营收 / 扣非YoY</span><b class="mono">${fPct(lastObj.rev_yoy)} / ${fPct(lastObj.dedt_yoy)}</b></div>`
         + `<div class="stat-pill"><span>盈利增长家数占比</span><b class="mono">${lastObj.profit_growth_ratio_pct != null ? lastObj.profit_growth_ratio_pct + '%' : '—'}</b></div>`;
     }
@@ -2084,10 +2172,175 @@ function renderAmount() {
   }).join('') || '<div class="empty">无符合条件的成交额标的</div>';
 }
 
-/* ================= 渲染近 90 日埃尔德广度&腾落 / 近 30 日宽度×宽基申购双视图卡 ================= */
+/* ================= 渲染近 90 日/1年/5年/10年埃尔德广度&腾落 / 近 30 日宽度×宽基申购双视图卡 ================= */
 function setOvCycleView(view) {
   STATE.ovCycleView = view === 'cycle30' ? 'cycle30' : 'elder90';
   renderCycle30();
+}
+
+function setElderWin(win) {
+  STATE.elderWin = ['90d', '1y', '5y', '10y'].includes(win) ? win : '90d';
+  STATE.ovCycleView = 'elder90';
+  renderCycle30();
+}
+
+function _renderElderBreadthLongInner(eb10, win) {
+  const allW = eb10.weekly || [];
+  const sliceN = win === '1y' ? 52 : (win === '5y' ? 260 : 525);
+  const rawPts = allW.slice(-Math.min(allW.length, sliceN));
+  const n = rawPts.length;
+  if (n < 6) return;
+
+  // 动态按所选窗口起点归一：士兵(全A等权)=100、军官(沪深300)=100、累计腾落=0
+  const eqw0 = Number(rawPts[0].eqw || 100);
+  const hs0 = Number((rawPts.find(x => x.hs != null && x.hs > 0) || {}).hs || 1);
+  const ad0 = Number(rawPts[0].ad || 0);
+  const pts = rawPts.map(p => ({
+    ...p,
+    eqw_n: +(Number(p.eqw || eqw0) / Math.max(1e-6, eqw0) * 100).toFixed(1),
+    hs_n: p.hs != null ? +(Number(p.hs) / hs0 * 100).toFixed(1) : 100,
+    ad_n: Number(p.ad || ad0) - ad0
+  }));
+
+  const last = pts[n - 1];
+  const winLbl = win === '1y' ? '近 1 年' : (win === '5y' ? '近 5 年' : '近 10 年');
+  const titleEl = $('cycle30Title');
+  if (titleEl) titleEl.textContent = `🧬 ${winLbl}埃尔德广度 × 军官士兵腾落`;
+  $('cycle30Meta').textContent = `${fDate(pts[0].d)} ~ ${fDate(last.d)} (${n}周 · 周频 · 移动光标查每周)`;
+
+  const W = 660, H = 250, padL = 42, padR = 44, topT = 22, topH = 92, botT = 136, botH = 88;
+  const plotW = W - padL - padR;
+  const xAt = i => padL + (n > 1 ? (i / (n - 1)) * plotW : 0);
+
+  const normVals = pts.flatMap(p => [p.eqw_n, p.hs_n]);
+  const nMin = Math.min(...normVals) * 0.96;
+  const nMax = Math.max(...normVals) * 1.04;
+  const yNorm = v => topT + topH - ((v - nMin) / Math.max(1e-6, nMax - nMin)) * (topH - 6);
+
+  const adVals = pts.map(p => p.ad_n);
+  const adMin = Math.min(0, ...adVals), adMax = Math.max(100, ...adVals);
+  const adSpan = Math.max(100, adMax - adMin);
+  const yAd = v => topT + topH - ((v - adMin) / adSpan) * (topH - 6);
+
+  const eqwPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yNorm(p.eqw_n).toFixed(1)}`).join(' ');
+  const hsPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yNorm(p.hs_n).toFixed(1)}`).join(' ');
+  const adPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAd(p.ad_n).toFixed(1)}`).join(' ');
+
+  const yP50 = v => botT + botH - (Math.max(0, Math.min(100, v)) / 100) * botH;
+  const y25 = yP50(25), y75 = yP50(75), y50 = yP50(50);
+
+  const nhnlAbsSorted = pts.map(p => Math.abs(Number(p.n250 || 0))).sort((a, b) => a - b);
+  const p92Nh = nhnlAbsSorted.length ? nhnlAbsSorted[Math.min(nhnlAbsSorted.length - 1, Math.floor(nhnlAbsSorted.length * 0.92))] : 150;
+  const maxAbsNh = Math.max(150, Math.min(Math.max(...nhnlAbsSorted, 150), p92Nh * 1.35));
+  const nhZeroY = botT + botH / 2;
+  const barW = Math.max(1.0, Math.min(6, plotW / n * 0.72));
+
+  let nhBars = '';
+  pts.forEach((p, i) => {
+    const v = Number(p.n250 || 0);
+    const clampedAbs = Math.min(maxAbsNh, Math.abs(v));
+    const bh = Math.max(1.0, (clampedAbs / maxAbsNh) * (botH / 2 - 3));
+    const bx = xAt(i) - barW / 2;
+    const by = v >= 0 ? nhZeroY - bh : nhZeroY;
+    const col = v >= 0 ? 'var(--up)' : 'var(--down)';
+    nhBars += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="0.48" />`;
+  });
+
+  const p50Path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yP50(Number(p.p50 || 50)).toFixed(1)}`).join(' ');
+
+  let xTicks = '';
+  if (win === '1y') {
+    const tickIdxs = Array.from(new Set([0, Math.floor(n / 4), Math.floor(n / 2), Math.floor(3 * n / 4), n - 1]));
+    xTicks = tickIdxs.map((i, idx) =>
+      `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${idx === 0 ? 'start' : (idx === tickIdxs.length - 1 ? 'end' : 'middle')}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${String(pts[i].d || '').slice(2, 4)}-${String(pts[i].d || '').slice(4, 6)}</text>`
+    ).join('');
+  } else {
+    const yrSeen = new Set();
+    let lastDrawn = -999;
+    const minGap = win === '10y' ? 30 : 24;
+    pts.forEach((p, i) => {
+      const yr = String(p.d || '').slice(0, 4);
+      if (yr && !yrSeen.has(yr)) {
+        yrSeen.add(yr);
+        if (i - lastDrawn >= minGap || i === 0) {
+          xTicks += `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : 'middle'}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${yr}</text>`;
+          lastDrawn = i;
+        }
+      }
+    });
+    if (n - 1 - lastDrawn > 16) {
+      xTicks += `<text x="${xAt(n - 1).toFixed(1)}" y="${H - 5}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--text)" font-family="var(--mono)">${String(last.d || '').slice(2, 4)}-${String(last.d || '').slice(4, 6)}</text>`;
+    }
+  }
+
+  $('cycle30Chart').innerHTML = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="${winLbl}埃尔德广度与腾落线">`
+    + `<text x="${padL}" y="13" font-size="10.2" font-weight="700" fill="var(--brand)">━ 全A等权·士兵(${last.eqw_n})</text>`
+    + `<text x="${padL + 148}" y="13" font-size="10.2" font-weight="700" fill="var(--warn)">┅ 沪深300·军官(${last.hs_n})</text>`
+    + `<text x="${W - padR}" y="13" text-anchor="end" font-size="9.8" font-weight="600" fill="var(--teal)">━ 累计腾落线(右轴)</text>`
+    + `<line x1="${padL}" y1="${topT + topH}" x2="${W - padR}" y2="${topT + topH}" stroke="var(--border)" stroke-width="1" />`
+    + `<text x="${padL - 4}" y="${topT + 8}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">${nMax.toFixed(0)}</text>`
+    + `<text x="${padL - 4}" y="${topT + topH}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">${nMin.toFixed(0)}</text>`
+    + `<text x="${W - padR + 4}" y="${topT + 8}" text-anchor="start" font-size="9.2" fill="var(--teal)" font-family="var(--mono)">${(adMax / 1000).toFixed(0)}k</text>`
+    + `<text x="${W - padR + 4}" y="${topT + topH}" text-anchor="start" font-size="9.2" fill="var(--teal)" font-family="var(--mono)">${(adMin / 1000).toFixed(0)}k</text>`
+    + `<path d="${adPath}" fill="none" stroke="var(--teal)" stroke-width="1.15" opacity="0.52" />`
+    + `<path d="${hsPath}" fill="none" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="4,3" />`
+    + `<path d="${eqwPath}" fill="none" stroke="var(--brand)" stroke-width="${n > 300 ? '1.7' : '2.0'}" stroke-linejoin="round" />`
+    + `<text x="${padL}" y="${botT - 6}" font-size="10" font-weight="700" fill="var(--purple)">━ MA50上方占比(${last.p50}% · 25%恐慌/75%贪婪)</text>`
+    + `<text x="${W - padR}" y="${botT - 6}" text-anchor="end" font-size="9.8" fill="var(--sub)">■ 250日NH-NL柱(${last.n250 >= 0 ? '+' : ''}${last.n250})</text>`
+    + `<line x1="${padL}" y1="${y75.toFixed(1)}" x2="${W - padR}" y2="${y75.toFixed(1)}" stroke="var(--up)" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.65" />`
+    + `<line x1="${padL}" y1="${y50.toFixed(1)}" x2="${W - padR}" y2="${y50.toFixed(1)}" stroke="var(--border)" stroke-width="0.8" stroke-dasharray="2,3" />`
+    + `<line x1="${padL}" y1="${y25.toFixed(1)}" x2="${W - padR}" y2="${y25.toFixed(1)}" stroke="var(--down)" stroke-width="0.9" stroke-dasharray="3,3" opacity="0.7" />`
+    + `<line x1="${padL}" y1="${botT + botH}" x2="${W - padR}" y2="${botT + botH}" stroke="var(--border)" stroke-width="1" />`
+    + `<text x="${padL - 4}" y="${(y75 + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--up)" font-family="var(--mono)">75%</text>`
+    + `<text x="${padL - 4}" y="${(y25 + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--down)" font-family="var(--mono)">25%</text>`
+    + `<text x="${W - padR + 4}" y="${botT + 8}" text-anchor="start" font-size="9" fill="var(--up)" font-family="var(--mono)">+${Math.round(maxAbsNh)}</text>`
+    + `<text x="${W - padR + 4}" y="${botT + botH}" text-anchor="start" font-size="9" fill="var(--down)" font-family="var(--mono)">-${Math.round(maxAbsNh)}</text>`
+    + nhBars
+    + `<path d="${p50Path}" fill="none" stroke="var(--purple)" stroke-width="${n > 300 ? '1.5' : '1.85'}" stroke-linejoin="round" />`
+    + xTicks
+    + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+    + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${botT + botH - topT}" fill="transparent" style="cursor:crosshair;" />`
+    + `</svg><div class="svg-float-tip hidden"></div></div>`;
+
+  const host = $('cycle30Chart').querySelector('.svg-tip-host');
+  if (host) {
+    attachSvgCrosshair(host, {
+      W, H, padL, padR, topY: topT, botY: botT + botH, count: n, xAt, bandW: Math.max(3, barW + 2),
+      markers: i => {
+        const p = pts[i];
+        return [
+          { y: yNorm(p.eqw_n), color: 'var(--brand)' },
+          { y: yNorm(p.hs_n), color: 'var(--warn)' },
+          { y: yP50(Number(p.p50 || 50)), color: 'var(--purple)' }
+        ];
+      },
+      renderTip: i => {
+        const p = pts[i];
+        const v = Number(p.n250 || 0);
+        const eqRet = p.eqw_n - 100;
+        const hsRet = p.hs_n - 100;
+        const diff = eqRet - hsRet;
+        return `<div class="tip-hd"><b>截至 ${fDate(p.d)}</b><span>${winLbl}·周频</span></div>`
+          + `<div class="tip-row"><span>全A等权·士兵</span><b class="brand">${p.eqw_n} (${eqRet >= 0 ? '+' : ''}${eqRet.toFixed(1)}%)</b></div>`
+          + `<div class="tip-row"><span>沪深300·军官</span><b class="warn">${p.hs_n} (${hsRet >= 0 ? '+' : ''}${hsRet.toFixed(1)}%)</b></div>`
+          + `<div class="tip-row"><span>士兵-军官超额</span><b class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}pp</b></div>`
+          + `<div class="tip-row"><span>窗口累计腾落</span><b class="teal">${p.ad_n >= 0 ? '+' : ''}${p.ad_n}</b></div>`
+          + `<div class="tip-row"><span>MA50上方占比</span><b class="purple">${p.p50}%</b></div>`
+          + `<div class="tip-row"><span>250日 NH-NL</span><b class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${v} (${p.nh}/${p.nl})</b></div>`
+          + (p.sh != null ? `<div class="tip-row"><span>上证指数</span><b>${p.sh}</b></div>` : '');
+      }
+    });
+  }
+
+  const esm = eb10.summary || {};
+  const eqTotRet = last.eqw_n - 100;
+  const hsTotRet = last.hs_n - 100;
+  const peakNh = Math.max(...pts.map(p => Number(p.n250 || 0)));
+  const minNh = Math.min(...pts.map(p => Number(p.n250 || 0)));
+  $('cycle30Stats').innerHTML =
+    `<div class="stat-pill"><span>MA50上方占比 (${esm.latest_p50 ?? last.p50}%)</span><b class="mono" style="font-size:11.4px;">10年${Math.round(esm.p50_pct_10y || 0)}%分位 · 5年${Math.round(esm.p50_pct_5y || 0)}%分位</b></div>`
+    + `<div class="stat-pill"><span>${winLbl}士兵 / 军官区间涨跌</span><b class="mono ${pCls(eqTotRet - hsTotRet)}">${eqTotRet >= 0 ? '+' : ''}${eqTotRet.toFixed(1)}% / ${hsTotRet >= 0 ? '+' : ''}${hsTotRet.toFixed(1)}%</b></div>`
+    + `<div class="stat-pill"><span>窗口 250日 NH-NL 极值</span><b class="mono">+${peakNh} / ${minNh}</b></div>`;
 }
 
 function _renderElderBreadth90Inner(b90) {
@@ -2228,29 +2481,46 @@ function renderCycle30() {
   if (!card) return;
   const cy = STATE.data && STATE.data.cycle_30d;
   const b90 = STATE.data && STATE.data.elder_market && STATE.data.elder_market.breadth_90d;
+  const eb10 = STATE.data && STATE.data.market_cycle && STATE.data.market_cycle.elder_breadth_10y;
   const hasElder90 = !!(b90 && b90.ok && Array.isArray(b90.points) && b90.points.length >= 10);
+  const hasElder10y = !!(eb10 && eb10.ok && Array.isArray(eb10.weekly) && eb10.weekly.length >= 30);
   const hasCycle30 = !!(cy && cy.ok && Array.isArray(cy.points) && cy.points.length >= 5);
 
-  if (!hasElder90 && !hasCycle30) {
+  if (!hasElder90 && !hasElder10y && !hasCycle30) {
     card.classList.add('hidden');
     return;
   }
   card.classList.remove('hidden');
 
   let activeView = STATE.ovCycleView || 'elder90';
-  if (activeView === 'elder90' && !hasElder90) activeView = 'cycle30';
+  if (activeView === 'elder90' && !hasElder90 && !hasElder10y) activeView = 'cycle30';
   if (activeView === 'cycle30' && !hasCycle30) activeView = 'elder90';
 
   const segEl = $('ovCycleViewSeg');
   if (segEl) {
-    segEl.classList.toggle('hidden', !(hasElder90 && hasCycle30));
+    segEl.classList.toggle('hidden', !((hasElder90 || hasElder10y) && hasCycle30));
     segEl.querySelectorAll('[data-ovcy]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.ovcy === activeView);
     });
   }
 
+  let eWin = ['90d', '1y', '5y', '10y'].includes(STATE.elderWin) ? STATE.elderWin : '90d';
+  if (eWin !== '90d' && !hasElder10y) eWin = '90d';
+  if (eWin === '90d' && !hasElder90 && hasElder10y) eWin = '1y';
+  const eWinSeg = $('elderWinSeg');
+  if (eWinSeg) {
+    eWinSeg.classList.toggle('hidden', !(activeView === 'elder90' && hasElder10y));
+    eWinSeg.querySelectorAll('[data-ewin]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.ewin === eWin);
+    });
+  }
+
   if (activeView === 'elder90') {
-    _renderElderBreadth90Inner(b90);
+    if (eWin !== '90d' && hasElder10y) {
+      _renderElderBreadthLongInner(eb10, eWin);
+    } else {
+      _renderElderBreadth90Inner(b90);
+    }
     return;
   }
 
@@ -4381,6 +4651,15 @@ if ($('supplyDetailChips')) {
     renderSupplyCycle();
   });
 }
+if ($('earnWinSeg')) {
+  $('earnWinSeg').addEventListener('click', e => {
+    const b = e.target.closest('[data-ewin2]');
+    if (!b) return;
+    STATE.earnWin = Number(b.dataset.ewin2 || 20);
+    $('earnWinSeg').querySelectorAll('[data-ewin2]').forEach(x => x.classList.toggle('active', x === b));
+    renderIndustryEarnings();
+  });
+}
 if ($('earnScopeSeg')) {
   $('earnScopeSeg').addEventListener('click', e => {
     const b = e.target.closest('[data-escope]');
@@ -4428,7 +4707,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=17').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=18').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {

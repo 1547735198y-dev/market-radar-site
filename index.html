@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="./icons/favicon-64.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
-<link rel="stylesheet" href="./assets/styles.css?v=17" />
+<link rel="stylesheet" href="./assets/styles.css?v=18" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -137,9 +137,17 @@
       <div class="card hidden" id="cycle30Card">
         <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
           <div class="card-title"><span id="cycle30Title">🧬 近 90 日埃尔德广度 × 军官士兵腾落</span> <span class="card-meta" id="cycle30Meta"></span></div>
-          <div class="brief-mode-seg" id="ovCycleViewSeg">
-            <button class="brief-mode-btn active" data-ovcy="elder90" onclick="setOvCycleView('elder90')">🧬 90日广度&腾落</button>
-            <button class="brief-mode-btn" data-ovcy="cycle30" onclick="setOvCycleView('cycle30')">🌊 30日双强×申购</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="brief-mode-seg hidden" id="elderWinSeg">
+              <button class="brief-mode-btn active" data-ewin="90d" onclick="setElderWin('90d')">90日</button>
+              <button class="brief-mode-btn" data-ewin="1y" onclick="setElderWin('1y')">1年</button>
+              <button class="brief-mode-btn" data-ewin="5y" onclick="setElderWin('5y')">5年</button>
+              <button class="brief-mode-btn" data-ewin="10y" onclick="setElderWin('10y')">10年</button>
+            </div>
+            <div class="brief-mode-seg" id="ovCycleViewSeg">
+              <button class="brief-mode-btn active" data-ovcy="elder90" onclick="setOvCycleView('elder90')">🧬 广度&腾落</button>
+              <button class="brief-mode-btn" data-ovcy="cycle30" onclick="setOvCycleView('cycle30')">🌊 30日双强×申购</button>
+            </div>
           </div>
         </div>
         <div id="cycle30Chart"></div>
@@ -207,8 +215,13 @@
       <div class="kpi-grid" id="earnKpis"></div>
       <div class="card" id="earnMacroCard" style="margin-bottom:10px;">
         <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
-          <div class="card-title">📈 全A盈利周期（近12个季度） <span class="card-meta" id="earnMacroMeta"></span></div>
+          <div class="card-title">📈 全A盈利周期 <span class="card-meta" id="earnMacroMeta"></span></div>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="brief-mode-seg" id="earnWinSeg">
+              <button class="brief-mode-btn" data-ewin2="12">近3年</button>
+              <button class="brief-mode-btn active" data-ewin2="20">近5年</button>
+              <button class="brief-mode-btn" data-ewin2="40">近10年</button>
+            </div>
             <div class="brief-mode-seg" id="earnScopeSeg">
               <button class="brief-mode-btn active" data-escope="ex_fin_oil">全A(非金融石化)</button>
               <button class="brief-mode-btn" data-escope="all_a">全A整体</button>
@@ -439,8 +452,9 @@
           <div class="card-title">🩸 A股月度股权供给与抽血周期（亿元） <span class="card-meta" id="supplyChartMeta"></span></div>
           <div class="brief-mode-seg" id="supplyWinSeg">
             <button class="brief-mode-btn" data-swin="12">近1年</button>
-            <button class="brief-mode-btn active" data-swin="36">近3年</button>
-            <button class="brief-mode-btn" data-swin="60">近5年</button>
+            <button class="brief-mode-btn" data-swin="36">近3年</button>
+            <button class="brief-mode-btn active" data-swin="60">近5年</button>
+            <button class="brief-mode-btn" data-swin="120">近10年</button>
           </div>
         </div>
         <div class="chips" id="supplyMetricChips" style="margin-top:2px;">
@@ -455,7 +469,7 @@
 
       <div class="card" style="margin-bottom:10px;">
         <div class="card-hd">
-          <div class="card-title">📅 近 5 年年度供给与抽血总账（亿元）</div>
+          <div class="card-title">📅 近 10 年年度供给与抽血总账（亿元）</div>
           <span class="card-meta" id="supplyAnnualMeta">现金定增与资产重组已分离</span>
         </div>
         <div class="bt-tbl-wrap" id="supplyAnnualWrap"></div>
@@ -539,8 +553,8 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=17"></script>
+<script src="./assets/live.js?v=18"></script>
 <script src="./assets/features.js?v=16"></script>
-<script src="./assets/render.js?v=17"></script>
+<script src="./assets/render.js?v=18"></script>
 </body>
 </html>
