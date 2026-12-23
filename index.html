@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="./icons/favicon-64.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
-<link rel="stylesheet" href="./assets/styles.css?v=18" />
+<link rel="stylesheet" href="./assets/styles.css?v=20" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -113,6 +113,8 @@
         <div class="grid-2" id="etfQuickCols" style="grid-template-columns:1fr;gap:12px;"></div>
       </div>
     </div>
+
+    <div id="ovSentimentBar" class="hidden" style="margin-bottom:14px;"></div>
 
     <div class="bento-2" id="marketCycleOverviewRow">
       <div class="card" id="ovSupplyCard">
@@ -267,9 +269,17 @@
     <div id="stock-panel-attack">
       <div class="kpi-grid" id="boshiThermGrid"></div>
       <div class="card" style="margin-bottom:10px;">
-        <div class="card-hd" style="margin-bottom:6px;">
-          <div class="card-title">🎯 陶博士2006 × 博士之路2018 · 双引擎选股池</div>
-          <span class="card-meta" id="boshiMeta"></span>
+        <div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <div class="card-title">🎯 攻守双轨选股池 · 右侧突破(A轨) × 拐点潜伏(B轨)</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="brief-mode-seg" id="dualTrackSeg">
+              <button class="brief-mode-btn active" data-dtrack="all" onclick="setDualTrack('all')">🌐 全部</button>
+              <button class="brief-mode-btn" data-dtrack="track_a" onclick="setDualTrack('track_a')">🚀 A轨·突破</button>
+              <button class="brief-mode-btn" data-dtrack="track_b" onclick="setDualTrack('track_b')">💎 B轨·斯泰恩潜伏</button>
+              <button class="brief-mode-btn" data-dtrack="dual_ab" onclick="setDualTrack('dual_ab')">⚡ 双轨共振</button>
+            </div>
+            <span class="card-meta" id="boshiMeta"></span>
+          </div>
         </div>
         <div class="dual-legend">
           <span><b style="color:var(--purple);">■</b> 双引擎共振</span>
@@ -285,6 +295,7 @@
           <button class="chip" data-daf="f5d_pass">🏆 仅看五维达标(B/C)</button>
         </div>
         <div class="iron-calc-bar" id="ironProfileBar"></div>
+        <div id="boshiPreFlightBar"></div>
         <input type="text" class="search-box" id="dualSearch" placeholder="搜索个股名称 / 代码 / 所属行业…" />
         <div id="dualWarnBox" class="hidden"></div>
         <div class="card-grid-2" id="boshiList"></div>
@@ -507,6 +518,7 @@
   <section id="tab-portfolio" class="hidden">
     <div id="portfolioLockBox" class="hidden"></div>
     <div id="portfolioCockpit" class="hidden"></div>
+    <div id="forensicsLabBox" class="hidden"></div>
     <div id="watchlistCardBox"></div>
     <div id="portfolioAuditCard" class="hidden"></div>
     <div id="accountRulesBox" class="hidden"></div>
@@ -515,6 +527,7 @@
 
   <!-- TAB 6: 智研简报（精简导览 + 按需展开全文） -->
   <section id="tab-briefs" class="hidden">
+    <div id="corpusCalibBox" class="hidden"></div>
     <div class="card" style="padding:11px 14px;margin-bottom:10px;">
       <div class="card-hd" style="margin-bottom:0;flex-wrap:wrap;gap:8px;">
         <div class="card-title">🤖 每日简报 <span class="card-meta" id="briefsMeta" style="font-weight:500;">加载中…</span></div>
@@ -550,11 +563,14 @@
 <aside class="rt-drawer hidden" id="rtDrawer" aria-label="多智能体红队尽调详单"></aside>
 <div class="rt-backdrop hidden" id="chartBackdrop" onclick="closeChartDrawer()"></div>
 <aside class="chart-drawer hidden" id="chartDrawer" aria-label="分时与60日K线行情图"></aside>
+<div class="rt-backdrop hidden" id="ceBackdrop" onclick="closeChartEyeModal()"></div>
+<aside class="chart-drawer hidden" id="ceDrawer" aria-label="大师图表眼78张K线图鉴"></aside>
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=18"></script>
-<script src="./assets/features.js?v=16"></script>
-<script src="./assets/render.js?v=18"></script>
+<script src="./assets/live.js?v=20"></script>
+<script src="./assets/features.js?v=20"></script>
+<script src="./assets/vaults.js?v=20"></script>
+<script src="./assets/render.js?v=20"></script>
 </body>
 </html>

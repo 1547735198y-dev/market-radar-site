@@ -1,14 +1,15 @@
-/* A股复盘雷达 PWA Service Worker v18 — 模块化资源预缓存 + 2.5秒弱网超时兜底 */
-const CACHE_NAME = 'market-radar-pwa-v18';
+/* A股复盘雷达 PWA Service Worker v20 — 模块化资源预缓存 + 懒加载底库 & Chart-Eye WebP 缓存 */
+const CACHE_NAME = 'market-radar-pwa-v20';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=18',
-  './assets/live.js?v=18',
-  './assets/features.js?v=16',
-  './assets/render.js?v=18',
+  './assets/styles.css?v=20',
+  './assets/live.js?v=20',
+  './assets/features.js?v=20',
+  './assets/vaults.js?v=20',
+  './assets/render.js?v=20',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -58,7 +59,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.includes('/icons/')) {
+  if (url.pathname.includes('/icons/') || url.pathname.includes('/assets/chart_eye/')) {
     event.respondWith(
       caches.match(req).then(hit => hit || fetch(req).then(res => {
         if (res && res.ok) {

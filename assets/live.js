@@ -22,6 +22,7 @@ const STATE = {
   secKw: '',
   secShowAll: false,
   stockSub: 'attack',
+  dualTrack: 'all',
   dualBucket: 'all_act',
   dualAuditFilter: 'all',
   dualKw: '',
@@ -99,12 +100,18 @@ const STATE = {
     tab: 'min',
     scaleMode: 'auto',
     kMode: 'elder',
+    kFreq: 'day',
     kSub: 'vol',
     stopPrice: null,
     targetBuy: null,
+    pivotPrice: null,
+    stageMeta: null,
+    replay: null,
+    replayReveal: null,
     loading: false,
     minData: null,
     klineData: null,
+    weeklyData: null,
     cache: {}
   }
 };
@@ -271,6 +278,14 @@ function buildStaticStockMeta(data) {
       code33: it.code33 != null ? it.code33 : prev.code33,
       fund_pct: it.fund_pct != null ? it.fund_pct : prev.fund_pct,
       fund_crowded: Boolean(it.fund_crowded || prev.fund_crowded),
+      amt_ma50_yi: it.amt_ma50_yi != null ? it.amt_ma50_yi : prev.amt_ma50_yi,
+      amt_ma20_yi: it.amt_ma20_yi != null ? it.amt_ma20_yi : prev.amt_ma20_yi,
+      pivot_price: it.pivot_price != null ? it.pivot_price : prev.pivot_price,
+      trend_stage_label: it.trend_stage_label || prev.trend_stage_label || '',
+      vcp_tag: it.vcp_tag || prev.vcp_tag || '',
+      stine_setup: it.stine_setup || prev.stine_setup || '',
+      reset_signal: it.reset_signal || prev.reset_signal || '',
+      rs_nh_before_price: Boolean(it.rs_nh_before_price || prev.rs_nh_before_price),
       _ma20: ma20,
       _wasTopAmt: Boolean(isTopAmt || prev._wasTopAmt)
     };
@@ -278,6 +293,7 @@ function buildStaticStockMeta(data) {
   (data.top_amount || []).forEach(r => addRec(r, true));
   const buckets = (data.dual_engine && data.dual_engine.buckets) || {};
   Object.values(buckets).forEach(arr => (arr || []).forEach(r => addRec(r, false)));
+  ((data.dual_engine && data.dual_engine.stine_superstocks && data.dual_engine.stine_superstocks.rows) || []).forEach(r => addRec(r, false));
   ((data.dual_engine && data.dual_engine.accum_reappear_top) || []).forEach(r => addRec(r, false));
   ((data.tianjie_defensive && data.tianjie_defensive.top16) || []).forEach(r => addRec(r, false));
   ((data.tianjie_defensive && data.tianjie_defensive.excluded_traps) || []).forEach(r => addRec(r, false));
@@ -355,6 +371,7 @@ async function fetchTencentBatchQuotes(txCodes) {
             preClose: pre,
             pct: isNaN(pct) ? 0 : Math.round(pct * 100) / 100,
             amount_yi: Math.round((amtWan / 10000) * 100) / 100,
+            vol_shou: isNaN(volShou) ? 0 : volShou,
             vol_wanshou: Math.round((volShou / 10000) * 10) / 10,
             turnover_rate: (turn != null && !isNaN(turn)) ? turn : null,
             tradeDate,
@@ -720,9 +737,10 @@ async function fetchStockChartData(code6, tsCode) {
   if (cached && (Date.now() - cached.ts < 15000)) return cached;
 
   const t = Date.now();
-  const [rMin, rK] = await Promise.all([
+  const [rMin, rK, rW] = await Promise.all([
     fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${tx}&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},day,,,220,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null)
+    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},day,,,240,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},week,,,90,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null)
   ]);
 
   let minData = null;
@@ -859,6 +877,8 @@ async function fetchStockChartData(code6, tsCode) {
       b.ma10 = ma(10, i);
       b.ma20 = ma(20, i);
       b.ma50 = ma(50, i);
+      b.ma150 = ma(150, i);
+      b.ma200 = ma(200, i);
       b.ema13 = ema13[i];
       b.ema26 = ema26[i];
       b.atr14 = atr14[i];
@@ -879,9 +899,77 @@ async function fetchStockChartData(code6, tsCode) {
     klineData = bars.slice(-60);
   }
 
-  const packed = { ts: Date.now(), tx, minData, klineData };
+  // 解析周 K 线（近 52 周展示，用完整 ~90 周预热计算斯泰恩 10 周神奇均线 & 30 周长底均线 & 20 周均量）
+  let weeklyData = null;
+  const wNode = rW && rW.data && rW.data[tx];
+  const rawW = wNode && (wNode.qfqweek || wNode.week);
+  if (Array.isArray(rawW) && rawW.length >= 12) {
+    const wbars = rawW.map(b => ({
+      date: String(b[0] || ''),
+      open: Number(b[1]),
+      close: Number(b[2]),
+      high: Number(b[3]),
+      low: Number(b[4]),
+      vol: Number(b[5] || 0)
+    })).filter(b => b.close > 0);
+    const wma = (p, idx) => {
+      if (idx + 1 < p) return null;
+      let s = 0;
+      for (let j = idx - p + 1; j <= idx; j++) s += wbars[j].close;
+      return s / p;
+    };
+    const wvma = (p, idx) => {
+      if (idx + 1 < p) return null;
+      let s = 0;
+      for (let j = idx - p + 1; j <= idx; j++) s += (wbars[j].vol || 0);
+      return s / p;
+    };
+    wbars.forEach((b, i) => {
+      b.wma10 = wma(10, i);
+      b.wma30 = wma(30, i);
+      b.wvma20 = wvma(20, i);
+      b.volRatio20 = (b.wvma20 && b.wvma20 > 0) ? +(b.vol / b.wvma20).toFixed(2) : null;
+    });
+    weeklyData = wbars.slice(-52);
+  }
+
+  const packed = { ts: Date.now(), tx, minData, klineData, weeklyData };
   STATE.chart.cache[tx] = packed;
   return packed;
+}
+
+/* ================= A 股 240 分钟 U 型分时累计成交比例与盘中预计量比区间 ================= */
+function estimateIntradayVolProjection(curAmtYi, baseAmt50Yi) {
+  if (!(curAmtYi > 0) || !(baseAmt50Yi > 0)) return null;
+  const elapsed = _elapsedTradingMinutesCN();
+  if (elapsed <= 0 || elapsed >= 238) {
+    const r = +(curAmtYi / baseAmt50Yi).toFixed(2);
+    return { projRatio: r, loRatio: r, hiRatio: r, confirmed: true, text: `量比50d ${r.toFixed(2)}×` };
+  }
+  // A 股 U 型分时成交占比经验折线节点（开盘 30m 占 ~24%，午盘平缓，尾盘 30m 放量 ~18%）
+  const knots = [
+    [0, 0.01], [15, 0.14], [30, 0.24], [60, 0.39], [90, 0.50],
+    [120, 0.59], [150, 0.68], [180, 0.77], [210, 0.86], [225, 0.92], [240, 1.00]
+  ];
+  let frac = 0.5;
+  for (let i = 1; i < knots.length; i++) {
+    if (elapsed <= knots[i][0]) {
+      const [m0, f0] = knots[i - 1], [m1, f1] = knots[i];
+      frac = f0 + ((elapsed - m0) / Math.max(1, m1 - m0)) * (f1 - f0);
+      break;
+    }
+  }
+  frac = Math.max(0.06, Math.min(1.0, frac));
+  const mid = curAmtYi / (frac * baseAmt50Yi);
+  // 随已交易时间越长，预测不确定区间自然收窄（开盘初 ±22%，尾盘 ±6%）
+  const unc = Math.max(0.06, 0.24 * (1 - elapsed / 240));
+  return {
+    projRatio: +mid.toFixed(2),
+    loRatio: +(mid * (1 - unc)).toFixed(2),
+    hiRatio: +(mid * (1 + unc)).toFixed(2),
+    confirmed: false,
+    text: `预计50d量 ${mid.toFixed(2)}× (${(mid * (1 - unc)).toFixed(1)}~${(mid * (1 + unc)).toFixed(1)}×)`
+  };
 }
 
 /* ================= 7. 全站行情代码收集与统一状态回填 ================= */
@@ -895,6 +983,7 @@ function collectAllLiveTxCodes() {
   ((d.industry_etf_rps && d.industry_etf_rps.rows) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
   const buckets = (d.dual_engine && d.dual_engine.buckets) || {};
   Object.values(buckets).forEach(arr => (arr || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false))));
+  ((d.dual_engine && d.dual_engine.stine_superstocks && d.dual_engine.stine_superstocks.rows) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
   ((d.dual_engine && d.dual_engine.accum_reappear_top) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
   ((d.tianjie_defensive && d.tianjie_defensive.top16) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
   ((d.etf_rotation && d.etf_rotation.rows) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
@@ -1023,21 +1112,27 @@ function applyBatchQuotesToState(qMap) {
     if (s.etf_code && etfPctByCode[s.etf_code] != null) s.etf_pct = etfPctByCode[s.etf_code];
   });
 
-  // 4. 双引擎选股 + 蓄势重现榜
+  // 4. 双引擎选股 (A轨 + B轨斯泰恩) + 蓄势重现榜
   const buckets = (d.dual_engine && d.dual_engine.buckets) || {};
-  Object.values(buckets).forEach(arr => (arr || []).forEach(r => {
+  const _patchLiveCandidate = r => {
     const q = qByCode.get(r.code6);
     if (q) {
       r.close = Math.round(q.price * 100) / 100;
       r.pct_chg = q.pct;
       if (q.amount_yi > 0) r.amount_yi = q.amount_yi;
       if (q.turnover_rate != null) r.turnover_rate = q.turnover_rate;
+      const base50 = Number(r.amt_ma50_yi || r.amt_ma20_yi || 0);
+      if (q.amount_yi > 0 && base50 > 0) {
+        r._projVol = estimateIntradayVolProjection(q.amount_yi, base50);
+      }
+      if (r.pivot_price && Number(r.pivot_price) > 0 && q.price > 0) {
+        r.dist_from_pivot_pct = Math.round((q.price / Number(r.pivot_price) - 1) * 1000) / 10;
+      }
     }
-  }));
-  ((d.dual_engine && d.dual_engine.accum_reappear_top) || []).forEach(a => {
-    const q = qByCode.get(a.code6);
-    if (q) { a.close = Math.round(q.price * 100) / 100; a.pct_chg = q.pct; }
-  });
+  };
+  Object.values(buckets).forEach(arr => (arr || []).forEach(_patchLiveCandidate));
+  ((d.dual_engine && d.dual_engine.stine_superstocks && d.dual_engine.stine_superstocks.rows) || []).forEach(_patchLiveCandidate);
+  ((d.dual_engine && d.dual_engine.accum_reappear_top) || []).forEach(_patchLiveCandidate);
 
   // 5. ETF 轮动底仓
   ((d.etf_rotation && d.etf_rotation.rows) || []).forEach(r => {
@@ -1145,11 +1240,12 @@ function evaluateLiveAlerts() {
     });
   }
 
-  // C. 观察自选池：到达目标低吸价 / 跌破预设止损价
+  // C. 观察自选池：到达目标低吸价 / 向上突破中轴价(欧奈尔+4.5%黄金区) / 跌破预设止损价
   (STATE.watchlist || []).forEach(w => {
     const lq = STATE.liveQuotes[w.code6];
     if (!lq || !lq.price) return;
     const px = lq.price;
+    const piv = w.pivotPrice != null ? Number(w.pivotPrice) : null;
     if (w.stopPrice != null && px <= Number(w.stopPrice)) {
       alerts.push({
         key: `watch_stop_${w.code6}`,
@@ -1157,6 +1253,18 @@ function evaluateLiveAlerts() {
         title: `🛑 观察池破止损：${w.name || w.code6}`,
         detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (${fPct(lq.pct)}) ≤ 止损 ¥${w.stopPrice}`,
         action: `openChartDrawer('${_jsArg(w.code6)}','${_jsArg(w.name || w.code6)}','',${Number(w.stopPrice)})`
+      });
+    } else if (piv != null && piv > 0 && px >= piv && px <= piv * 1.045) {
+      const distP = ((px / piv - 1) * 100).toFixed(1);
+      const sm = STATE.staticStockMeta[w.code6] || {};
+      const base50 = Number(sm.amt_ma50_yi || sm.amt_ma20_yi || 0);
+      const pv = (lq.amount_yi > 0 && base50 > 0) ? estimateIntradayVolProjection(lq.amount_yi, base50) : null;
+      alerts.push({
+        key: `watch_pivot_${w.code6}`,
+        kind: 'gold',
+        title: `🚀 突破中轴黄金买区：${w.name || w.code6}`,
+        detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (中轴¥${piv} +${distP}%)${pv ? ' · ' + pv.text : ''} · 宜14:30尾盘放量确认`,
+        action: `openChartDrawer('${_jsArg(w.code6)}','${_jsArg(w.name || w.code6)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})`
       });
     } else if (w.buyPrice != null && px <= Number(w.buyPrice)) {
       alerts.push({

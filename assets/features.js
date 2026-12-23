@@ -57,14 +57,221 @@ function switchChartScale(mode) {
 }
 
 function switchChartKMode(mode) {
-  STATE.chart.kMode = mode === 'std' ? 'std' : 'elder';
+  STATE.chart.kMode = (mode === 'std' || mode === 'stage') ? mode : 'elder';
   if (typeof CHART_KMODE_KEY !== 'undefined') safeSet(CHART_KMODE_KEY, STATE.chart.kMode);
+  renderChartDrawer();
+}
+
+function switchChartKFreq(freq) {
+  STATE.chart.kFreq = freq === 'week' ? 'week' : 'day';
   renderChartDrawer();
 }
 
 function switchChartKSub(sub) {
   STATE.chart.kSub = (sub === 'macd' || sub === 'fi13') ? sub : 'vol';
   renderChartDrawer();
+}
+
+function openReplayDrawer(tradeId) {
+  const priv = typeof getActivePrivateBundle === 'function' ? getActivePrivateBundle() : {};
+  const rba = (priv.portfolio && priv.portfolio.journal_rba) || {};
+  const item = (rba.replay_trades || []).find(t => String(t.trade_id) === String(tradeId));
+  if (!item || !item.bars || !item.bars.length) {
+    toast('未找到该笔历史交易的 K 线回放数据');
+    return;
+  }
+  const closeD8 = String(item.close_date || '').replace(/-/g, '');
+  let closeIdx = item.bars.findIndex(b => String(b.d8 || b.date.replace(/-/g, '')) >= closeD8);
+  if (closeIdx < 0) closeIdx = item.bars.length - 1;
+  STATE.chart.open = true;
+  STATE.chart.code6 = item.code6;
+  STATE.chart.name = item.name;
+  STATE.chart.tsCode = item.ts_code;
+  STATE.chart.tab = 'kline';
+  STATE.chart.replay = item;
+  STATE.chart.replayReveal = Math.min(item.bars.length, closeIdx + 2);
+  STATE.chart.loading = false;
+  renderChartDrawer();
+}
+
+function stepReplayReveal(delta) {
+  const rep = STATE.chart && STATE.chart.replay;
+  if (!rep || !rep.bars) return;
+  const maxN = rep.bars.length;
+  if (delta === 9999) STATE.chart.replayReveal = maxN;
+  else STATE.chart.replayReveal = Math.max(12, Math.min(maxN, Number(STATE.chart.replayReveal || maxN) + delta));
+  renderChartDrawer();
+}
+
+function exitReplayMode() {
+  STATE.chart.replay = null;
+  STATE.chart.replayReveal = null;
+  renderChartDrawer();
+}
+
+function renderReplayKlineSVG(rep, revealN) {
+  const allBars = rep.bars || [];
+  const visCount = Math.max(10, Math.min(allBars.length, Number(revealN || allBars.length)));
+  const bars = allBars.slice(0, visCount);
+  const n = bars.length;
+  const dec = bars[n - 1].close < 5 ? 3 : 2;
+  const W = 560, H = 278, padL = 52, padR = 14, topT = 16, topH = 166, volT = 196, volH = 56;
+  const plotW = W - padL - padR;
+  const step = plotW / n;
+  const cw = Math.max(2.4, Math.min(8.0, step * 0.66));
+  const xAt = i => padL + step * (i + 0.5);
+
+  const ma20 = bars.map((_, i) => {
+    if (i < 19) return null;
+    let s = 0;
+    for (let j = i - 19; j <= i; j++) s += bars[j].close;
+    return s / 20;
+  });
+
+  let hi = -Infinity, lo = Infinity, maxVol = 1;
+  bars.forEach((b, i) => {
+    if (b.high > hi) hi = b.high;
+    if (b.low < lo) lo = b.low;
+    if (ma20[i] != null) { hi = Math.max(hi, ma20[i]); lo = Math.min(lo, ma20[i]); }
+    if (b.vol > maxVol) maxVol = b.vol;
+  });
+  const redWall = rep.red_wall_stop_px ? Number(rep.red_wall_stop_px) : null;
+  if (redWall != null && redWall > lo * 0.8 && redWall < hi * 1.2) {
+    hi = Math.max(hi, redWall); lo = Math.min(lo, redWall);
+  }
+  const pad = Math.max((hi - lo) * 0.1, hi * 0.015);
+  hi += pad; lo = Math.max(0.001, lo - pad);
+  const yAt = v => topT + ((hi - v) / Math.max(1e-6, hi - lo)) * topH;
+
+  const dateToIdx = {};
+  bars.forEach((b, i) => { dateToIdx[String(b.d8 || b.date.replace(/-/g, ''))] = i; });
+
+  let candles = '', volBars = '', maPath = '';
+  bars.forEach((b, i) => {
+    const cx = xAt(i);
+    const isUp = b.close >= b.open;
+    const col = isUp ? 'var(--up)' : 'var(--down)';
+    const bodyY = Math.min(yAt(b.open), yAt(b.close));
+    const bodyH = Math.max(1.3, Math.abs(yAt(b.close) - yAt(b.open)));
+    candles += `<line x1="${cx.toFixed(1)}" y1="${yAt(b.high).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yAt(b.low).toFixed(1)}" stroke="${col}" stroke-width="1.05" />`
+      + `<rect x="${(cx - cw / 2).toFixed(1)}" y="${bodyY.toFixed(1)}" width="${cw.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${col}" rx="0.5"><title>${b.date} 开:${b.open} 收:${b.close} 高:${b.high} 低:${b.low}</title></rect>`;
+    const vh = Math.max(1, (b.vol / maxVol) * volH);
+    volBars += `<rect x="${(cx - cw / 2).toFixed(1)}" y="${(volT + volH - vh).toFixed(1)}" width="${cw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity="0.62" />`;
+    if (ma20[i] != null) maPath += `${maPath ? 'L' : 'M'}${cx.toFixed(1)},${yAt(ma20[i]).toFixed(1)} `;
+  });
+
+  let fillMarks = '';
+  (rep.buy_fills || []).forEach(f => {
+    const idx = dateToIdx[String(f.d8 || '').replace(/-/g, '')];
+    if (idx == null) return;
+    const cx = xAt(idx), cy = Math.min(topT + topH - 6, yAt(Number(f.px || bars[idx].low)) + 10);
+    fillMarks += `<polygon points="${cx.toFixed(1)},${(cy - 7).toFixed(1)} ${(cx - 5).toFixed(1)},${(cy + 2).toFixed(1)} ${(cx + 5).toFixed(1)},${(cy + 2).toFixed(1)}" fill="#2563eb" stroke="#fff" stroke-width="0.9"><title>买入 B ${f.d8} ¥${f.px} × ${f.qty}股</title></polygon>`
+      + `<text x="${cx.toFixed(1)}" y="${(cy + 11).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="800" fill="#2563eb">B</text>`;
+  });
+  (rep.sell_fills || []).forEach(f => {
+    const idx = dateToIdx[String(f.d8 || '').replace(/-/g, '')];
+    if (idx == null) return;
+    const cx = xAt(idx), cy = Math.max(topT + 8, yAt(Number(f.px || bars[idx].high)) - 10);
+    fillMarks += `<polygon points="${cx.toFixed(1)},${(cy + 7).toFixed(1)} ${(cx - 5).toFixed(1)},${(cy - 2).toFixed(1)} ${(cx + 5).toFixed(1)},${(cy - 2).toFixed(1)}" fill="#e11d48" stroke="#fff" stroke-width="0.9"><title>卖出 S ${f.d8} ¥${f.px} × ${f.qty}股</title></polygon>`
+      + `<text x="${cx.toFixed(1)}" y="${(cy - 4).toFixed(1)}" text-anchor="middle" font-size="8.8" font-weight="800" fill="#e11d48">S</text>`;
+  });
+
+  const redLine = (redWall != null && redWall >= lo && redWall <= hi)
+    ? `<line x1="${padL}" y1="${yAt(redWall).toFixed(1)}" x2="${W - padR}" y2="${yAt(redWall).toFixed(1)}" stroke="var(--up)" stroke-width="1.25" stroke-dasharray="4,3" />`
+      + `<text x="${W - padR - 2}" y="${(yAt(redWall) - 3).toFixed(1)}" text-anchor="end" font-size="9.2" font-weight="700" font-family="var(--mono)" fill="var(--up)">-8%红墙 ¥${redWall.toFixed(dec)}</text>`
+    : '';
+
+  const mid = (hi + lo) / 2;
+  const tickIdxs = Array.from(new Set([0, Math.floor(n / 2), n - 1]));
+  const xTicks = tickIdxs.map(i =>
+    `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${bars[i].date.slice(2)}</text>`
+  ).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
+    + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
+    + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${hi.toFixed(dec)}</text>`
+    + `<text x="${padL - 4}" y="${yAt(mid).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${mid.toFixed(dec)}</text>`
+    + `<text x="${padL - 4}" y="${topT + topH}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${lo.toFixed(dec)}</text>`
+    + (maPath ? `<path d="${maPath}" fill="none" stroke="var(--brand)" stroke-width="1.3" opacity="0.85" />` : '')
+    + candles
+    + redLine
+    + fillMarks
+    + `<line x1="${padL}" y1="${volT + volH}" x2="${W - padR}" y2="${volT + volH}" stroke="var(--border)" stroke-width="1" />`
+    + volBars
+    + xTicks
+    + `</svg>`;
+}
+
+function renderWeeklyStageSVG(wbars, stopPrice, pivotPrice) {
+  if (!wbars || wbars.length < 8) return '<div class="empty">暂无周K线数据（请稍后刷新）</div>';
+  const n = wbars.length;
+  const dec = wbars[n - 1].close < 5 ? 3 : 2;
+  const W = 560, H = 278, padL = 52, padR = 14, topT = 16, topH = 160, volT = 192, volH = 62;
+  const plotW = W - padL - padR;
+  const step = plotW / n;
+  const cw = Math.max(2.6, Math.min(7.5, step * 0.66));
+  const xAt = i => padL + step * (i + 0.5);
+
+  let hi = -Infinity, lo = Infinity, maxVol = 1;
+  wbars.forEach(b => {
+    if (b.high > hi) hi = b.high;
+    if (b.low < lo) lo = b.low;
+    if (b.wma10) { hi = Math.max(hi, b.wma10); lo = Math.min(lo, b.wma10); }
+    if (b.wma30) { hi = Math.max(hi, b.wma30); lo = Math.min(lo, b.wma30); }
+    if (b.vol > maxVol) maxVol = b.vol;
+  });
+  const pad = Math.max((hi - lo) * 0.08, hi * 0.015);
+  hi += pad; lo = Math.max(0.001, lo - pad);
+  const yAt = v => topT + ((hi - v) / Math.max(1e-6, hi - lo)) * topH;
+
+  let candles = '', volBars = '', p10 = '', p30 = '', pvma = '';
+  wbars.forEach((b, i) => {
+    const cx = xAt(i);
+    const isUp = b.close >= b.open;
+    const isBreakWk = b.volRatio20 != null && b.volRatio20 >= 2.8 && isUp;
+    const col = isUp ? 'var(--up)' : 'var(--down)';
+    const bodyY = Math.min(yAt(b.open), yAt(b.close));
+    const bodyH = Math.max(1.3, Math.abs(yAt(b.close) - yAt(b.open)));
+    candles += `<line x1="${cx.toFixed(1)}" y1="${yAt(b.high).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yAt(b.low).toFixed(1)}" stroke="${col}" stroke-width="1.05" />`
+      + `<rect x="${(cx - cw / 2).toFixed(1)}" y="${bodyY.toFixed(1)}" width="${cw.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${col}" rx="0.5"><title>${b.date} 周收:${b.close} 量比20W:${b.volRatio20 ?? '—'}x</title></rect>`;
+    const vh = Math.max(1, (b.vol / maxVol) * volH);
+    volBars += `<rect x="${(cx - cw / 2).toFixed(1)}" y="${(volT + volH - vh).toFixed(1)}" width="${cw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${isBreakWk ? '#f59e0b' : col}" opacity="${isBreakWk ? '0.95' : '0.65'}" />`;
+    if (b.wma10) p10 += `${p10 ? 'L' : 'M'}${cx.toFixed(1)},${yAt(b.wma10).toFixed(1)} `;
+    if (b.wma30) p30 += `${p30 ? 'L' : 'M'}${cx.toFixed(1)},${yAt(b.wma30).toFixed(1)} `;
+    if (b.wvma20) pvma += `${pvma ? 'L' : 'M'}${cx.toFixed(1)},${(volT + volH - Math.min(volH, (b.wvma20 / maxVol) * volH)).toFixed(1)} `;
+  });
+
+  const refLines = [];
+  if (pivotPrice != null && pivotPrice >= lo && pivotPrice <= hi) {
+    const yp = yAt(pivotPrice).toFixed(1);
+    refLines.push(`<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="var(--brand)" stroke-width="1.3" stroke-dasharray="4,2" />`
+      + `<text x="${W - padR - 2}" y="${(Number(yp) - 3).toFixed(1)}" text-anchor="end" font-size="9.4" font-weight="700" font-family="var(--mono)" fill="var(--brand)">中枢 ${Number(pivotPrice).toFixed(dec)}</text>`);
+  }
+  if (stopPrice != null && stopPrice >= lo && stopPrice <= hi) {
+    const ys = yAt(stopPrice).toFixed(1);
+    refLines.push(`<line x1="${padL}" y1="${ys}" x2="${W - padR}" y2="${ys}" stroke="var(--up)" stroke-width="1.15" stroke-dasharray="4,3" />`);
+  }
+  const mid = (hi + lo) / 2;
+  const tickIdxs = Array.from(new Set([0, Math.floor(n / 2), n - 1]));
+  const xTicks = tickIdxs.map(i =>
+    `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${wbars[i].date.slice(2)}</text>`
+  ).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
+    + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
+    + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${hi.toFixed(dec)}</text>`
+    + `<text x="${padL - 4}" y="${yAt(mid).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${mid.toFixed(dec)}</text>`
+    + `<text x="${padL - 4}" y="${topT + topH}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${lo.toFixed(dec)}</text>`
+    + (p30 ? `<path d="${p30}" fill="none" stroke="var(--purple)" stroke-width="1.65" />` : '')
+    + (p10 ? `<path d="${p10}" fill="none" stroke="#0d9488" stroke-width="1.6" />` : '')
+    + candles
+    + refLines.join('')
+    + `<line x1="${padL}" y1="${volT + volH}" x2="${W - padR}" y2="${volT + volH}" stroke="var(--border)" stroke-width="1" />`
+    + volBars
+    + (pvma ? `<path d="${pvma}" fill="none" stroke="var(--brand)" stroke-width="1.15" stroke-dasharray="3,2" />` : '')
+    + `<text x="${padL + 3}" y="${volT + 9}" font-size="8.6" fill="var(--sub)" font-family="var(--mono)">52周K · 青线=10周神奇均线 紫线=30周线 金柱=≥2.8x破冰周</text>`
+    + xTicks
+    + `</svg>`;
 }
 
 function renderMinuteSVG(minData, stopPrice) {
@@ -199,12 +406,14 @@ function renderMinuteSVG(minData, stopPrice) {
     + `</svg>`;
 }
 
-function renderKlineSVG(bars, stopPrice, buyPrice) {
+function renderKlineSVG(bars, stopPrice, buyPrice, pivotPrice) {
   if (!bars || bars.length < 5) return '<div class="empty">暂无日K线数据</div>';
   const n = bars.length;
   const lastClose = bars[n - 1].close;
   const dec = lastClose < 5 ? 3 : 2;
-  const isElder = (STATE.chart && STATE.chart.kMode) !== 'std';
+  const kMode = (STATE.chart && STATE.chart.kMode) || 'elder';
+  const isElder = kMode === 'elder';
+  const isStage = kMode === 'stage';
   const kSub = (STATE.chart && STATE.chart.kSub) || 'vol';
   const W = 560, H = 278, padL = 52, padR = 14, topT = 16, topH = 160, volT = 192, volH = 62;
   const plotW = W - padL - padR;
@@ -221,6 +430,13 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
       if (b.atrLo2 && b.atrLo2 < lo) lo = b.atrLo2;
       if (b.ema26 && b.ema26 > hi) hi = b.ema26;
       if (b.ema26 && b.ema26 < lo) lo = b.ema26;
+    } else if (isStage) {
+      if (b.ma50 && b.ma50 > hi) hi = b.ma50;
+      if (b.ma50 && b.ma50 < lo) lo = b.ma50;
+      if (b.ma150 && b.ma150 > hi && b.ma150 < b.close * 1.45) hi = b.ma150;
+      if (b.ma150 && b.ma150 < lo && b.ma150 > b.close * 0.65) lo = b.ma150;
+      if (b.ma200 && b.ma200 > hi && b.ma200 < b.close * 1.45) hi = b.ma200;
+      if (b.ma200 && b.ma200 < lo && b.ma200 > b.close * 0.65) lo = b.ma200;
     } else {
       if (b.ma10 && b.ma10 > hi) hi = b.ma10;
       if (b.ma10 && b.ma10 < lo) lo = b.ma10;
@@ -231,6 +447,9 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
     }
     if (b.vol > maxVol) maxVol = b.vol;
   });
+  if (pivotPrice != null && pivotPrice > lo * 0.85 && pivotPrice < hi * 1.15) {
+    hi = Math.max(hi, pivotPrice); lo = Math.min(lo, pivotPrice);
+  }
   if (stopPrice != null && stopPrice > lo * 0.85 && stopPrice < hi * 1.15) {
     hi = Math.max(hi, stopPrice); lo = Math.min(lo, stopPrice);
   }
@@ -297,6 +516,15 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
       + (pLo2 ? `<path d="${pLo2}" fill="none" stroke="var(--teal)" stroke-width="1.05" stroke-dasharray="3,3" opacity="0.78" />` : '')
       + (pE13 ? `<path d="${pE13}" fill="none" stroke="var(--brand)" stroke-width="1.45" />` : '')
       + (pE26 ? `<path d="${pE26}" fill="none" stroke="var(--purple)" stroke-width="1.35" />` : '');
+  } else if (isStage) {
+    const p20 = buildPath('ma20');
+    const p50 = buildPath('ma50');
+    const p150 = buildPath('ma150');
+    const p200 = buildPath('ma200');
+    overlaySvg = (p200 ? `<path d="${p200}" fill="none" stroke="#64748b" stroke-width="1.5" />` : '')
+      + (p150 ? `<path d="${p150}" fill="none" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="3,2" />` : '')
+      + (p50 ? `<path d="${p50}" fill="none" stroke="var(--purple)" stroke-width="1.45" />` : '')
+      + (p20 ? `<path d="${p20}" fill="none" stroke="var(--brand)" stroke-width="1.2" opacity="0.85" />` : '');
   } else {
     const p10 = buildPath('ma10');
     const p20 = buildPath('ma20');
@@ -347,6 +575,11 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
   }
 
   const refLines = [];
+  if (pivotPrice != null && pivotPrice >= lo && pivotPrice <= hi) {
+    const yp = yAt(pivotPrice).toFixed(1);
+    refLines.push(`<line x1="${padL}" y1="${yp}" x2="${W - padR}" y2="${yp}" stroke="var(--brand)" stroke-width="1.35" stroke-dasharray="5,2" />`
+      + `<text x="${padL + 3}" y="${(Number(yp) - 3).toFixed(1)}" text-anchor="start" font-size="9.4" font-weight="800" font-family="var(--mono)" fill="var(--brand)">最小阻力中枢 ¥${Number(pivotPrice).toFixed(dec)}</text>`);
+  }
   if (stopPrice != null && stopPrice >= lo && stopPrice <= hi) {
     const ys = yAt(stopPrice).toFixed(1);
     refLines.push(`<line x1="${padL}" y1="${ys}" x2="${W - padR}" y2="${ys}" stroke="var(--up)" stroke-width="1.2" stroke-dasharray="4,3" />`
@@ -390,8 +623,43 @@ function renderChartDrawer() {
   bd.classList.remove('hidden');
   dr.classList.remove('hidden');
 
+  if (cs.replay) {
+    const rep = cs.replay;
+    const totalB = (rep.bars || []).length;
+    const revN = Math.min(totalB, Number(cs.replayReveal || totalB));
+    dr.innerHTML = `<div class="rt-hd">`
+      + `<div style="min-width:0;">`
+      + `<div style="font-size:16.5px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+      + `<span>🔬 ${esc(rep.name)}</span><span class="mono sub" style="font-size:13px;">${esc(rep.code6)}</span>`
+      + `<span class="badge ${rep.ret_pct <= -8 ? 'b-red-solid' : (rep.ret_pct > 0 ? 'b-green' : 'b-warn')}">${rep.ret_pct > 0 ? '+' : ''}${rep.ret_pct}% (${rep.profit_yuan >= 0 ? '+' : ''}${rep.profit_yuan}元)</span>`
+      + `</div>`
+      + `<div class="sub" style="font-size:11.2px;margin-top:3px;">${esc(rep.open_date)} → ${esc(rep.close_date)} (${rep.hold_days}天) · 买时环境:${esc(rep.entry_regime || '—')} · RPS120:${rep.entry_rps120 ?? '—'}</div>`
+      + `</div>`
+      + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
+      + `</div>`
+      + `<div class="replay-ctrl-bar">`
+      + `<span>👁️ 盲测揭示 <b class="mono">${revN}/${totalB}</b> 根K线（蓝▲买B · 红▼卖S · 虚线-8%红墙）</span>`
+      + `<div style="display:flex;gap:4px;flex-wrap:wrap;">`
+      + `<button class="chart-btn" onclick="stepReplayReveal(-1)">◀ -1</button>`
+      + `<button class="chart-btn" onclick="stepReplayReveal(1)">▶ +1</button>`
+      + `<button class="chart-btn" onclick="stepReplayReveal(5)">⏩ +5</button>`
+      + `<button class="chart-btn" onclick="stepReplayReveal(9999)">全部揭示</button>`
+      + `<button class="chart-btn" onclick="exitReplayMode()">看实时图</button>`
+      + `</div></div>`
+      + `<div class="chart-svg-box">${renderReplayKlineSVG(rep, revN)}</div>`
+      + (rep.forensic_note ? `<div class="rt-sec" style="margin:6px 0;border-left:3px solid var(--up);font-size:11.6px;">🔬 <b>法医归因：</b>${esc(rep.forensic_note)}</div>` : '')
+      + `<div class="chart-kpis">`
+      + `<div class="stat-pill"><span>最大有利 MFE</span><b class="mono up">${rep.mfe_pct != null ? '+' + rep.mfe_pct + '%' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>最大不利 MAE</span><b class="mono down">${rep.mae_pct != null ? rep.mae_pct + '%' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>卖后20日最高</span><b class="mono ${pCls(rep.post_20d_max_pct)}">${rep.post_20d_max_pct != null ? fPct(rep.post_20d_max_pct) : '—'}</b></div>`
+      + `<div class="stat-pill"><span>首次买入 / -8%墙</span><b class="mono">¥${rep.first_buy_px ?? '—'} / ¥${rep.red_wall_stop_px ?? '—'}</b></div>`
+      + `</div>`;
+    return;
+  }
+
   const md = cs.minData;
   const kd = cs.klineData;
+  const wd = cs.weeklyData;
   const lq = STATE.liveQuotes[cs.code6];
   const dispName = cs.name || (md && md.name) || (lq && lq.name) || cs.code6;
   const lastPx = (md && md.lastPx) || (lq && lq.price) || (kd && kd.length ? kd[kd.length - 1].close : null);
@@ -405,7 +673,10 @@ function renderChartDrawer() {
     : null;
   const scaleMode = cs.scaleMode || 'auto';
   const kMode = cs.kMode || 'elder';
+  const kFreq = cs.kFreq || 'day';
   const kSub = cs.kSub || 'vol';
+  const smeta = cs.stageMeta || STATE.staticStockMeta[cs.code6] || {};
+  const effPivot = cs.pivotPrice != null ? cs.pivotPrice : (smeta.pivot_price != null ? Number(smeta.pivot_price) : null);
   const atrPosNow = (lastBar && lastBar.ema26 && lastBar.atr14 > 0)
     ? ((lastBar.close - lastBar.ema26) / lastBar.atr14).toFixed(1)
     : null;
@@ -425,28 +696,75 @@ function renderChartDrawer() {
           + `<span><b style="color:var(--brand);">━</b>EMA13~26价值区</span>`
           + `<span><b style="color:var(--up);">┅</b>±2ATR轨${atrPosNow != null ? `(${Number(atrPosNow) >= 0 ? '+' : ''}${atrPosNow})` : ''}</span>`
         + `</div>`
-      : `<div class="chart-legend-items">`
-          + `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(dec) : '—'}</span>`
-          + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</span>`
-          + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(dec) : '—'}</span>`
-        + `</div>`)
+      : (kMode === 'stage'
+        ? `<div class="chart-legend-items" style="font-size:10.8px;">`
+            + (kFreq === 'week'
+              ? `<span><b style="color:#0d9488;">━</b> 10周神奇线</span><span><b style="color:var(--purple);">━</b> 30周长底线</span><span><b style="color:#f59e0b;">▮</b> ≥2.8x破冰周</span>`
+              : `<span><b style="color:var(--purple);">━</b>MA50</span><span><b style="color:var(--warn);">┅</b>MA150</span><span><b style="color:#64748b;">━</b>MA200</span>` + (effPivot ? `<span><b style="color:var(--brand);">┅</b>中枢¥${effPivot}</span>` : ''))
+          + `</div>`
+        : `<div class="chart-legend-items">`
+            + `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(dec) : '—'}</span>`
+            + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</span>`
+            + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(dec) : '—'}</span>`
+          + `</div>`))
       + `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">`
-      + `<div class="chart-scale-seg" title="切换埃尔德动力通道视图或标准均线视图">`
+      + `<div class="chart-scale-seg" title="切换埃尔德动力通道 / 魔法师阶段&中枢 / 标准均线">`
         + `<button class="chart-scale-btn ${kMode === 'elder' ? 'active' : ''}" onclick="switchChartKMode('elder')">🎨埃尔德</button>`
-        + `<button class="chart-scale-btn ${kMode === 'std' ? 'active' : ''}" onclick="switchChartKMode('std')">标准均线</button>`
+        + `<button class="chart-scale-btn ${kMode === 'stage' ? 'active' : ''}" onclick="switchChartKMode('stage')">🧙阶段&中枢</button>`
+        + `<button class="chart-scale-btn ${kMode === 'std' ? 'active' : ''}" onclick="switchChartKMode('std')">均线</button>`
       + `</div>`
-      + `<div class="chart-scale-seg" title="切换副图指标">`
-        + `<button class="chart-scale-btn ${kSub === 'vol' ? 'active' : ''}" onclick="switchChartKSub('vol')">量能</button>`
-        + `<button class="chart-scale-btn ${kSub === 'macd' ? 'active' : ''}" onclick="switchChartKSub('macd')">MACD柱</button>`
-        + `<button class="chart-scale-btn ${kSub === 'fi13' ? 'active' : ''}" onclick="switchChartKSub('fi13')">强力指数</button>`
-      + `</div></div>`;
+      + (kMode === 'stage'
+        ? `<div class="chart-scale-seg" title="切换日线(MA50/150/200+中枢)或52周K(斯泰恩10周/30周神奇均线)">`
+            + `<button class="chart-scale-btn ${kFreq === 'day' ? 'active' : ''}" onclick="switchChartKFreq('day')">日线</button>`
+            + `<button class="chart-scale-btn ${kFreq === 'week' ? 'active' : ''}" onclick="switchChartKFreq('week')">周线52W</button>`
+          + `</div>`
+        : `<div class="chart-scale-seg" title="切换副图指标">`
+            + `<button class="chart-scale-btn ${kSub === 'vol' ? 'active' : ''}" onclick="switchChartKSub('vol')">量能</button>`
+            + `<button class="chart-scale-btn ${kSub === 'macd' ? 'active' : ''}" onclick="switchChartKSub('macd')">MACD柱</button>`
+            + `<button class="chart-scale-btn ${kSub === 'fi13' ? 'active' : ''}" onclick="switchChartKSub('fi13')">强力指数</button>`
+          + `</div>`)
+      + `</div>`;
+
+  const stageBanner = (cs.tab === 'kline' && kMode === 'stage' && (smeta.trend_stage_label || smeta.vcp_tag || smeta.stine_setup))
+    ? `<div style="font-size:11px;padding:4px 8px;margin-bottom:5px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">`
+      + (smeta.trend_stage_label ? `<b>${esc(smeta.trend_stage_label)}</b>` : '')
+      + (smeta.vcp_tag ? `<span class="badge b-brand" style="margin:0;">📐${esc(smeta.vcp_tag)}</span>` : '')
+      + (smeta.stine_setup ? `<span class="badge b-green" style="margin:0;">${esc(smeta.stine_setup)}</span>` : '')
+      + (smeta.reset_signal ? `<span class="badge b-purple" style="margin:0;">${esc(smeta.reset_signal)}</span>` : '')
+      + (smeta.rs_nh_before_price ? `<span class="badge b-up" style="margin:0;">⚡RS先创新高</span>` : '')
+      + `</div>`
+    : '';
 
   const svgHtml = cs.loading
-    ? '<div class="empty">正在拉取实时分时与60日K线…</div>'
-    : (cs.tab === 'min' ? renderMinuteSVG(md, cs.stopPrice) : renderKlineSVG(kd, cs.stopPrice, cs.targetBuy));
+    ? '<div class="empty">正在拉取实时分时、60日与52周K线…</div>'
+    : (cs.tab === 'min'
+      ? renderMinuteSVG(md, cs.stopPrice)
+      : (kMode === 'stage' && kFreq === 'week'
+        ? renderWeeklyStageSVG(wd, cs.stopPrice, effPivot)
+        : renderKlineSVG(kd, cs.stopPrice, cs.targetBuy, effPivot)));
 
   const m = (cs.code6.startsWith('6') || cs.code6.startsWith('5') || cs.code6.startsWith('90')) ? '1' : '0';
   const sc = ((cs.code6.startsWith('4') || cs.code6.startsWith('8') || cs.code6.startsWith('92')) ? 'BJ' : ((cs.code6.startsWith('6') || cs.code6.startsWith('5')) ? 'SH' : 'SZ')) + cs.code6;
+
+  const isForensicTab = (cs.tab === 'cpa' || cs.tab === 'twin' || cs.tab === 'redteam');
+  let mainPanelHtml = '';
+  if (cs.tab === 'cpa') {
+    mainPanelHtml = typeof renderDrawerCpaPanel === 'function' ? renderDrawerCpaPanel(cs.code6) : '<div class="empty">CPA 模块未加载</div>';
+  } else if (cs.tab === 'twin') {
+    mainPanelHtml = typeof renderDrawerTwinPanel === 'function' ? renderDrawerTwinPanel(cs.code6, smeta) : '<div class="empty">历史孪生模块未加载</div>';
+  } else if (cs.tab === 'redteam') {
+    mainPanelHtml = typeof renderDrawerRedteamPanel === 'function' ? renderDrawerRedteamPanel(cs.code6) : '<div class="empty">红队模块未加载</div>';
+  } else {
+    mainPanelHtml = `<div class="chart-legend">${legendHtml}</div>`
+      + stageBanner
+      + `<div class="chart-svg-box">${svgHtml}</div>`
+      + `<div class="chart-kpis">`
+      + `<div class="stat-pill"><span>最高 / 最低</span><b class="mono">${md && md.high ? md.high.toFixed(dec) : '—'} / ${md && md.low ? md.low.toFixed(dec) : '—'}</b></div>`
+      + `<div class="stat-pill"><span>成交额</span><b class="mono">${md && md.amount_yi != null ? md.amount_yi.toFixed(2) + '亿' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>换手率</span><b class="mono">${md && md.turn != null ? md.turn.toFixed(2) + '%' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>20日均线</span><b class="mono">${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</b></div>`
+      + `</div>`;
+  }
 
   dr.innerHTML = `<div class="rt-hd">`
     + `<div style="min-width:0;">`
@@ -459,20 +777,16 @@ function renderChartDrawer() {
     + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
     + `</div>`
     + `<div class="chart-tabs">`
-    + `<button class="chart-tab ${cs.tab === 'min' ? 'active' : ''}" onclick="switchChartTab('min')">📈 盘中分时 (VWAP)</button>`
-    + `<button class="chart-tab ${cs.tab === 'kline' ? 'active' : ''}" onclick="switchChartTab('kline')">🕯️ 近60日K线 (${kMode === 'elder' ? '埃尔德动力+ATR轨' : 'MA10/20/50'})</button>`
+    + `<button class="chart-tab ${cs.tab === 'min' ? 'active' : ''}" onclick="switchChartTab('min')">📈 分时</button>`
+    + `<button class="chart-tab ${cs.tab === 'kline' ? 'active' : ''}" onclick="switchChartTab('kline')">🕯️ K线</button>`
+    + `<button class="chart-tab ${cs.tab === 'cpa' ? 'active' : ''}" onclick="switchChartTab('cpa')">🧾 CPA穿透</button>`
+    + `<button class="chart-tab ${cs.tab === 'twin' ? 'active' : ''}" onclick="switchChartTab('twin')">🧬 历史孪生</button>`
+    + `<button class="chart-tab ${cs.tab === 'redteam' ? 'active' : ''}" onclick="switchChartTab('redteam')">🛡️ 红队五问</button>`
     + `</div>`
-    + `<div class="chart-legend">${legendHtml}</div>`
-    + `<div class="chart-svg-box">${svgHtml}</div>`
-    + `<div class="chart-kpis">`
-    + `<div class="stat-pill"><span>最高 / 最低</span><b class="mono">${md && md.high ? md.high.toFixed(dec) : '—'} / ${md && md.low ? md.low.toFixed(dec) : '—'}</b></div>`
-    + `<div class="stat-pill"><span>成交额</span><b class="mono">${md && md.amount_yi != null ? md.amount_yi.toFixed(2) + '亿' : '—'}</b></div>`
-    + `<div class="stat-pill"><span>换手率</span><b class="mono">${md && md.turn != null ? md.turn.toFixed(2) + '%' : '—'}</b></div>`
-    + `<div class="stat-pill"><span>20日均线</span><b class="mono">${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</b></div>`
-    + `</div>`
-    + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px;">`
+    + mainPanelHtml
+    + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;">`
     + `<div style="display:flex;gap:6px;flex-wrap:wrap;">`
-    + `<button class="mini-action-btn" onclick="openChartDrawer('${_jsArg(cs.code6)}','${_jsArg(dispName)}','${_jsArg(cs.tsCode)}',${cs.stopPrice != null ? Number(cs.stopPrice) : 'null'},true)">⟳ 刷新图表</button>`
+    + (!isForensicTab ? `<button class="mini-action-btn" onclick="openChartDrawer('${_jsArg(cs.code6)}','${_jsArg(dispName)}','${_jsArg(cs.tsCode)}',${cs.stopPrice != null ? Number(cs.stopPrice) : 'null'},true)">⟳ 刷新图表</button>` : '')
     + `<button class="star-btn ${watched ? 'active' : ''}" style="padding:4px 10px;" onclick="toggleWatchQuick('${_jsArg(cs.code6)}','${_jsArg(dispName)}');renderChartDrawer()">${watched ? '★ 已在观察池' : '☆ 加入观察池'}</button>`
     + `</div>`
     + `<span class="qlinks">`
@@ -482,7 +796,7 @@ function renderChartDrawer() {
     + `</span></div>`;
 }
 
-async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh) {
+async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh, initialTab) {
   const c6 = String(code6 || '').padStart(6, '0');
   if (!/^\d{6}$/.test(c6)) return;
   const wItem = (STATE.watchlist || []).find(w => w.code6 === c6);
@@ -491,11 +805,20 @@ async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh) {
     : (wItem && wItem.stopPrice != null ? Number(wItem.stopPrice) : null);
 
   STATE.chart.open = true;
+  STATE.chart.replay = null;
+  STATE.chart.replayReveal = null;
   STATE.chart.code6 = c6;
   STATE.chart.name = name || (STATE.staticStockMeta[c6] && STATE.staticStockMeta[c6].name) || (wItem && wItem.name) || '';
   STATE.chart.tsCode = tsCode || '';
   STATE.chart.stopPrice = effectiveStop;
   STATE.chart.targetBuy = wItem && wItem.buyPrice != null ? Number(wItem.buyPrice) : null;
+  STATE.chart.pivotPrice = wItem && wItem.pivotPrice != null ? Number(wItem.pivotPrice) : null;
+  STATE.chart.stageMeta = STATE.staticStockMeta[c6] || null;
+  if (initialTab && ['min', 'kline', 'cpa', 'twin', 'redteam'].includes(initialTab)) {
+    STATE.chart.tab = initialTab;
+  } else if (!['min', 'kline', 'cpa', 'twin', 'redteam'].includes(STATE.chart.tab)) {
+    STATE.chart.tab = 'min';
+  }
   STATE.chart.loading = true;
   if (forceRefresh) {
     Object.keys(STATE.chart.cache).forEach(k => { if (k.endsWith(c6)) delete STATE.chart.cache[k]; });
@@ -504,9 +827,10 @@ async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh) {
 
   try {
     const res = await fetchStockChartData(c6, tsCode);
-    if (STATE.chart.open && STATE.chart.code6 === c6) {
+    if (STATE.chart.open && STATE.chart.code6 === c6 && !STATE.chart.replay) {
       STATE.chart.minData = res.minData;
       STATE.chart.klineData = res.klineData;
+      STATE.chart.weeklyData = res.weeklyData || null;
       STATE.chart.loading = false;
       renderChartDrawer();
     }
@@ -514,13 +838,16 @@ async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh) {
     if (STATE.chart.open && STATE.chart.code6 === c6) {
       STATE.chart.loading = false;
       renderChartDrawer();
-      toast('行情图拉取失败：' + (e.message || '网络波动'));
+      if (STATE.chart.tab === 'min' || STATE.chart.tab === 'kline') {
+        toast('行情图拉取失败：' + (e.message || '网络波动'));
+      }
     }
   }
 }
 
 function switchChartTab(tab) {
-  STATE.chart.tab = tab === 'kline' ? 'kline' : 'min';
+  const valid = ['min', 'kline', 'cpa', 'twin', 'redteam'];
+  STATE.chart.tab = valid.includes(tab) ? tab : 'min';
   renderChartDrawer();
 }
 
@@ -544,7 +871,7 @@ function initWatchlist() {
   }
   if (typeof CHART_KMODE_KEY !== 'undefined') {
     const savedKMode = safeGet(CHART_KMODE_KEY);
-    if (savedKMode === 'std' || savedKMode === 'elder') {
+    if (savedKMode === 'std' || savedKMode === 'elder' || savedKMode === 'stage') {
       STATE.chart.kMode = savedKMode;
     }
   }
@@ -589,6 +916,7 @@ function addWatchlistFromForm() {
   const codeEl = $('watchCodeInp');
   const nameEl = $('watchNameInp');
   const buyEl = $('watchBuyInp');
+  const pivEl = $('watchPivotInp');
   const stopEl = $('watchStopInp');
   if (!codeEl) return;
   const rawCode = codeEl.value.trim().replace(/\D/g, '');
@@ -600,18 +928,21 @@ function addWatchlistFromForm() {
   const lq = STATE.liveQuotes[rawCode];
   const nm = (nameEl && nameEl.value.trim()) || (lq && lq.name) || meta.name || rawCode;
   const buyP = buyEl && buyEl.value.trim() ? Number(buyEl.value.trim()) : null;
+  const pivP = pivEl && pivEl.value.trim() ? Number(pivEl.value.trim()) : null;
   const stopP = stopEl && stopEl.value.trim() ? Number(stopEl.value.trim()) : null;
 
   const existing = (STATE.watchlist || []).find(w => w.code6 === rawCode);
   if (existing) {
     if (nm && nm !== rawCode) existing.name = nm;
     existing.buyPrice = (buyP != null && !isNaN(buyP) && buyP > 0) ? buyP : null;
+    existing.pivotPrice = (pivP != null && !isNaN(pivP) && pivP > 0) ? pivP : null;
     existing.stopPrice = (stopP != null && !isNaN(stopP) && stopP > 0) ? stopP : null;
   } else {
     STATE.watchlist.unshift({
       code6: rawCode,
       name: nm,
       buyPrice: (buyP != null && !isNaN(buyP) && buyP > 0) ? buyP : null,
+      pivotPrice: (pivP != null && !isNaN(pivP) && pivP > 0) ? pivP : null,
       stopPrice: (stopP != null && !isNaN(stopP) && stopP > 0) ? stopP : null,
       note: '',
       addedAt: getCNNow().ymd
@@ -621,6 +952,7 @@ function addWatchlistFromForm() {
   codeEl.value = '';
   if (nameEl) nameEl.value = '';
   if (buyEl) buyEl.value = '';
+  if (pivEl) pivEl.value = '';
   if (stopEl) stopEl.value = '';
   toast(`⭐ 已保存观察标的：${nm} (${rawCode})`);
   renderWatchlistCard();
@@ -641,6 +973,7 @@ function editWatchTargets(code6) {
   if ($('watchCodeInp')) $('watchCodeInp').value = item.code6;
   if ($('watchNameInp')) $('watchNameInp').value = item.name || '';
   if ($('watchBuyInp')) $('watchBuyInp').value = item.buyPrice != null ? item.buyPrice : '';
+  if ($('watchPivotInp')) $('watchPivotInp').value = item.pivotPrice != null ? item.pivotPrice : '';
   if ($('watchStopInp')) $('watchStopInp').value = item.stopPrice != null ? item.stopPrice : '';
   toast(`已载入 ${item.name || item.code6} 到上方输入框，修改后点「保存」即可更新`);
 }
@@ -658,13 +991,18 @@ function renderWatchlistCard() {
     const dec = (px != null && px < 5) ? 3 : 2;
 
     const hitStop = px != null && w.stopPrice != null && px <= Number(w.stopPrice);
-    const hitBuy = !hitStop && px != null && w.buyPrice != null && px <= Number(w.buyPrice);
-    const cls = hitStop ? 'hit-stop' : (hitBuy ? 'hit-buy' : '');
+    const hitPivot = !hitStop && px != null && w.pivotPrice != null && px >= Number(w.pivotPrice) && px <= Number(w.pivotPrice) * 1.045;
+    const hitBuy = !hitStop && !hitPivot && px != null && w.buyPrice != null && px <= Number(w.buyPrice);
+    const cls = hitStop ? 'hit-stop' : ((hitPivot || hitBuy) ? 'hit-buy' : '');
 
     let targetTxt = '';
+    if (w.pivotPrice != null) {
+      const distP = px != null ? ((px / Number(w.pivotPrice) - 1) * 100) : null;
+      targetTxt += `中轴 <b>¥${w.pivotPrice}</b>` + (distP != null ? ` (<b class="${pCls(distP)}">${distP >= 0 ? '+' : ''}${distP.toFixed(1)}%</b>)` : '');
+    }
     if (w.buyPrice != null) {
       const distBuy = px != null ? ((px / Number(w.buyPrice) - 1) * 100) : null;
-      targetTxt += `低吸 <b>¥${w.buyPrice}</b>` + (distBuy != null ? ` (<b class="${pCls(distBuy)}">${distBuy >= 0 ? '+' : ''}${distBuy.toFixed(1)}%</b>)` : '');
+      targetTxt += (targetTxt ? ' · ' : '') + `低吸 <b>¥${w.buyPrice}</b>` + (distBuy != null ? ` (<b class="${pCls(distBuy)}">${distBuy >= 0 ? '+' : ''}${distBuy.toFixed(1)}%</b>)` : '');
     }
     if (w.stopPrice != null) {
       const distStop = px != null ? ((px / Number(w.stopPrice) - 1) * 100) : null;
@@ -672,7 +1010,7 @@ function renderWatchlistCard() {
     }
     const statusBadge = hitStop
       ? '<span class="badge b-red-solid">🛑破止损</span>'
-      : (hitBuy ? '<span class="badge b-green">🎯到低吸区</span>' : '');
+      : (hitPivot ? '<span class="badge b-purple">🚀突破中轴</span>' : (hitBuy ? '<span class="badge b-green">🎯到低吸区</span>' : ''));
 
     return `<div class="watch-item ${cls}">`
       + `<div class="hold-top">`
@@ -699,6 +1037,7 @@ function renderWatchlistCard() {
     + `<input class="watch-inp" id="watchCodeInp" maxlength="6" placeholder="6位代码(如600428)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
     + `<input class="watch-inp" id="watchNameInp" placeholder="名称(可留空自动补)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
     + `<input class="watch-inp" id="watchBuyInp" type="number" step="0.001" placeholder="目标低吸价" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
+    + `<input class="watch-inp" id="watchPivotInp" type="number" step="0.001" placeholder="突破中轴价(欧奈尔)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
     + `<input class="watch-inp" id="watchStopInp" type="number" step="0.001" placeholder="止损警报价" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
     + `<button class="mini-action-btn" style="height:34px;padding:0 12px;" onclick="addWatchlistFromForm()">+ 保存盯盘</button>`
     + `</div>`
