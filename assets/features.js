@@ -56,6 +56,17 @@ function switchChartScale(mode) {
   renderChartDrawer();
 }
 
+function switchChartKMode(mode) {
+  STATE.chart.kMode = mode === 'std' ? 'std' : 'elder';
+  if (typeof CHART_KMODE_KEY !== 'undefined') safeSet(CHART_KMODE_KEY, STATE.chart.kMode);
+  renderChartDrawer();
+}
+
+function switchChartKSub(sub) {
+  STATE.chart.kSub = (sub === 'macd' || sub === 'fi13') ? sub : 'vol';
+  renderChartDrawer();
+}
+
 function renderMinuteSVG(minData, stopPrice) {
   if (!minData || !minData.pts || minData.pts.length < 2) {
     return '<div class="empty">暂无当日分时数据</div>';
@@ -193,7 +204,9 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
   const n = bars.length;
   const lastClose = bars[n - 1].close;
   const dec = lastClose < 5 ? 3 : 2;
-  const W = 560, H = 266, padL = 52, padR = 14, topT = 16, topH = 158, volT = 186, volH = 54;
+  const isElder = (STATE.chart && STATE.chart.kMode) !== 'std';
+  const kSub = (STATE.chart && STATE.chart.kSub) || 'vol';
+  const W = 560, H = 278, padL = 52, padR = 14, topT = 16, topH = 160, volT = 192, volH = 62;
   const plotW = W - padL - padR;
   const step = plotW / n;
   const cw = Math.max(2.6, Math.min(7.5, step * 0.66));
@@ -203,12 +216,19 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
   bars.forEach(b => {
     if (b.high > hi) hi = b.high;
     if (b.low < lo) lo = b.low;
-    if (b.ma10 && b.ma10 > hi) hi = b.ma10;
-    if (b.ma10 && b.ma10 < lo) lo = b.ma10;
-    if (b.ma20 && b.ma20 > hi) hi = b.ma20;
-    if (b.ma20 && b.ma20 < lo) lo = b.ma20;
-    if (b.ma50 && b.ma50 > hi) hi = b.ma50;
-    if (b.ma50 && b.ma50 < lo) lo = b.ma50;
+    if (isElder) {
+      if (b.atrUp2 && b.atrUp2 > hi) hi = b.atrUp2;
+      if (b.atrLo2 && b.atrLo2 < lo) lo = b.atrLo2;
+      if (b.ema26 && b.ema26 > hi) hi = b.ema26;
+      if (b.ema26 && b.ema26 < lo) lo = b.ema26;
+    } else {
+      if (b.ma10 && b.ma10 > hi) hi = b.ma10;
+      if (b.ma10 && b.ma10 < lo) lo = b.ma10;
+      if (b.ma20 && b.ma20 > hi) hi = b.ma20;
+      if (b.ma20 && b.ma20 < lo) lo = b.ma20;
+      if (b.ma50 && b.ma50 > hi) hi = b.ma50;
+      if (b.ma50 && b.ma50 < lo) lo = b.ma50;
+    }
     if (b.vol > maxVol) maxVol = b.vol;
   });
   if (stopPrice != null && stopPrice > lo * 0.85 && stopPrice < hi * 1.15) {
@@ -221,31 +241,110 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
   hi += pad; lo = Math.max(0.001, lo - pad);
   const yAt = v => topT + ((hi - v) / Math.max(1e-6, hi - lo)) * topH;
 
+  const impColor = imp => imp === 'GREEN' ? '#10b981' : (imp === 'RED' ? '#e11d48' : '#3b82f6');
+  const impName = imp => imp === 'GREEN' ? '绿灯(多头惯性)' : (imp === 'RED' ? '红灯(空头禁买)' : '蓝灯(转折解禁)');
+
   let candles = '', volBars = '';
   bars.forEach((b, i) => {
     const cx = xAt(i);
     const isUp = b.close >= b.open;
-    const col = isUp ? 'var(--up)' : 'var(--down)';
+    const col = isElder ? impColor(b.impulse) : (isUp ? 'var(--up)' : 'var(--down)');
     const yH = yAt(b.high), yL = yAt(b.low);
     const yO = yAt(b.open), yC = yAt(b.close);
     const bodyY = Math.min(yO, yC);
-    const bodyH = Math.max(1.2, Math.abs(yC - yO));
-    candles += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1" />`
-      + `<rect x="${(cx - cw / 2).toFixed(1)}" y="${bodyY.toFixed(1)}" width="${cw.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${col}" rx="0.6"><title>${b.date} 开:${b.open} 收:${b.close} 高:${b.high} 低:${b.low}</title></rect>`;
-    const vh = Math.max(1, (b.vol / maxVol) * volH);
-    volBars += `<rect x="${(cx - cw / 2).toFixed(1)}" y="${(volT + volH - vh).toFixed(1)}" width="${cw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${col}" opacity="0.68" />`;
+    const bodyH = Math.max(1.3, Math.abs(yC - yO));
+    const tipExtra = isElder
+      ? ` | 动力:${impName(b.impulse)}${b.ema13 ? ' | EMA13:' + b.ema13.toFixed(dec) : ''}${b.atr14 ? ' | ATR位置:' + ((b.close - b.ema26) / b.atr14).toFixed(1) + 'ATR' : ''}`
+      : '';
+    // 埃尔德模式下：空心蜡烛=当日收阳(收盘>=开盘)，实心蜡烛=当日收阴，既看清动力三色又保留阴阳线细节
+    const rectStyle = (isElder && isUp && bodyH >= 2.2)
+      ? `fill="var(--surface)" stroke="${col}" stroke-width="1.35"`
+      : `fill="${col}"`;
+    candles += `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.05" />`
+      + `<rect x="${(cx - cw / 2).toFixed(1)}" y="${bodyY.toFixed(1)}" width="${cw.toFixed(1)}" height="${bodyH.toFixed(1)}" ${rectStyle} rx="0.6"><title>${b.date} 开:${b.open} 收:${b.close} 高:${b.high} 低:${b.low}${tipExtra}</title></rect>`;
+    if (kSub === 'vol') {
+      const vCol = isUp ? 'var(--up)' : 'var(--down)';
+      const vh = Math.max(1, (b.vol / maxVol) * volH);
+      volBars += `<rect x="${(cx - cw / 2).toFixed(1)}" y="${(volT + volH - vh).toFixed(1)}" width="${cw.toFixed(1)}" height="${vh.toFixed(1)}" fill="${vCol}" opacity="0.68" />`;
+    }
   });
 
-  const buildMaPath = key => {
+  const buildPath = key => {
     let d = '';
     bars.forEach((b, i) => {
-      if (b[key] != null) d += `${d ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(b[key]).toFixed(1)} `;
+      if (b[key] != null && isFinite(b[key])) d += `${d ? 'L' : 'M'}${xAt(i).toFixed(1)},${yAt(b[key]).toFixed(1)} `;
     });
     return d;
   };
-  const p10 = buildMaPath('ma10');
-  const p20 = buildMaPath('ma20');
-  const p50 = buildMaPath('ma50');
+
+  let overlaySvg = '';
+  if (isElder) {
+    // 绘制 EMA13 ~ EMA26 价值区半透明色带 + ±2 ATR 波动通道轨线
+    const topPts = [], botPts = [];
+    bars.forEach((b, i) => {
+      if (b.ema13 != null && b.ema26 != null) {
+        topPts.push(`${xAt(i).toFixed(1)},${yAt(b.ema13).toFixed(1)}`);
+        botPts.unshift(`${xAt(i).toFixed(1)},${yAt(b.ema26).toFixed(1)}`);
+      }
+    });
+    const vzPoly = topPts.length > 2 ? `<polygon points="${topPts.concat(botPts).join(' ')}" fill="var(--brand)" opacity="0.11" />` : '';
+    const pE13 = buildPath('ema13');
+    const pE26 = buildPath('ema26');
+    const pUp2 = buildPath('atrUp2');
+    const pLo2 = buildPath('atrLo2');
+    overlaySvg = vzPoly
+      + (pUp2 ? `<path d="${pUp2}" fill="none" stroke="var(--up)" stroke-width="1.05" stroke-dasharray="3,3" opacity="0.78" />` : '')
+      + (pLo2 ? `<path d="${pLo2}" fill="none" stroke="var(--teal)" stroke-width="1.05" stroke-dasharray="3,3" opacity="0.78" />` : '')
+      + (pE13 ? `<path d="${pE13}" fill="none" stroke="var(--brand)" stroke-width="1.45" />` : '')
+      + (pE26 ? `<path d="${pE26}" fill="none" stroke="var(--purple)" stroke-width="1.35" />` : '');
+  } else {
+    const p10 = buildPath('ma10');
+    const p20 = buildPath('ma20');
+    const p50 = buildPath('ma50');
+    overlaySvg = (p10 ? `<path d="${p10}" fill="none" stroke="var(--warn)" stroke-width="1.25" />` : '')
+      + (p20 ? `<path d="${p20}" fill="none" stroke="var(--brand)" stroke-width="1.4" />` : '')
+      + (p50 ? `<path d="${p50}" fill="none" stroke="var(--purple)" stroke-width="1.35" />` : '');
+  }
+
+  // 副图：成交量 / MACD 柱状图 / 13日强力指数 (Force Index)
+  let subPanelSvg = `<line x1="${padL}" y1="${volT + volH}" x2="${W - padR}" y2="${volT + volH}" stroke="var(--border)" stroke-width="1" />`;
+  if (kSub === 'macd') {
+    const mVals = bars.flatMap(b => [b.macdHist || 0, b.macdDif || 0, b.macdDea || 0]);
+    const maxAbsM = Math.max(1e-4, ...mVals.map(v => Math.abs(v))) * 1.12;
+    const zeroY = volT + volH / 2;
+    const yM = v => zeroY - (v / maxAbsM) * (volH / 2 - 2);
+    let mBars = `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--border-strong)" stroke-width="0.9" stroke-dasharray="2,2" />`;
+    let difP = '', deaP = '';
+    bars.forEach((b, i) => {
+      const h = Number(b.macdHist || 0);
+      const prevH = i > 0 ? Number(bars[i - 1].macdHist || 0) : h;
+      const col = h >= 0 ? 'var(--up)' : 'var(--down)';
+      const expanding = Math.abs(h) >= Math.abs(prevH);
+      const bh = Math.max(1, Math.abs(yM(h) - zeroY));
+      const by = h >= 0 ? zeroY - bh : zeroY;
+      mBars += `<rect x="${(xAt(i) - cw / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${cw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}" opacity="${expanding ? '0.9' : '0.46'}"><title>${b.date} MACD柱:${h.toFixed(3)}</title></rect>`;
+      if (b.macdDif != null) difP += `${difP ? 'L' : 'M'}${xAt(i).toFixed(1)},${yM(b.macdDif).toFixed(1)} `;
+      if (b.macdDea != null) deaP += `${deaP ? 'L' : 'M'}${xAt(i).toFixed(1)},${yM(b.macdDea).toFixed(1)} `;
+    });
+    subPanelSvg += mBars
+      + (difP ? `<path d="${difP}" fill="none" stroke="var(--brand)" stroke-width="1.15" />` : '')
+      + (deaP ? `<path d="${deaP}" fill="none" stroke="var(--warn)" stroke-width="1.1" />` : '')
+      + `<text x="${padL + 3}" y="${volT + 9}" font-size="8.8" fill="var(--sub)" font-family="var(--mono)">MACD(12,26,9) 深色=发散 浅色=收敛勾头</text>`;
+  } else if (kSub === 'fi13') {
+    const fVals = bars.map(b => Number(b.fi13 || 0));
+    const maxAbsF = Math.max(1e-4, ...fVals.map(v => Math.abs(v))) * 1.12;
+    const zeroY = volT + volH / 2;
+    const yF = v => zeroY - (v / maxAbsF) * (volH / 2 - 3);
+    const fPath = fVals.map((v, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yF(v).toFixed(1)}`).join(' ');
+    const fArea = `${fPath} L${xAt(n - 1).toFixed(1)},${zeroY.toFixed(1)} L${xAt(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+    const lastFi = fVals[n - 1];
+    subPanelSvg += `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--border-strong)" stroke-width="0.9" stroke-dasharray="3,2" />`
+      + `<path d="${fArea}" fill="${lastFi >= 0 ? 'var(--up)' : 'var(--down)'}" opacity="0.14" />`
+      + `<path d="${fPath}" fill="none" stroke="${lastFi >= 0 ? 'var(--up)' : 'var(--teal)'}" stroke-width="1.5" stroke-linejoin="round" />`
+      + `<text x="${padL + 3}" y="${volT + 9}" font-size="8.8" fill="var(--sub)" font-family="var(--mono)">13日强力指数 (零轴上=买方心脏供血，新高背离预警假突破)</text>`;
+  } else {
+    subPanelSvg += volBars;
+  }
 
   const refLines = [];
   if (stopPrice != null && stopPrice >= lo && stopPrice <= hi) {
@@ -271,13 +370,10 @@ function renderKlineSVG(bars, stopPrice, buyPrice) {
     + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${hi.toFixed(dec)}</text>`
     + `<text x="${padL - 4}" y="${yAt(mid).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${mid.toFixed(dec)}</text>`
     + `<text x="${padL - 4}" y="${topT + topH}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${lo.toFixed(dec)}</text>`
+    + overlaySvg
     + candles
-    + (p10 ? `<path d="${p10}" fill="none" stroke="var(--warn)" stroke-width="1.25" />` : '')
-    + (p20 ? `<path d="${p20}" fill="none" stroke="var(--brand)" stroke-width="1.4" />` : '')
-    + (p50 ? `<path d="${p50}" fill="none" stroke="var(--purple)" stroke-width="1.35" />` : '')
     + refLines.join('')
-    + `<line x1="${padL}" y1="${volT + volH}" x2="${W - padR}" y2="${volT + volH}" stroke="var(--border)" stroke-width="1" />`
-    + volBars
+    + subPanelSvg
     + xTicks
     + `</svg>`;
 }
@@ -308,6 +404,11 @@ function renderChartDrawer() {
     ? ([...md.pts].reverse().find(p => p.vwap != null && isFinite(p.vwap)) || {}).vwap
     : null;
   const scaleMode = cs.scaleMode || 'auto';
+  const kMode = cs.kMode || 'elder';
+  const kSub = cs.kSub || 'vol';
+  const atrPosNow = (lastBar && lastBar.ema26 && lastBar.atr14 > 0)
+    ? ((lastBar.close - lastBar.ema26) / lastBar.atr14).toFixed(1)
+    : null;
   const legendHtml = cs.tab === 'min'
     ? `<div class="chart-legend-items">`
         + `<span><b style="color:var(--brand);">━</b> 分时价</span>`
@@ -318,11 +419,27 @@ function renderChartDrawer() {
         + `<button class="chart-scale-btn ${scaleMode === 'auto' ? 'active' : ''}" onclick="switchChartScale('auto')">智能满屏</button>`
         + `<button class="chart-scale-btn ${scaleMode === 'sym' ? 'active' : ''}" onclick="switchChartScale('sym')">昨收对称</button>`
       + `</div>`
-    : `<div class="chart-legend-items">`
-        + `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(dec) : '—'}</span>`
-        + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</span>`
-        + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(dec) : '—'}</span>`
-      + `</div>`;
+    : (kMode === 'elder'
+      ? `<div class="chart-legend-items" style="font-size:10.8px;">`
+          + `<span>🚦<b style="color:#10b981;">绿多</b>/<b style="color:#3b82f6;">蓝转</b>/<b style="color:#e11d48;">红禁</b></span>`
+          + `<span><b style="color:var(--brand);">━</b>EMA13~26价值区</span>`
+          + `<span><b style="color:var(--up);">┅</b>±2ATR轨${atrPosNow != null ? `(${Number(atrPosNow) >= 0 ? '+' : ''}${atrPosNow})` : ''}</span>`
+        + `</div>`
+      : `<div class="chart-legend-items">`
+          + `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(dec) : '—'}</span>`
+          + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</span>`
+          + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(dec) : '—'}</span>`
+        + `</div>`)
+      + `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">`
+      + `<div class="chart-scale-seg" title="切换埃尔德动力通道视图或标准均线视图">`
+        + `<button class="chart-scale-btn ${kMode === 'elder' ? 'active' : ''}" onclick="switchChartKMode('elder')">🎨埃尔德</button>`
+        + `<button class="chart-scale-btn ${kMode === 'std' ? 'active' : ''}" onclick="switchChartKMode('std')">标准均线</button>`
+      + `</div>`
+      + `<div class="chart-scale-seg" title="切换副图指标">`
+        + `<button class="chart-scale-btn ${kSub === 'vol' ? 'active' : ''}" onclick="switchChartKSub('vol')">量能</button>`
+        + `<button class="chart-scale-btn ${kSub === 'macd' ? 'active' : ''}" onclick="switchChartKSub('macd')">MACD柱</button>`
+        + `<button class="chart-scale-btn ${kSub === 'fi13' ? 'active' : ''}" onclick="switchChartKSub('fi13')">强力指数</button>`
+      + `</div></div>`;
 
   const svgHtml = cs.loading
     ? '<div class="empty">正在拉取实时分时与60日K线…</div>'
@@ -343,7 +460,7 @@ function renderChartDrawer() {
     + `</div>`
     + `<div class="chart-tabs">`
     + `<button class="chart-tab ${cs.tab === 'min' ? 'active' : ''}" onclick="switchChartTab('min')">📈 盘中分时 (VWAP)</button>`
-    + `<button class="chart-tab ${cs.tab === 'kline' ? 'active' : ''}" onclick="switchChartTab('kline')">🕯️ 近60日K线 (MA10/20/50)</button>`
+    + `<button class="chart-tab ${cs.tab === 'kline' ? 'active' : ''}" onclick="switchChartTab('kline')">🕯️ 近60日K线 (${kMode === 'elder' ? '埃尔德动力+ATR轨' : 'MA10/20/50'})</button>`
     + `</div>`
     + `<div class="chart-legend">${legendHtml}</div>`
     + `<div class="chart-svg-box">${svgHtml}</div>`
@@ -424,6 +541,12 @@ function initWatchlist() {
   const savedScale = safeGet(CHART_SCALE_KEY);
   if (savedScale === 'sym' || savedScale === 'auto') {
     STATE.chart.scaleMode = savedScale;
+  }
+  if (typeof CHART_KMODE_KEY !== 'undefined') {
+    const savedKMode = safeGet(CHART_KMODE_KEY);
+    if (savedKMode === 'std' || savedKMode === 'elder') {
+      STATE.chart.kMode = savedKMode;
+    }
   }
 }
 

@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="./icons/favicon-64.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
-<link rel="stylesheet" href="./assets/styles.css?v=12" />
+<link rel="stylesheet" href="./assets/styles.css?v=16" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -81,10 +81,10 @@
       <div class="card" id="breadthCard"></div>
       <div class="card">
         <div class="card-hd">
-          <div class="card-title">六大指数 · 涨跌快览</div>
+          <div class="card-title" id="idxCardTitle">八大宽基 · 埃尔德三重滤网</div>
           <span class="card-meta" id="idxMeta"></span>
         </div>
-        <div id="idxChart" style="flex:1;display:flex;align-items:center;"></div>
+        <div id="idxChart" style="display:flex;align-items:center;"></div>
         <div class="idx-pills" id="idxPills"></div>
       </div>
       <div class="card">
@@ -114,11 +114,33 @@
       </div>
     </div>
 
+    <div class="bento-2" id="marketCycleOverviewRow">
+      <div class="card" id="ovSupplyCard">
+        <div class="card-hd">
+          <div class="card-title">🩸 一级半供给抽血温度计（IPO/定增/减持）</div>
+          <span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="openFundSub('supply')">完整供给周期 ›</span>
+        </div>
+        <div id="ovSupplyBody"><div class="empty">加载供给周期数据中…</div></div>
+      </div>
+      <div class="card" id="ovEarningsCard">
+        <div class="card-hd">
+          <div class="card-title">📊 全A盈利周期 × 申万31行业景气</div>
+          <span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="openEtfRadar('earnings')">31行业全景 ›</span>
+        </div>
+        <div id="ovEarningsBody"><div class="empty">加载行业盈利数据中…</div></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="ovLiquidityCard" style="margin-bottom:14px;"></div>
+
     <div class="bento-75">
       <div class="card hidden" id="cycle30Card">
-        <div class="card-hd">
-          <div class="card-title">近 30 交易日宽度 × 宽基 ETF 申购周期</div>
-          <span class="card-meta" id="cycle30Meta"></span>
+        <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
+          <div class="card-title"><span id="cycle30Title">🧬 近 90 日埃尔德广度 × 军官士兵腾落</span> <span class="card-meta" id="cycle30Meta"></span></div>
+          <div class="brief-mode-seg" id="ovCycleViewSeg">
+            <button class="brief-mode-btn active" data-ovcy="elder90" onclick="setOvCycleView('elder90')">🧬 90日广度&腾落</button>
+            <button class="brief-mode-btn" data-ovcy="cycle30" onclick="setOvCycleView('cycle30')">🌊 30日双强×申购</button>
+          </div>
         </div>
         <div id="cycle30Chart"></div>
         <div class="stat-strip" id="cycle30Stats"></div>
@@ -135,9 +157,10 @@
 
   <!-- TAB 2: 行业ETF雷达 -->
   <section id="tab-sector_etf" class="hidden">
-    <div class="sub-nav cols-2" id="etfRadarSubTabs">
-      <button class="sub-tab active" data-esub="etf">🎯 52大行业ETF实战雷达</button>
-      <button class="sub-tab" data-esub="sector">🧭 陶博士行业板块RPS</button>
+    <div class="sub-nav cols-3" id="etfRadarSubTabs">
+      <button class="sub-tab active" data-esub="etf">🎯 52大行业ETF</button>
+      <button class="sub-tab" data-esub="sector">🧭 板块RPS</button>
+      <button class="sub-tab" data-esub="earnings">📊 行业盈利周期</button>
     </div>
 
     <div id="etf-panel-etf">
@@ -178,6 +201,46 @@
       <input type="text" class="search-box" id="secRpsSearch" placeholder="搜索细分行业 / 关联ETF / 领头羊个股…" />
       <div class="card-grid-2" id="secRpsList"></div>
       <div id="secRpsMore"></div>
+    </div>
+
+    <div id="etf-panel-earnings" class="hidden">
+      <div class="kpi-grid" id="earnKpis"></div>
+      <div class="card" id="earnMacroCard" style="margin-bottom:10px;">
+        <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
+          <div class="card-title">📈 全A盈利周期（近12个季度） <span class="card-meta" id="earnMacroMeta"></span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="brief-mode-seg" id="earnScopeSeg">
+              <button class="brief-mode-btn active" data-escope="ex_fin_oil">全A(非金融石化)</button>
+              <button class="brief-mode-btn" data-escope="all_a">全A整体</button>
+            </div>
+            <div class="brief-mode-seg" id="earnModeSeg">
+              <button class="brief-mode-btn active" data-emode="np_roe">累计净利 & ROE</button>
+              <button class="brief-mode-btn" data-emode="sq_rev">单季净利 & 营收</button>
+            </div>
+          </div>
+        </div>
+        <div id="earnMacroChart"></div>
+        <div class="stat-strip" id="earnMacroStats"></div>
+      </div>
+
+      <div class="chips" id="earnQuadChips">
+        <button class="chip active" data-eq="all">🏆 31行业综合</button>
+        <button class="chip" data-eq="davis">🔥 戴维斯双击</button>
+        <button class="chip" data-eq="inflection">🌱 业绩拐点左侧</button>
+        <button class="chip" data-eq="quality">💎 高ROE稳健</button>
+        <button class="chip" data-eq="valuation">⚠️ 估值驱动·业绩弱</button>
+        <button class="chip" data-eq="pressure">🧊 盈利承压</button>
+      </div>
+      <div class="sort-row" id="earnSortRow">
+        <span class="sort-lbl">排序：</span>
+        <button class="sort-pill active" data-esort2="score" onclick="setEarnSort('score')">综合景气</button>
+        <button class="sort-pill" data-esort2="np_yoy" onclick="setEarnSort('np_yoy')">归母净利YoY</button>
+        <button class="sort-pill" data-esort2="accel" onclick="setEarnSort('accel')">单季加速ΔYoY</button>
+        <button class="sort-pill" data-esort2="roe" onclick="setEarnSort('roe')">ROE(TTM)</button>
+        <button class="sort-pill" data-esort2="rps50" onclick="setEarnSort('rps50')">行业RPS50</button>
+      </div>
+      <input type="text" class="search-box" id="earnSearch" placeholder="搜索申万一级行业 / 关联 ETF（如 电子、有色、医药、银行、半导体）…" />
+      <div class="card-grid-2" id="earnList"></div>
     </div>
   </section>
 
@@ -279,11 +342,13 @@
 
   <!-- TAB 4: 资金与宽基 -->
   <section id="tab-amount" class="hidden">
-    <div class="sub-nav" id="fundSubTabs">
-      <button class="sub-tab active" data-fsub="topamt">💰 成交额 Top 10</button>
-      <button class="sub-tab" data-fsub="nt">🏛️ 国家队分时</button>
-      <button class="sub-tab" data-fsub="zsetf">🌊 ETF申赎(ZSETF)</button>
-      <button class="sub-tab" data-fsub="rot">⚖️ ETF轮动底仓</button>
+    <div class="sub-nav cols-6" id="fundSubTabs">
+      <button class="sub-tab active" data-fsub="topamt">💰 成交额</button>
+      <button class="sub-tab" data-fsub="nt">🏛️ 国家队</button>
+      <button class="sub-tab" data-fsub="zsetf">🌊 ETF申赎</button>
+      <button class="sub-tab" data-fsub="smart">🧭 杠杆聪明钱</button>
+      <button class="sub-tab" data-fsub="supply">🩸 供给抽血</button>
+      <button class="sub-tab" data-fsub="rot">⚖️ 轮动底仓</button>
     </div>
 
     <div id="fund-panel-topamt">
@@ -355,6 +420,63 @@
       <div class="card-grid-2" id="zsetfList"></div>
     </div>
 
+    <div id="fund-panel-smart" class="hidden">
+      <div class="guidance" id="smThermBox"></div>
+      <div class="kpi-grid" id="smKpis"></div>
+      <div class="card" id="smMarginCard" style="margin-bottom:10px;"></div>
+      <div class="card" id="smFuturesCard" style="margin-bottom:10px;"></div>
+      <div class="card" id="smParallelCard" style="margin-bottom:10px;"></div>
+      <div class="card" id="smBuybackCard" style="margin-bottom:10px;"></div>
+      <div class="card" id="smPcrCard"></div>
+    </div>
+
+    <div id="fund-panel-supply" class="hidden">
+      <div class="guidance" id="supplyThermBox"></div>
+      <div class="kpi-grid" id="supplyKpis"></div>
+      <div class="card hidden" id="supplyLiquidityCard" style="margin-bottom:10px;"></div>
+      <div class="card" style="margin-bottom:10px;">
+        <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
+          <div class="card-title">🩸 A股月度股权供给与抽血周期（亿元） <span class="card-meta" id="supplyChartMeta"></span></div>
+          <div class="brief-mode-seg" id="supplyWinSeg">
+            <button class="brief-mode-btn" data-swin="12">近1年</button>
+            <button class="brief-mode-btn active" data-swin="36">近3年</button>
+            <button class="brief-mode-btn" data-swin="60">近5年</button>
+          </div>
+        </div>
+        <div class="chips" id="supplyMetricChips" style="margin-top:2px;">
+          <button class="chip active" data-smet="total">🧱 总净供给(堆叠)</button>
+          <button class="chip" data-smet="ipo">🚀 IPO首发募资</button>
+          <button class="chip" data-smet="seo_cash">💼 现金定增</button>
+          <button class="chip" data-smet="net_reduce">📉 重要股东净减持</button>
+        </div>
+        <div id="supplyTrendChart"></div>
+        <div class="stat-strip" id="supplyChartStats"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:10px;">
+        <div class="card-hd">
+          <div class="card-title">📅 近 5 年年度供给与抽血总账（亿元）</div>
+          <span class="card-meta" id="supplyAnnualMeta">现金定增与资产重组已分离</span>
+        </div>
+        <div class="bt-tbl-wrap" id="supplyAnnualWrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <div class="card-title">🔎 近期供给事件与未来 30 天解禁预警</div>
+          <span class="card-meta" id="supplyDetailMeta"></span>
+        </div>
+        <div class="chips" id="supplyDetailChips">
+          <button class="chip active" data-sdet="ipo">🚀 近期IPO</button>
+          <button class="chip" data-sdet="seo">💼 近期定增</button>
+          <button class="chip" data-sdet="reduce">📉 近30日大额减持</button>
+          <button class="chip" data-sdet="unlock">🔓 未来30天大额解禁</button>
+          <button class="chip" data-sdet="increase">📈 近30日重要增持</button>
+        </div>
+        <div class="card-grid-2" id="supplyDetailList"></div>
+      </div>
+    </div>
+
     <div id="fund-panel-rot" class="hidden">
       <div class="guidance" id="rotActionBox"></div>
       <div class="card">
@@ -417,8 +539,8 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=12"></script>
-<script src="./assets/features.js?v=12"></script>
-<script src="./assets/render.js?v=13"></script>
+<script src="./assets/live.js?v=16"></script>
+<script src="./assets/features.js?v=16"></script>
+<script src="./assets/render.js?v=16"></script>
 </body>
 </html>

@@ -2576,3 +2576,241 @@
     font-size: 11px;
     gap: 6px;
   }
+
+  /* ================= V4 市场供给抽血 × 申万31行业盈利周期组件 ================= */
+  .sub-nav.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sub-nav.cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (min-width: 720px) {
+    .sub-nav.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  .sub-nav.cols-5 .sub-tab { padding: 8px 4px; font-size: 12.2px; }
+  .sub-nav.cols-3 .sub-tab { padding: 9px 5px; font-size: 12.5px; }
+
+  .cycle-gauge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .cycle-bar-track {
+    position: relative;
+    height: 9px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, rgba(5, 150, 105, 0.28) 0%, rgba(217, 119, 6, 0.28) 55%, rgba(225, 29, 72, 0.32) 100%);
+    margin: 5px 0 9px;
+    overflow: visible;
+  }
+  .cycle-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--down), var(--warn), var(--up));
+    opacity: 0.72;
+  }
+  .cycle-bar-dot {
+    position: absolute;
+    top: 50%;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 3px solid var(--brand);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 1px 5px rgba(15, 23, 42, 0.25);
+  }
+  .cycle-kv4 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  @media (min-width: 520px) {
+    .cycle-kv4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 920px) and (max-width: 1120px) {
+    .bento-2 .cycle-kv4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .cycle-cell {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 8px;
+  }
+  .cycle-cell span { display: block; font-size: 10.5px; color: var(--sub); }
+  .cycle-cell b { display: block; font-size: 13px; font-weight: 800; font-family: var(--mono); margin-top: 1px; }
+  .cycle-cell small { display: block; font-size: 10px; color: var(--sub); margin-top: 1px; }
+
+  .supply-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--sub);
+    margin: 4px 0 6px;
+  }
+  .earn-top-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .earn-top-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 11.2px;
+    cursor: pointer;
+    transition: border-color 0.14s;
+  }
+  .earn-top-pill:hover { border-color: var(--brand); }
+  .earn-q4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin: 7px 0;
+  }
+  .earn-q4-cell {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 4px 5px;
+    text-align: center;
+    font-size: 10.5px;
+  }
+  .earn-q4-cell span { display: block; color: var(--sub); font-size: 9.8px; }
+  .earn-q4-cell b { font-family: var(--mono); font-size: 11.2px; }
+  .scard.davis-card {
+    border-color: rgba(225, 29, 72, 0.36);
+    border-left: 3.5px solid var(--up);
+  }
+  .scard.inflection-card {
+    border-color: rgba(13, 148, 136, 0.38);
+    border-left: 3.5px solid var(--teal);
+  }
+  .scard.valpush-card {
+    border-color: rgba(217, 119, 6, 0.38);
+    border-left: 3.5px solid var(--warn);
+  }
+
+  /* ================= V5 埃尔德大盘三重滤网矩阵 × 90日广度腾落 × 杠杆与聪明钱 ================= */
+  .sub-nav.cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 370px) {
+    .sub-nav.cols-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 860px) {
+    .sub-nav.cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  .sub-nav.cols-6 .sub-tab {
+    padding: 8px 4px;
+    font-size: 11.8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .idx-pills.is-elder8 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .eidx-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 8px;
+    text-align: left;
+    transition: border-color 0.14s, transform 0.12s;
+  }
+  .eidx-card:hover { border-color: var(--brand); }
+  .eidx-card.is-vz {
+    border-color: rgba(16, 185, 129, 0.45);
+    border-left: 3px solid #10b981;
+  }
+  .eidx-card.is-hot {
+    border-color: rgba(225, 29, 72, 0.42);
+    border-left: 3px solid var(--up);
+  }
+  .eidx-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+  .eidx-nm {
+    font-size: 11.8px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .eidx-px {
+    font-size: 11.5px;
+    font-weight: 800;
+    font-family: var(--mono);
+    flex-shrink: 0;
+  }
+  .eidx-sub {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    margin-top: 3px;
+    font-size: 10.2px;
+    color: var(--sub);
+    flex-wrap: wrap;
+  }
+  .tide-pill {
+    display: inline-block;
+    padding: 0.5px 5px;
+    border-radius: 4px;
+    font-size: 9.8px;
+    font-weight: 700;
+  }
+  .tide-bull { background: var(--up-bg); color: var(--up); }
+  .tide-bear { background: var(--down-bg); color: var(--down); }
+  .tide-turn { background: var(--brand-bg); color: var(--brand); }
+
+  .fut-grid-2x2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  @media (min-width: 680px) {
+    .fut-grid-2x2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .fut-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 11px;
+  }
+  .fut-row-kv {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .fut-leg {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .fut-leg span { display: block; font-size: 10px; color: var(--sub); }
+  .fut-leg b { font-family: var(--mono); font-size: 12px; }
+  .chart-legend {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+

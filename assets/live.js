@@ -6,6 +6,7 @@ const AUTO_LIVE_KEY = 'radar_auto_live_v1';
 const WATCH_KEY = 'radar_watchlist_v1';
 const ALERT_SOUND_KEY = 'radar_alert_sound_v1';
 const CHART_SCALE_KEY = 'radar_chart_scale_v1';
+const CHART_KMODE_KEY = 'radar_chart_kmode_v1';
 const LIVE_POLL_MS = 15000;
 const NT_POLL_MS = 60000;
 const BREADTH_POLL_MS = 30000;
@@ -28,12 +29,24 @@ const STATE = {
   defTier: 'all',
   defKw: '',
   fundSub: 'topamt',
+  supplyMetric: 'total',
+  supplyWin: 36,
+  supplyDetail: 'ipo',
+  liqWin: '1y',
+  liqVolMode: 'amt',
+  earnScope: 'ex_fin_oil',
+  earnMode: 'np_roe',
+  earnQuad: 'all',
+  earnSort: 'score',
+  earnKw: '',
   zsetfWin: '1d',
   zsetfFilter: 'in1d',
   amtFilter: 'top10',
   amtSort: 'amount',
   amtKw: '',
   conceptMode: 'live',
+  ovCycleView: 'elder90',
+  smBuybackTab: 'exec',
   data: null,
   index: null,
   briefs: null,
@@ -83,6 +96,8 @@ const STATE = {
     tsCode: '',
     tab: 'min',
     scaleMode: 'auto',
+    kMode: 'elder',
+    kSub: 'vol',
     stopPrice: null,
     targetBuy: null,
     loading: false,
@@ -705,7 +720,7 @@ async function fetchStockChartData(code6, tsCode) {
   const t = Date.now();
   const [rMin, rK] = await Promise.all([
     fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${tx}&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},day,,,80,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null)
+    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},day,,,220,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null)
   ]);
 
   let minData = null;
@@ -798,17 +813,66 @@ async function fetchStockChartData(code6, tsCode) {
       low: Number(b[4]),
       vol: Number(b[5] || 0)
     })).filter(b => b.close > 0);
-    // 计算 MA10 / MA20 / MA50
+    // 用完整 ~220 根日 K 线预热计算 MA10/20/50 + 埃尔德 EMA13/26 + MACD(12,26,9) + Wilder ATR14 + 动力三色 + 13日强力指数，再截取近 60 根展示
     const ma = (period, idx) => {
       if (idx + 1 < period) return null;
       let sum = 0;
       for (let j = idx - period + 1; j <= idx; j++) sum += bars[j].close;
       return sum / period;
     };
+    const calcEmaArr = (vals, span) => {
+      const k = 2 / (span + 1);
+      const out = new Array(vals.length);
+      let prev = vals[0] || 0;
+      out[0] = prev;
+      for (let i = 1; i < vals.length; i++) {
+        prev = vals[i] * k + prev * (1 - k);
+        out[i] = prev;
+      }
+      return out;
+    };
+    const closes = bars.map(b => b.close);
+    const ema12 = calcEmaArr(closes, 12);
+    const ema13 = calcEmaArr(closes, 13);
+    const ema26 = calcEmaArr(closes, 26);
+    const dif = closes.map((_, i) => ema12[i] - ema26[i]);
+    const dea = calcEmaArr(dif, 9);
+    const hist = dif.map((d, i) => d - dea[i]);
+
+    // Wilder ATR(14) 与原始强力指数 13-EMA
+    const trArr = bars.map((b, i) => {
+      if (i === 0) return Math.max(0.0001, b.high - b.low);
+      const pc = bars[i - 1].close;
+      return Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
+    });
+    const atr14 = new Array(bars.length);
+    atr14[0] = trArr[0];
+    for (let i = 1; i < bars.length; i++) {
+      atr14[i] = (atr14[i - 1] * 13 + trArr[i]) / 14;
+    }
+    const rawFi = bars.map((b, i) => (i === 0 ? 0 : (b.close - bars[i - 1].close) * (b.vol || 0)));
+    const fi13 = calcEmaArr(rawFi, 13);
+
     bars.forEach((b, i) => {
       b.ma10 = ma(10, i);
       b.ma20 = ma(20, i);
       b.ma50 = ma(50, i);
+      b.ema13 = ema13[i];
+      b.ema26 = ema26[i];
+      b.atr14 = atr14[i];
+      b.atrUp2 = ema26[i] + 2 * atr14[i];
+      b.atrLo2 = Math.max(0.001, ema26[i] - 2 * atr14[i]);
+      b.macdDif = dif[i];
+      b.macdDea = dea[i];
+      b.macdHist = hist[i];
+      b.fi13 = fi13[i];
+      if (i === 0) {
+        b.impulse = 'BLUE';
+      } else {
+        const eUp = ema13[i] > ema13[i - 1], eDn = ema13[i] < ema13[i - 1];
+        const hUp = hist[i] > hist[i - 1], hDn = hist[i] < hist[i - 1];
+        b.impulse = (eUp && hUp) ? 'GREEN' : ((eDn && hDn) ? 'RED' : 'BLUE');
+      }
     });
     klineData = bars.slice(-60);
   }
@@ -822,7 +886,8 @@ async function fetchStockChartData(code6, tsCode) {
 function collectAllLiveTxCodes() {
   const set = new Set([
     'sh000001', 'sz399001', 'sz399106', 'sh000300',
-    'sh000510', 'sh000905', 'sz399006', 'sh000688'
+    'sh000510', 'sh000905', 'sh000852', 'sh000016',
+    'sz399006', 'sh000688'
   ]);
   const d = STATE.data || {};
   ((d.industry_etf_rps && d.industry_etf_rps.rows) || []).forEach(r => set.add(_txCodeOf(r.code6, r.ts_code, false)));
@@ -895,7 +960,7 @@ function applyBatchQuotesToState(qMap) {
     if (d.regime) d.regime.tao_399106_close = tm.close;
   }
 
-  // 2. 六大指数 + 两市实时成交额
+  // 2. 六大策略指数 + 埃尔德八大宽基矩阵 + 两市实时成交额
   const reg = d.regime;
   if (reg && Array.isArray(reg.indices)) {
     reg.indices.forEach(ix => {
@@ -904,6 +969,21 @@ function applyBatchQuotesToState(qMap) {
       if (q) {
         ix.close = Math.round(q.price * 100) / 100;
         ix.pct_chg = q.pct;
+      }
+    });
+  }
+  const em = d.elder_market;
+  if (em && Array.isArray(em.indices)) {
+    em.indices.forEach(ix => {
+      const tx = _txCodeOf(ix.code6 || String(ix.ts_code || '').split('.')[0], ix.ts_code, true);
+      const q = qMap.get(tx);
+      if (q) {
+        ix.close = Math.round(q.price * 100) / 100;
+        ix.pct_chg = q.pct;
+        if (q.amount_yi > 0) ix.amount_yi = Math.round(q.amount_yi * 10) / 10;
+        if (ix.ema26 && ix.atr14 > 0) {
+          ix.atr_pos = Math.round(((q.price - ix.ema26) / ix.atr14) * 100) / 100;
+        }
       }
     });
   }
