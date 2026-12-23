@@ -261,7 +261,7 @@ function _cpaTwinBadgesHtml(r) {
   const bits = [];
   if (r.cpa_grade) {
     const g = String(r.cpa_grade).toUpperCase();
-    const cls = r.cpa_tang_mismatch ? 'b-red-solid' : (g === 'A' ? 'b-green' : (g === 'D' ? 'b-red-solid' : (g === 'C' ? 'b-warn' : 'b-brand')));
+    const cls = r.cpa_tang_mismatch ? 'b-red-solid' : (g === 'A' ? 'b-green' : ((g === 'D' || g === 'F') ? 'b-red-solid' : (g === 'C' ? 'b-warn' : 'b-brand')));
     const lbl = r.cpa_tang_mismatch ? `⚠️绿牌失真·CPA ${g}(${r.cpa_score ?? ''})` : `🧾CPA ${g}${r.cpa_score != null ? '(' + r.cpa_score + ')' : ''}`;
     bits.push(`<span class="badge ${cls}" style="cursor:pointer;" title="点击直达CPA财报与筹码8维穿透" onclick="event.stopPropagation();openForensicDrawerTab('${_jsArg(r.code6)}','${_jsArg(r.name)}','cpa')">${esc(lbl)}</span>`);
   }
@@ -414,7 +414,7 @@ function renderDrawerCpaPanel(code6) {
     return covNote + `<div class="rt-sec"><h4>🧾 暂未收录该股 CPA 穿透档案</h4>`
       + `<div class="sub">当前标的 (${esc(code6)}) 尚未进入已落盘的 ${cpa.coverage_count} 只批次中，待专项 3 全量 1,050 股跑完后将自动热插拔覆盖。</div></div>`;
   }
-  const gCls = rec.grade === 'A' ? 'b-green' : (rec.grade === 'D' ? 'b-red-solid' : (rec.grade === 'C' ? 'b-warn' : 'b-brand'));
+  const gCls = rec.grade === 'A' ? 'b-green' : ((rec.grade === 'D' || rec.grade === 'F') ? 'b-red-solid' : (rec.grade === 'C' ? 'b-warn' : 'b-brand'));
   const kn = rec.key_nums || {};
   const dimLabels = {
     d1_inventory: 'D1 存货与周转', d2_receivables: 'D2 应收与现金流', d3_backlog: 'D3 合同负债/在单',
@@ -441,7 +441,7 @@ function renderDrawerCpaPanel(code6) {
   }).join('');
 
   return covNote
-    + `<div class="rt-sec" style="border-left:3px solid ${rec.grade === 'A' ? 'var(--down)' : (rec.grade === 'C' || rec.grade === 'D' ? 'var(--up)' : 'var(--brand)')};">`
+    + `<div class="rt-sec" style="border-left:3px solid ${rec.grade === 'A' ? 'var(--down)' : ((rec.grade === 'C' || rec.grade === 'D' || rec.grade === 'F') ? 'var(--up)' : 'var(--brand)')};">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">`
     + `<b>🧾 CPA 终审裁决：<span class="badge ${gCls}">${esc(rec.grade)}级 · ${rec.score ?? '—'}分</span> <span class="badge b-purple">B轨 ${esc(rec.verdict)}</span></b>`
     + `<span class="sub mono" style="font-size:10.8px;">置信:${esc(rec.confidence)} · 财报日:${esc(rec.ann_date || '—')}</span>`

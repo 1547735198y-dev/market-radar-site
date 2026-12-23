@@ -3145,7 +3145,7 @@ function renderPortfolioCockpit() {
       : '';
 
     const cpaChip = h.cpa_grade
-      ? `<span class="badge ${h.cpa_grade === 'A' ? 'b-green' : (h.cpa_grade === 'C' || h.cpa_grade === 'D' ? 'b-red-solid' : 'b-brand')}" style="cursor:pointer;" onclick="event.stopPropagation();openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','${_jsArg(h.ts_code || '')}',${effStop != null ? effStop : 'null'},false,'cpa')">🧾CPA ${esc(h.cpa_grade)}${h.cpa_score != null ? '(' + h.cpa_score + ')' : ''}</span>`
+      ? `<span class="badge ${h.cpa_grade === 'A' ? 'b-green' : ((h.cpa_grade === 'C' || h.cpa_grade === 'D' || h.cpa_grade === 'F') ? 'b-red-solid' : 'b-brand')}" style="cursor:pointer;" onclick="event.stopPropagation();openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','${_jsArg(h.ts_code || '')}',${effStop != null ? effStop : 'null'},false,'cpa')">🧾CPA ${esc(h.cpa_grade)}${h.cpa_score != null ? '(' + h.cpa_score + ')' : ''}</span>`
       : '';
     const trackRuleHtml = h.asset_track_rule
       ? `<div class="hold-track-rule">🧭 ${esc(h.asset_track_rule)}</div>`
