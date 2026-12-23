@@ -556,6 +556,7 @@
   .guidance.hot { border-left-color: var(--up); }
   .guidance.cold { border-left-color: var(--down); }
   .guidance b { display: block; margin-bottom: 2px; font-size: 12.5px; }
+  .guidance div b, .guidance span b { display: inline; margin-bottom: 0; font-size: inherit; }
 
   .up { color: var(--up); }
   .down { color: var(--down); }
@@ -2696,6 +2697,73 @@
     border-left: 3.5px solid var(--warn);
   }
 
+  /* ================= 通用 SVG 交互十字准线与悬停数据浮窗 ================= */
+  .svg-tip-host {
+    position: relative;
+    width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: pan-y;
+  }
+  .svg-float-tip {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 35;
+    pointer-events: none;
+    min-width: 176px;
+    max-width: 256px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(11, 18, 32, 0.93);
+    color: #f1f5f9;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 11.2px;
+    line-height: 1.5;
+  }
+  .svg-float-tip .tip-hd {
+    font-weight: 800;
+    font-family: var(--mono);
+    font-size: 11.6px;
+    color: #ffffff;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .svg-float-tip .tip-hd span {
+    font-weight: 600;
+    font-size: 10.6px;
+    color: #94a3b8;
+  }
+  .svg-float-tip .tip-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .svg-float-tip .tip-row span { color: #cbd5e1; white-space: nowrap; }
+  .svg-float-tip .tip-row b { font-family: var(--mono); font-weight: 700; color: #f8fafc; white-space: nowrap; }
+  .svg-float-tip .tip-row b.up { color: #fb7185; }
+  .svg-float-tip .tip-row b.down { color: #34d399; }
+  .svg-float-tip .tip-row b.purple { color: #c4b5fd; }
+  .svg-float-tip .tip-row b.brand { color: #60a5fa; }
+  .svg-float-tip .tip-row b.warn { color: #fbbf24; }
+  .svg-float-tip .tip-row b.teal { color: #2dd4bf; }
+  .svg-float-tip .tip-note {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.25);
+    color: #fde68a;
+    font-size: 10.6px;
+  }
+
   /* ================= V5 埃尔德大盘三重滤网矩阵 × 90日广度腾落 × 杠杆与聪明钱 ================= */
   .sub-nav.cols-6 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2723,7 +2791,7 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 9px;
-    padding: 6px 8px;
+    padding: 5px 6px;
     text-align: left;
     transition: border-color 0.14s, transform 0.12s;
   }
@@ -2740,21 +2808,19 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
   }
   .eidx-nm {
-    font-size: 11.8px;
+    font-size: 11px;
     font-weight: 800;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .eidx-px {
-    font-size: 11.5px;
+    font-size: 10.8px;
     font-weight: 800;
     font-family: var(--mono);
     flex-shrink: 0;
