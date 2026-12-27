@@ -106,11 +106,15 @@ const STATE = {
     targetBuy: null,
     pivotPrice: null,
     stageMeta: null,
+    sector: null,
+    sectorSpan: 60,
+    sectorShard: null,
     replay: null,
     replayReveal: null,
     loading: false,
     minData: null,
     klineData: null,
+    klineData120: null,
     weeklyData: null,
     cache: {}
   }
@@ -728,7 +732,168 @@ async function refreshNationalTeamMinute(silent) {
   }
 }
 
-/* ================= 6. P1 个股/ETF/指数 分时 & 60日K线实时拉取 (腾讯 ACAO=*) ================= */
+/* ================= 6. P1 个股/ETF/指数/行业板块 分时 & 60/120日/52周K线指标计算 ================= */
+function enrichDailyKlineBars(rawBars, keepN) {
+  const bars = (rawBars || []).map(b => ({
+    date: String(b.date || ''),
+    open: Number(b.open),
+    close: Number(b.close),
+    high: Number(b.high),
+    low: Number(b.low),
+    vol: Number(b.vol || 0)
+  })).filter(b => b.close > 0);
+  if (bars.length < 5) return null;
+
+  const ma = (period, idx) => {
+    if (idx + 1 < period) return null;
+    let sum = 0;
+    for (let j = idx - period + 1; j <= idx; j++) sum += bars[j].close;
+    return sum / period;
+  };
+  const calcEmaArr = (vals, span) => {
+    const k = 2 / (span + 1);
+    const out = new Array(vals.length);
+    let prev = vals[0] || 0;
+    out[0] = prev;
+    for (let i = 1; i < vals.length; i++) {
+      prev = vals[i] * k + prev * (1 - k);
+      out[i] = prev;
+    }
+    return out;
+  };
+  const closes = bars.map(b => b.close);
+  const ema12 = calcEmaArr(closes, 12);
+  const ema13 = calcEmaArr(closes, 13);
+  const ema26 = calcEmaArr(closes, 26);
+  const dif = closes.map((_, i) => ema12[i] - ema26[i]);
+  const dea = calcEmaArr(dif, 9);
+  const hist = dif.map((d, i) => d - dea[i]);
+
+  const trArr = bars.map((b, i) => {
+    if (i === 0) return Math.max(0.0001, b.high - b.low);
+    const pc = bars[i - 1].close;
+    return Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
+  });
+  const atr14 = new Array(bars.length);
+  atr14[0] = trArr[0];
+  for (let i = 1; i < bars.length; i++) {
+    atr14[i] = (atr14[i - 1] * 13 + trArr[i]) / 14;
+  }
+  const rawFi = bars.map((b, i) => (i === 0 ? 0 : (b.close - bars[i - 1].close) * (b.vol || 0)));
+  const fi13 = calcEmaArr(rawFi, 13);
+
+  bars.forEach((b, i) => {
+    b.ma10 = ma(10, i);
+    b.ma20 = ma(20, i);
+    b.ma50 = ma(50, i);
+    b.ma150 = ma(150, i);
+    b.ma200 = ma(200, i);
+    b.ema13 = ema13[i];
+    b.ema26 = ema26[i];
+    b.atr14 = atr14[i];
+    b.atrUp2 = ema26[i] + 2 * atr14[i];
+    b.atrLo2 = Math.max(0.001, ema26[i] - 2 * atr14[i]);
+    b.macdDif = dif[i];
+    b.macdDea = dea[i];
+    b.macdHist = hist[i];
+    b.fi13 = fi13[i];
+    if (i === 0) {
+      b.impulse = 'BLUE';
+    } else {
+      const eUp = ema13[i] > ema13[i - 1], eDn = ema13[i] < ema13[i - 1];
+      const hUp = hist[i] > hist[i - 1], hDn = hist[i] < hist[i - 1];
+      b.impulse = (eUp && hUp) ? 'GREEN' : ((eDn && hDn) ? 'RED' : 'BLUE');
+    }
+  });
+  return keepN > 0 ? bars.slice(-keepN) : bars;
+}
+
+function buildWeeklyFromDaily(rawBars, keepN) {
+  if (!Array.isArray(rawBars) || rawBars.length < 15) return null;
+  const isoWeekKey = ds => {
+    const dt = new Date(ds + 'T00:00:00Z');
+    if (isNaN(dt.getTime())) return ds.slice(0, 7);
+    const day = dt.getUTCDay() || 7;
+    dt.setUTCDate(dt.getUTCDate() + 4 - day);
+    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+    const wk = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    return `${dt.getUTCFullYear()}-W${String(wk).padStart(2, '0')}`;
+  };
+  const wbars = [];
+  let curKey = null, cur = null;
+  rawBars.forEach(b => {
+    if (!(b.close > 0)) return;
+    const wk = isoWeekKey(b.date);
+    if (wk !== curKey) {
+      if (cur) wbars.push(cur);
+      curKey = wk;
+      cur = { date: b.date, open: b.open, high: b.high, low: b.low, close: b.close, vol: b.vol || 0 };
+    } else {
+      cur.date = b.date;
+      cur.high = Math.max(cur.high, b.high);
+      cur.low = Math.min(cur.low, b.low);
+      cur.close = b.close;
+      cur.vol += (b.vol || 0);
+    }
+  });
+  if (cur) wbars.push(cur);
+  if (wbars.length < 8) return null;
+  const wma = (p, idx) => {
+    if (idx + 1 < p) return null;
+    let s = 0;
+    for (let j = idx - p + 1; j <= idx; j++) s += wbars[j].close;
+    return s / p;
+  };
+  const wvma = (p, idx) => {
+    if (idx + 1 < p) return null;
+    let s = 0;
+    for (let j = idx - p + 1; j <= idx; j++) s += (wbars[j].vol || 0);
+    return s / p;
+  };
+  wbars.forEach((b, i) => {
+    b.wma10 = wma(10, i);
+    b.wma30 = wma(30, i);
+    b.wvma20 = wvma(20, i);
+    b.volRatio20 = (b.wvma20 && b.wvma20 > 0) ? +(b.vol / b.wvma20).toFixed(2) : null;
+  });
+  return keepN > 0 ? wbars.slice(-keepN) : wbars;
+}
+
+async function fetchSectorChartData(industry) {
+  const key = 'SEC:' + industry;
+  if (STATE.chart.cache[key]) return STATE.chart.cache[key];
+
+  if (!STATE.chart.sectorShard) {
+    const resp = await fetch(`./data/static_sector_klines.json?_=${Date.now()}`, { cache: 'no-cache' });
+    if (!resp.ok) throw new Error('行业K线数据包暂未生成（HTTP ' + resp.status + '）');
+    STATE.chart.sectorShard = await resp.json();
+  }
+  const shard = STATE.chart.sectorShard;
+  const dates = (shard && shard.dates) || [];
+  const rows = (shard && shard.sectors && shard.sectors[industry]) || null;
+  if (!Array.isArray(rows) || rows.length < 5 || dates.length !== rows.length) {
+    throw new Error(`未找到「${industry}」的行业等权K线数据`);
+  }
+  const rawBars = rows.map((r, i) => ({
+    date: dates[i],
+    open: Number(r[0]),
+    high: Number(r[1]),
+    low: Number(r[2]),
+    close: Number(r[3]),
+    vol: Number(r[4] || 0)
+  }));
+  const allEnriched = enrichDailyKlineBars(rawBars, 0) || [];
+  const packed = {
+    ts: Date.now(),
+    asOfDate: shard.as_of_date || '',
+    klineData: allEnriched.slice(-60),
+    klineData120: allEnriched.slice(-120),
+    weeklyData: buildWeeklyFromDaily(rawBars, 52)
+  };
+  STATE.chart.cache[key] = packed;
+  return packed;
+}
+
 async function fetchStockChartData(code6, tsCode) {
   const isIdx = /^(399001|399006|399106|399300|899050)$/.test(code6)
     || (tsCode && /^(000001|000016|000300|000510|000688|000852|000905|000985)\.SH$/i.test(tsCode));
@@ -825,78 +990,15 @@ async function fetchStockChartData(code6, tsCode) {
   const kNode = rK && rK.data && rK.data[tx];
   const rawBars = kNode && (kNode.qfqday || kNode.day);
   if (Array.isArray(rawBars) && rawBars.length >= 5) {
-    const bars = rawBars.map(b => ({
+    const parsedBars = rawBars.map(b => ({
       date: String(b[0] || ''),
       open: Number(b[1]),
       close: Number(b[2]),
       high: Number(b[3]),
       low: Number(b[4]),
       vol: Number(b[5] || 0)
-    })).filter(b => b.close > 0);
-    // 用完整 ~220 根日 K 线预热计算 MA10/20/50 + 埃尔德 EMA13/26 + MACD(12,26,9) + Wilder ATR14 + 动力三色 + 13日强力指数，再截取近 60 根展示
-    const ma = (period, idx) => {
-      if (idx + 1 < period) return null;
-      let sum = 0;
-      for (let j = idx - period + 1; j <= idx; j++) sum += bars[j].close;
-      return sum / period;
-    };
-    const calcEmaArr = (vals, span) => {
-      const k = 2 / (span + 1);
-      const out = new Array(vals.length);
-      let prev = vals[0] || 0;
-      out[0] = prev;
-      for (let i = 1; i < vals.length; i++) {
-        prev = vals[i] * k + prev * (1 - k);
-        out[i] = prev;
-      }
-      return out;
-    };
-    const closes = bars.map(b => b.close);
-    const ema12 = calcEmaArr(closes, 12);
-    const ema13 = calcEmaArr(closes, 13);
-    const ema26 = calcEmaArr(closes, 26);
-    const dif = closes.map((_, i) => ema12[i] - ema26[i]);
-    const dea = calcEmaArr(dif, 9);
-    const hist = dif.map((d, i) => d - dea[i]);
-
-    // Wilder ATR(14) 与原始强力指数 13-EMA
-    const trArr = bars.map((b, i) => {
-      if (i === 0) return Math.max(0.0001, b.high - b.low);
-      const pc = bars[i - 1].close;
-      return Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
-    });
-    const atr14 = new Array(bars.length);
-    atr14[0] = trArr[0];
-    for (let i = 1; i < bars.length; i++) {
-      atr14[i] = (atr14[i - 1] * 13 + trArr[i]) / 14;
-    }
-    const rawFi = bars.map((b, i) => (i === 0 ? 0 : (b.close - bars[i - 1].close) * (b.vol || 0)));
-    const fi13 = calcEmaArr(rawFi, 13);
-
-    bars.forEach((b, i) => {
-      b.ma10 = ma(10, i);
-      b.ma20 = ma(20, i);
-      b.ma50 = ma(50, i);
-      b.ma150 = ma(150, i);
-      b.ma200 = ma(200, i);
-      b.ema13 = ema13[i];
-      b.ema26 = ema26[i];
-      b.atr14 = atr14[i];
-      b.atrUp2 = ema26[i] + 2 * atr14[i];
-      b.atrLo2 = Math.max(0.001, ema26[i] - 2 * atr14[i]);
-      b.macdDif = dif[i];
-      b.macdDea = dea[i];
-      b.macdHist = hist[i];
-      b.fi13 = fi13[i];
-      if (i === 0) {
-        b.impulse = 'BLUE';
-      } else {
-        const eUp = ema13[i] > ema13[i - 1], eDn = ema13[i] < ema13[i - 1];
-        const hUp = hist[i] > hist[i - 1], hDn = hist[i] < hist[i - 1];
-        b.impulse = (eUp && hUp) ? 'GREEN' : ((eDn && hDn) ? 'RED' : 'BLUE');
-      }
-    });
-    klineData = bars.slice(-60);
+    }));
+    klineData = enrichDailyKlineBars(parsedBars, 60);
   }
 
   // 解析周 K 线（近 52 周展示，用完整 ~90 周预热计算斯泰恩 10 周神奇均线 & 30 周长底均线 & 20 周均量）

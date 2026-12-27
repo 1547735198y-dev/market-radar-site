@@ -72,6 +72,51 @@ function switchChartKSub(sub) {
   renderChartDrawer();
 }
 
+function switchSectorSpan(span) {
+  STATE.chart.sectorSpan = Number(span) === 120 ? 120 : 60;
+  STATE.chart.kFreq = 'day';
+  renderChartDrawer();
+}
+
+async function openSectorChartDrawer(industry) {
+  const secRows = ((STATE.data || {}).sector_rps_radar || {}).rows || [];
+  const sec = secRows.find(r => r.industry === industry) || { industry };
+  STATE.chart.open = true;
+  STATE.chart.replay = null;
+  STATE.chart.replayReveal = null;
+  STATE.chart.sector = sec;
+  STATE.chart.code6 = '';
+  STATE.chart.name = sec.industry || industry;
+  STATE.chart.tsCode = '';
+  STATE.chart.tab = 'kline';
+  STATE.chart.stopPrice = null;
+  STATE.chart.targetBuy = null;
+  STATE.chart.pivotPrice = null;
+  STATE.chart.stageMeta = null;
+  STATE.chart.loading = true;
+  STATE.chart.klineData = null;
+  STATE.chart.klineData120 = null;
+  STATE.chart.weeklyData = null;
+  renderChartDrawer();
+
+  try {
+    const res = await fetchSectorChartData(industry);
+    if (STATE.chart.open && STATE.chart.sector && STATE.chart.sector.industry === industry) {
+      STATE.chart.klineData = res.klineData;
+      STATE.chart.klineData120 = res.klineData120;
+      STATE.chart.weeklyData = res.weeklyData;
+      STATE.chart.loading = false;
+      renderChartDrawer();
+    }
+  } catch (e) {
+    if (STATE.chart.open && STATE.chart.sector && STATE.chart.sector.industry === industry) {
+      STATE.chart.loading = false;
+      renderChartDrawer();
+      toast('行业K线加载失败：' + (e.message || '请稍后重试'));
+    }
+  }
+}
+
 function openReplayDrawer(tradeId) {
   const priv = typeof getActivePrivateBundle === 'function' ? getActivePrivateBundle() : {};
   const rba = (priv.portfolio && priv.portfolio.journal_rba) || {};
@@ -84,6 +129,7 @@ function openReplayDrawer(tradeId) {
   let closeIdx = item.bars.findIndex(b => String(b.d8 || b.date.replace(/-/g, '')) >= closeD8);
   if (closeIdx < 0) closeIdx = item.bars.length - 1;
   STATE.chart.open = true;
+  STATE.chart.sector = null;
   STATE.chart.code6 = item.code6;
   STATE.chart.name = item.name;
   STATE.chart.tsCode = item.ts_code;
@@ -657,6 +703,95 @@ function renderChartDrawer() {
     return;
   }
 
+  if (cs.sector) {
+    const sec = cs.sector;
+    const kMode = cs.kMode || 'elder';
+    const kFreq = cs.kFreq || 'day';
+    const kSub = cs.kSub || 'vol';
+    const secSpan = cs.sectorSpan === 120 ? 120 : 60;
+    const kd = secSpan === 120 ? (cs.klineData120 || cs.klineData) : cs.klineData;
+    const wd = cs.weeklyData;
+    const lastBar = (kd && kd.length) ? kd[kd.length - 1] : null;
+    const atrPosNow = (lastBar && lastBar.ema26 && lastBar.atr14 > 0)
+      ? ((lastBar.close - lastBar.ema26) / lastBar.atr14).toFixed(1)
+      : null;
+    const tagsHtml = (sec.tags || []).slice(0, 4).map(t => typeof _tagBadge === 'function' ? _tagBadge(t) : `<span class="badge">${esc(t)}</span>`).join('');
+    const legendLeft = kFreq === 'week'
+      ? `<span><b style="color:#0d9488;">━</b> 10周均线</span><span><b style="color:var(--purple);">━</b> 30周长底线</span><span><b style="color:#f59e0b;">▮</b> ≥2.8x放量周</span>`
+      : (kMode === 'elder'
+        ? `<span>🚦<b style="color:#10b981;">绿多</b>/<b style="color:#3b82f6;">蓝转</b>/<b style="color:#e11d48;">红禁</b></span>`
+          + `<span><b style="color:var(--brand);">━</b>EMA13~26价值区</span>`
+          + `<span><b style="color:var(--up);">┅</b>±2ATR轨${atrPosNow != null ? `(${Number(atrPosNow) >= 0 ? '+' : ''}${atrPosNow})` : ''}</span>`
+        : (kMode === 'stage'
+          ? `<span><b style="color:var(--purple);">━</b>MA50</span><span><b style="color:var(--warn);">┅</b>MA150</span><span><b style="color:#64748b;">━</b>MA200</span>`
+          : `<span><b style="color:var(--warn);">━</b> MA10 ${lastBar && lastBar.ma10 ? lastBar.ma10.toFixed(1) : '—'}</span>`
+            + `<span><b style="color:var(--brand);">━</b> MA20 ${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(1) : '—'}</span>`
+            + `<span><b style="color:var(--purple);">━</b> MA50 ${lastBar && lastBar.ma50 ? lastBar.ma50.toFixed(1) : '—'}</span>`));
+
+    const svgHtml = cs.loading
+      ? '<div class="empty">正在加载行业等权指数 K 线数据…</div>'
+      : (kFreq === 'week'
+        ? renderWeeklyStageSVG(wd, null, null)
+        : renderKlineSVG(kd, null, null, null));
+
+    const leadersBar = (sec.leaders || []).length
+      ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">`
+        + `<span class="sub" style="font-size:11.2px;">👑 领头羊K线：</span>`
+        + sec.leaders.map(l =>
+          `<button class="leader-chip" onclick="openChartDrawer('${_jsArg(l.code6)}','${_jsArg(l.name)}','',null,false,'kline')"><b>${esc(l.name)}</b> <span class="sub mono">${l.rps50}/${l.rps120}</span></button>`
+        ).join('')
+        + `</div>`
+      : '';
+
+    const etfJump = sec.etf_code
+      ? `<button class="mini-action-btn" onclick="openChartDrawer('${_jsArg(sec.etf_code)}','${_jsArg(sec.etf_name)}','',null,false,'kline')">🔗 看关联ETF：${esc(sec.etf_name)} (${esc(sec.etf_code)}) 实时K线 ›</button>`
+      : '';
+
+    dr.innerHTML = `<div class="rt-hd">`
+      + `<div style="min-width:0;">`
+      + `<div style="font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+      + `<span>📊 ${esc(sec.industry)}</span>`
+      + `<span class="badge" style="background:var(--surface-2);color:var(--sub);margin:0;">等权行业指数 · ${sec.stock_count ?? '—'}只</span>`
+      + (lastBar ? `<span class="mono ${pCls(sec.ret1_pct)}" style="font-size:15.5px;">${lastBar.close.toFixed(2)} (${fPct(sec.ret1_pct)})</span>` : '')
+      + `</div>`
+      + `<div class="sub" style="font-size:11.2px;margin-top:3px;">RPS 20/50/120/250：<b class="mono">${sec.rps20 ?? '—'} / ${sec.rps50 ?? '—'} / ${sec.rps120 ?? '—'} / ${sec.rps250 ?? '—'}</b> · 5日 <b class="${pCls(sec.ret5_pct)}">${fPct(sec.ret5_pct)}</b> · 20日 <b class="${pCls(sec.ret20_pct)}">${fPct(sec.ret20_pct)}</b></div>`
+      + (tagsHtml ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${tagsHtml}</div>` : '')
+      + `</div>`
+      + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
+      + `</div>`
+      + `<div class="chart-legend">`
+      + `<div class="chart-legend-items" style="font-size:10.8px;">${legendLeft}</div>`
+      + `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">`
+      + `<div class="chart-scale-seg" title="切换周期：60日 / 120日 / 52周K">`
+      + `<button class="chart-scale-btn ${kFreq === 'day' && secSpan === 60 ? 'active' : ''}" onclick="switchSectorSpan(60)">60日</button>`
+      + `<button class="chart-scale-btn ${kFreq === 'day' && secSpan === 120 ? 'active' : ''}" onclick="switchSectorSpan(120)">120日</button>`
+      + `<button class="chart-scale-btn ${kFreq === 'week' ? 'active' : ''}" onclick="switchChartKFreq('week')">周线52W</button>`
+      + `</div>`
+      + (kFreq === 'day'
+        ? `<div class="chart-scale-seg" title="切换主图叠加">`
+          + `<button class="chart-scale-btn ${kMode === 'elder' ? 'active' : ''}" onclick="switchChartKMode('elder')">🎨埃尔德</button>`
+          + `<button class="chart-scale-btn ${kMode === 'stage' ? 'active' : ''}" onclick="switchChartKMode('stage')">🧙阶段</button>`
+          + `<button class="chart-scale-btn ${kMode === 'std' ? 'active' : ''}" onclick="switchChartKMode('std')">均线</button>`
+          + `</div>`
+          + `<div class="chart-scale-seg" title="切换副图指标">`
+          + `<button class="chart-scale-btn ${kSub === 'vol' ? 'active' : ''}" onclick="switchChartKSub('vol')">成交额</button>`
+          + `<button class="chart-scale-btn ${kSub === 'macd' ? 'active' : ''}" onclick="switchChartKSub('macd')">MACD柱</button>`
+          + `<button class="chart-scale-btn ${kSub === 'fi13' ? 'active' : ''}" onclick="switchChartKSub('fi13')">强力指数</button>`
+          + `</div>`
+        : '')
+      + `</div></div>`
+      + `<div class="chart-svg-box">${svgHtml}</div>`
+      + `<div class="chart-kpis">`
+      + `<div class="stat-pill"><span>最新点位 (基准1000)</span><b class="mono">${lastBar ? lastBar.close.toFixed(2) : '—'}</b></div>`
+      + `<div class="stat-pill"><span>行业当日成交额</span><b class="mono">${lastBar ? lastBar.vol.toFixed(1) + '亿' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>距250日高点</span><b class="mono ${pCls(sec.dd250_pct)}">${sec.dd250_pct != null ? sec.dd250_pct + '%' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>20日均线</span><b class="mono">${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(2) : '—'}</b></div>`
+      + `</div>`
+      + leadersBar
+      + (etfJump ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">${etfJump}<span class="sub" style="font-size:11px;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</span></div>` : `<div class="sub" style="margin-top:8px;font-size:11px;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</div>`);
+    return;
+  }
+
   const md = cs.minData;
   const kd = cs.klineData;
   const wd = cs.weeklyData;
@@ -805,6 +940,7 @@ async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh, ini
     : (wItem && wItem.stopPrice != null ? Number(wItem.stopPrice) : null);
 
   STATE.chart.open = true;
+  STATE.chart.sector = null;
   STATE.chart.replay = null;
   STATE.chart.replayReveal = null;
   STATE.chart.code6 = c6;
@@ -853,6 +989,7 @@ function switchChartTab(tab) {
 
 function closeChartDrawer() {
   STATE.chart.open = false;
+  STATE.chart.sector = null;
   renderChartDrawer();
 }
 

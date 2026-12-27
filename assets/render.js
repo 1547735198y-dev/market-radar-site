@@ -3506,7 +3506,7 @@ function renderSectorEtfRadar() {
       const cardAccent = s.three_red ? 'hot-etf' : ((s.first_one_red || s.first_early20) ? 'early-etf' : '');
       const etfBridge = s.etf_code
         ? `<div class="etf-bridge">`
-          + `<span>🔗 <b>${esc(s.etf_name)}</b> <span class="mono">${s.etf_code}</span>`
+          + `<span class="clickable-title" title="点击查看 ${esc(s.etf_name)} 实时K线" onclick="openChartDrawer('${_jsArg(s.etf_code)}','${_jsArg(s.etf_name)}','',null,false,'kline')">🔗 <b>${esc(s.etf_name)}</b> <span class="mono">${s.etf_code}</span>`
           + (s.etf_pct != null ? ` · <b class="${pCls(s.etf_pct)}">${fPct(s.etf_pct)}</b>` : '')
           + (s.etf_net_5d != null ? ` · 5日<b class="${pCls(s.etf_net_5d)}">${Number(s.etf_net_5d) >= 0 ? '+' : ''}${Number(s.etf_net_5d).toFixed(1)}亿</b>` : '')
           + `</span>`
@@ -3524,8 +3524,9 @@ function renderSectorEtfRadar() {
         + `<div class="sc-row1">`
         + `<div class="sc-left">`
         + `<span class="sc-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span>`
-        + `<span class="sc-name">${esc(s.industry)}</span>`
+        + `<span class="sc-name clickable-title" title="点击查看 ${esc(s.industry)} 行业等权指数K线图" onclick="openSectorChartDrawer('${_jsArg(s.industry)}')">${esc(s.industry)}</span>`
         + `<span class="sc-code">${s.stock_count}只</span>`
+        + `<button class="sec-kline-btn" title="查看 ${esc(s.industry)} 等权指数日线与52周K线" onclick="openSectorChartDrawer('${_jsArg(s.industry)}')">📈 K线</button>`
         + `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px;">${tagsHtml || '<span class="sub" style="font-size:11px;">等权行业指数</span>'}</div>`
         + `</div>`
         + `<div class="sc-right">`

@@ -838,6 +838,24 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .sec-kline-btn {
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--brand);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .sec-kline-btn:hover {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+  }
   .leader-row {
     display: flex;
     flex-wrap: wrap;
