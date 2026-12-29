@@ -283,7 +283,7 @@ function initTheme() {
 }
 function switchTab(tab) {
   STATE.tab = tab;
-  ['overview', 'sector_etf', 'boshi', 'amount', 'portfolio', 'briefs'].forEach(t => {
+  ['overview', 'ring2027', 'sector_etf', 'boshi', 'amount', 'portfolio', 'briefs'].forEach(t => {
     const el = $('tab-' + t);
     if (el) el.classList.toggle('hidden', t !== tab);
   });
@@ -4437,6 +4437,7 @@ function renderAll() {
   if (STATE.data) {
     renderOverview();
     if (typeof renderOverviewSentimentBar === 'function') renderOverviewSentimentBar();
+    if (typeof renderRing2027 === 'function') renderRing2027();
     renderSectorEtfRadar();
     renderBoshi();
     renderAmount();
@@ -4448,6 +4449,7 @@ function renderAll() {
   }
   renderAutoHub();
   renderPortfolioTab();
+  if (typeof renderRing2027 === 'function') renderRing2027();
   if (typeof renderCorpusCalibBox === 'function') renderCorpusCalibBox();
   renderBriefs();
   if (!isPrivateLocked() && typeof onPrivateVaultUnlocked === 'function') onPrivateVaultUnlocked();
@@ -4917,7 +4919,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=20').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=22').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {

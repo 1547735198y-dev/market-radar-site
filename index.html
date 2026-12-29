@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="./icons/favicon-64.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
-<link rel="stylesheet" href="./assets/styles.css?v=21" />
+<link rel="stylesheet" href="./assets/styles.css?v=22" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -48,6 +48,10 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
       指挥总览
     </button>
+    <button class="desk-tab" data-tab="ring2027">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+      2027十环作战台
+    </button>
     <button class="desk-tab" data-tab="sector_etf">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
       行业ETF雷达
@@ -72,6 +76,7 @@
 
   <!-- TAB 1: V3 机构级 Bento 指挥总览 -->
   <section id="tab-overview">
+    <div id="ovRing2027Banner" class="hidden"></div>
     <div class="bento-hero">
       <div id="taoMidHero"></div>
       <div class="dual-deck" id="overviewRightDeck"></div>
@@ -163,6 +168,17 @@
         <div class="plate-grid" id="plateGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));"></div>
       </div>
     </div>
+  </section>
+
+  <!-- TAB 2027: 杨玉 2027 十环攻守合龙作战台 -->
+  <section id="tab-ring2027" class="hidden">
+    <div id="ring2027Hero"></div>
+    <div class="card" id="ring2027TimelineCard"></div>
+    <div class="card" id="ring2027AllocCard"></div>
+    <div class="card" id="ring2027L1Card"></div>
+    <div class="card" id="ring2027SopCard"></div>
+    <div class="card" id="ring2027L2Card"></div>
+    <div class="card" id="ring2027L3Card"></div>
   </section>
 
   <!-- TAB 2: 行业ETF雷达 -->
@@ -552,6 +568,7 @@
 
 <nav class="bottom-nav" id="bottomNav">
   <button class="bnav-btn active" data-tab="overview"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span>总览</span></button>
+  <button class="bnav-btn" data-tab="ring2027"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span><span>十环</span></button>
   <button class="bnav-btn" data-tab="sector_etf"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg></span><span>ETF</span></button>
   <button class="bnav-btn" data-tab="boshi"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span>攻守</span></button>
   <button class="bnav-btn" data-tab="amount"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span><span>资金</span></button>
@@ -568,9 +585,10 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=21"></script>
-<script src="./assets/features.js?v=21"></script>
-<script src="./assets/vaults.js?v=21"></script>
-<script src="./assets/render.js?v=21"></script>
+<script src="./assets/live.js?v=22"></script>
+<script src="./assets/features.js?v=22"></script>
+<script src="./assets/vaults.js?v=22"></script>
+<script src="./assets/ring2027.js?v=22"></script>
+<script src="./assets/render.js?v=22"></script>
 </body>
 </html>
