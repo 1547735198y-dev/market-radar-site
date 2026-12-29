@@ -1107,6 +1107,8 @@ function removeWatchItem(code6) {
 function editWatchTargets(code6) {
   const item = (STATE.watchlist || []).find(w => w.code6 === code6);
   if (!item) return;
+  STATE.watchFormOpen = true;
+  renderWatchlistCard();
   if ($('watchCodeInp')) $('watchCodeInp').value = item.code6;
   if ($('watchNameInp')) $('watchNameInp').value = item.name || '';
   if ($('watchBuyInp')) $('watchBuyInp').value = item.buyPrice != null ? item.buyPrice : '';
@@ -1115,10 +1117,16 @@ function editWatchTargets(code6) {
   toast(`已载入 ${item.name || item.code6} 到上方输入框，修改后点「保存」即可更新`);
 }
 
+function toggleWatchFormOpen() {
+  STATE.watchFormOpen = !STATE.watchFormOpen;
+  renderWatchlistCard();
+}
+
 function renderWatchlistCard() {
   const el = $('watchlistCardBox');
   if (!el) return;
   const list = STATE.watchlist || [];
+  const showForm = !!STATE.watchFormOpen;
   const itemsHtml = list.length ? list.map(w => {
     const lq = STATE.liveQuotes[w.code6];
     const dispName = (w.name && w.name !== w.code6) ? w.name : ((lq && lq.name) || w.code6);
@@ -1163,22 +1171,28 @@ function renderWatchlistCard() {
       + `<button class="chart-btn" onclick="removeWatchItem('${_jsArg(w.code6)}')">✕</button>`
       + `</span></div>`
       + `</div>`;
-  }).join('') : `<div class="sub" style="font-size:0.8125rem;padding:4px 0;">暂无自选观察标的。在上方输入 6 位代码添加，或在任意股票/ETF 卡片右下角点击 <b>☆</b> 一键收藏，盘中每 15 秒自动比对目标低吸价与止损位。</div>`;
+  }).join('') : '';
 
-  el.innerHTML = `<div class="watch-card">`
-    + `<div class="card-hd" style="margin-bottom:4px;flex-wrap:wrap;">`
-    + `<div class="card-title">🎯 盘中观察自选盯盘池 <span class="badge b-brand">${list.length} 只</span></div>`
-    + `<span class="card-meta">纯本地存储 · 到价自动顶部预警</span>`
+  const formHtml = showForm
+    ? `<div class="watch-form">`
+      + `<input class="watch-inp" id="watchCodeInp" maxlength="6" placeholder="6位代码(如600428)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
+      + `<input class="watch-inp" id="watchNameInp" placeholder="名称(可留空自动补)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
+      + `<input class="watch-inp" id="watchBuyInp" type="number" step="0.001" placeholder="目标低吸价" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
+      + `<input class="watch-inp" id="watchPivotInp" type="number" step="0.001" placeholder="突破中轴价(欧奈尔)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
+      + `<input class="watch-inp" id="watchStopInp" type="number" step="0.001" placeholder="止损警报价" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
+      + `<button class="mini-action-btn" style="min-height:2.15rem;padding:0 12px;" onclick="addWatchlistFromForm()">+ 保存盯盘</button>`
+      + `</div>`
+    : '';
+
+  el.innerHTML = `<div class="watch-card" style="padding:${!list.length && !showForm ? '10px 14px' : '13px 15px'};">`
+    + `<div class="card-hd" style="margin-bottom:${list.length || showForm ? '6px' : '0'};flex-wrap:wrap;">`
+    + `<div class="card-title">🎯 盘中观察自选盯盘池 <span class="badge b-brand">${list.length} 只</span>${!list.length && !showForm ? '<span class="sub" style="font-size:0.78125rem;font-weight:500;">可点卡片 ☆ 收藏或手动设到价预警</span>' : ''}</div>`
+    + `<div style="display:flex;align-items:center;gap:6px;">`
+    + `<button class="mini-action-btn" type="button" onclick="toggleWatchFormOpen()">${showForm ? '收起录入 ▴' : '+ 添加盯盘标的'}</button>`
     + `</div>`
-    + `<div class="watch-form">`
-    + `<input class="watch-inp" id="watchCodeInp" maxlength="6" placeholder="6位代码(如600428)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
-    + `<input class="watch-inp" id="watchNameInp" placeholder="名称(可留空自动补)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
-    + `<input class="watch-inp" id="watchBuyInp" type="number" step="0.001" placeholder="目标低吸价" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
-    + `<input class="watch-inp" id="watchPivotInp" type="number" step="0.001" placeholder="突破中轴价(欧奈尔)" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
-    + `<input class="watch-inp" id="watchStopInp" type="number" step="0.001" placeholder="止损警报价" onkeydown="if(event.key==='Enter')addWatchlistFromForm()" />`
-    + `<button class="mini-action-btn" style="height:34px;padding:0 12px;" onclick="addWatchlistFromForm()">+ 保存盯盘</button>`
     + `</div>`
-    + `<div class="watch-grid">${itemsHtml}</div>`
+    + formHtml
+    + (list.length ? `<div class="watch-grid">${itemsHtml}</div>` : '')
     + `</div>`;
 }
 

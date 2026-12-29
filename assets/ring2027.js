@@ -123,15 +123,24 @@ function renderOverviewRing2027Banner() {
     }
   }
 
-  el.innerHTML = `<div class="r27-ov-banner" style="border-left:4px solid ${rc.main};" onclick="switchTab('ring2027')">`
+  const l1w = Math.round(Number(ap.l1_ratio || 0.35) * 100);
+  const chw = Math.round(Number(ap.standby_cash_min_ratio || 0.55) * 100);
+  const l2w = Math.round(Number(ap.l2_cap_ratio || 0.10) * 100);
+  const l3w = Math.max(0, 100 - l1w - chw - l2w);
+  const miniStack = `<span style="display:inline-flex;width:88px;height:8px;border-radius:99px;overflow:hidden;vertical-align:middle;border:1px solid var(--border);">`
+    + `<i style="width:${l1w}%;background:#0284c7;"></i>`
+    + `<i style="width:${chw}%;background:#059669;"></i>`
+    + `<i style="width:${l2w}%;background:#4f46e5;"></i>`
+    + `<i style="width:${l3w}%;background:#ea580c;"></i>`
+    + `</span>`;
+
+  el.innerHTML = `<div class="r27-ov-banner" style="border-left:4px solid ${rc.main};padding:8px 13px;" onclick="switchTab('ring2027')">`
     + `<div class="r27-ov-left">`
     + `<span class="r27-lvl-chip" style="background:${rc.bg};color:${rc.main};">🎯 2027十环 · ${esc(th.regime_tag || '【0级】')}${esc(th.regime_name || '')}</span>`
     + `${buyBadge}${auditChip}`
-    + `<span class="r27-ov-kv">宽基MA20 <b>${th.bull_count ?? 0}/${th.valid_indices ?? 6}</b></span>`
-    + `<span class="r27-ov-kv">BIAS60 300 <b class="mono">${Number(th.hs300_bias60_pct || 0) >= 0 ? '+' : ''}${Number(th.hs300_bias60_pct || 0).toFixed(1)}%</b> / 创 <b class="mono">${Number(th.cyb_bias60_pct || 0) >= 0 ? '+' : ''}${Number(th.cyb_bias60_pct || 0).toFixed(1)}%</b></span>`
-    + `<span class="r27-ov-kv">配比：L1 <b>${_r27Wan(ap.l1_rmb)}</b> · 现金 <b>≥${_r27Wan(ap.standby_cash_min_rmb)}</b> · L2 <b>≤${_r27Wan(ap.l2_cap_rmb)}</b>(${l2s.above_ma20_count || 0}只多) · L3 <b>≤${_r27Wan(ap.l3_cap_rmb)}</b>(${l3s.five_dim_broad_count || 0}只入池)</span>`
+    + `<span class="r27-ov-kv" style="display:inline-flex;align-items:center;gap:6px;">${miniStack} <span>L1 <b>${_r27Wan(ap.l1_rmb)}</b> · 现金 <b>≥${_r27Wan(ap.standby_cash_min_rmb)}</b> · 进攻 <b>≤${_r27Wan((ap.l2_cap_rmb || 0) + (ap.l3_cap_rmb || 0))}</b></span></span>`
     + `</div>`
-    + `<button class="r27-jump-btn" type="button" onclick="event.stopPropagation();switchTab('ring2027')">进入十环作战台 ›</button>`
+    + `<button class="r27-jump-btn" type="button" onclick="event.stopPropagation();switchTab('ring2027')">十环作战台 ›</button>`
     + `</div>`;
 }
 
@@ -1337,7 +1346,7 @@ function renderRing2027AuditCard(s27) {
   const simPanelHtml = RING2027_UI.auditSimOpen ? (
     `<div class="r27-aud-sim-box">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">`
-    + `<div><b>🧪 下单前防手痒违纪预演 & 本地 CSV/JSON 免上传体检</b> <span class="sub" style="font-size:11.2px;">（100% 浏览器内存运算，${locked ? '当前基于 15.76万标准底本沙盘' : '当前基于您已解锁的真实持仓底本'}）</span></div>`
+    + `<div><b>🧪 下单前防手痒违纪预演 & 本地 CSV/JSON 免上传体检</b> <span class="sub" style="font-size:0.78125rem;">（100% 浏览器内存运算，${locked ? '当前基于 15.76万标准底本沙盘' : '当前基于您已解锁的真实持仓底本'}）</span></div>`
     + `<div style="display:flex;gap:6px;flex-wrap:wrap;">`
     + `<label class="mini-action-btn" style="cursor:pointer;margin:0;">📂 导入持仓 CSV/JSON<input type="file" accept=".csv,.json" style="display:none" onchange="handleRing2027AuditFileImport(this)" /></label>`
     + (RING2027_UI.auditCustomReport ? `<button class="mini-action-btn" type="button" onclick="resetRing2027AuditSim()">↺ 退出模拟恢复实盘</button>` : '')
@@ -1361,9 +1370,9 @@ function renderRing2027AuditCard(s27) {
       + `<div class="r27-unlock-inline">`
       + `<span>🔒 <b>今日实盘十环宪法体检卡已通过 AES-256-GCM 加密保护</b>（输入个人口令一键解锁得分、红黄绿灯、逐股止损锚与明日条件单）：</span>`
       + `<input type="password" id="lockPassInput_r27" placeholder="输入个人解锁口令…" onkeydown="if(event.key==='Enter')submitBriefUnlock('r27')" />`
-      + `<label style="font-size:11.5px;color:var(--sub);display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="lockRemember_r27" checked /> 本机记住30天</label>`
+      + `<label style="font-size:0.8125rem;color:var(--sub);display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="lockRemember_r27" checked /> 本机记住30天</label>`
       + `<button class="icon-btn primary" id="lockSubmitBtn_r27" type="button" onclick="submitBriefUnlock('r27')">🔓 解锁今日体检卡</button>`
-      + `<span id="lockErr_r27" class="up" style="font-size:11.5px;font-weight:700;"></span>`
+      + `<span id="lockErr_r27" class="up" style="font-size:0.8125rem;font-weight:700;"></span>`
       + `</div>`;
     return;
   }
@@ -1401,9 +1410,9 @@ function renderRing2027AuditCard(s27) {
       + `<div style="flex:1;min-width:0;">`
       + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">`
       + `<span><span class="badge ${pBadge}" style="margin-right:5px;">${esc(it.priority)}</span><b>${esc(it.code)} ${esc(it.name)}</b> → <b class="${it.priority === 'P0' ? 'up' : ''}">${esc(it.action)}</b></span>`
-      + `<span class="mono sub" style="font-size:11.2px;">${it.amount > 0 ? '约 ¥' + _r27Money(it.amount) + ' · ' : ''}${esc(it.timeline || '')}</span>`
+      + `<span class="mono sub" style="font-size:0.78125rem;">${it.amount > 0 ? '约 ¥' + _r27Money(it.amount) + ' · ' : ''}${esc(it.timeline || '')}</span>`
       + `</div>`
-      + `<div class="sub" style="font-size:11.3px;margin-top:2px;">依据：${esc(it.reason || '')}</div>`
+      + `<div class="sub" style="font-size:0.78125rem;margin-top:2px;">依据：${esc(it.reason || '')}</div>`
       + `</div>`
       + `</label>`;
   }).join('') : '<div class="r27-reb-strip" style="border-left-color:var(--down);">✅ 当前持仓零违纪整改项，全员条件单在线，继续稳健持有。</div>';
@@ -1463,11 +1472,11 @@ function renderRing2027AuditCard(s27) {
     + `<div class="r27-aud-ring-box">`
     + `<div class="r27-aud-ring-wrap">`
     + `<svg viewBox="0 0 92 92" width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--border)" stroke-width="8.5" /><circle cx="46" cy="46" r="${r}" fill="none" stroke="${sCol}" stroke-width="8.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOff.toFixed(2)}" transform="rotate(-90 46 46)" /></svg>`
-    + `<div class="r27-aud-ring-center"><span class="r27-aud-score" style="color:${sCol}">${score}</span><span class="sub" style="font-size:10px;font-weight:700;">宪法分</span></div>`
+    + `<div class="r27-aud-ring-center"><span class="r27-aud-score" style="color:${sCol}">${score}</span><span class="sub" style="font-size:0.75rem;font-weight:700;">宪法分</span></div>`
     + `</div>`
     + `<div>`
     + `<div class="r27-aud-grade" style="color:${sCol}">${esc(report.grade || '—')} 级 · ${esc(report.grade_desc || '')}</div>`
-    + `<div class="sub" style="font-size:11.5px;">审计日 <b class="mono">${esc(report.audit_date || '')}</b> · 生效档位 <b>${esc(report.regime_tag || '')}</b></div>`
+    + `<div class="sub" style="font-size:0.8125rem;">审计日 <b class="mono">${esc(report.audit_date || '')}</b> · 生效档位 <b>${esc(report.regime_tag || '')}</b></div>`
     + `<div class="r27-pill-strip" style="justify-content:flex-start;margin-top:5px;">`
     + `<span class="pill down">🟢 合规 ${report.green_count ?? 0} 环</span>`
     + `<span class="pill">🟡 警戒 ${report.yellow_count ?? 0} 环</span>`

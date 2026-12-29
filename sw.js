@@ -1,16 +1,16 @@
-/* A股复盘雷达 PWA Service Worker v24 — 2027十环作战台集成盘后宪法体检器v3.0与下单前违纪预演 */
-const CACHE_NAME = 'market-radar-pwa-v24';
+/* A股复盘雷达 PWA Service Worker v25 — 图文并茂视觉仪表盘 + 丝滑悬停微交互 + 3秒作战焦点 */
+const CACHE_NAME = 'market-radar-pwa-v25';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=24',
-  './assets/live.js?v=24',
-  './assets/features.js?v=24',
-  './assets/vaults.js?v=24',
-  './assets/ring2027.js?v=24',
-  './assets/render.js?v=24',
+  './assets/styles.css?v=25',
+  './assets/live.js?v=25',
+  './assets/features.js?v=25',
+  './assets/vaults.js?v=25',
+  './assets/ring2027.js?v=25',
+  './assets/render.js?v=25',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

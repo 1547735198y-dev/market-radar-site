@@ -916,6 +916,20 @@ async function openChartEyeModal() {
   }
 }
 
+async function openChartEyeCardDirect(cardId) {
+  VAULT_CACHE.ceOpen = true;
+  renderChartEyeModal();
+  if (!VAULT_CACHE.corpusSentiment) {
+    await ensureCorpusSentiment();
+  }
+  const cs = VAULT_CACHE.corpusSentiment;
+  const hit = cs && cs.chart_eye_gallery && Array.isArray(cs.chart_eye_gallery.cards)
+    ? cs.chart_eye_gallery.cards.find(x => x.card_id === cardId)
+    : null;
+  VAULT_CACHE.ceZoomCard = hit || null;
+  renderChartEyeModal();
+}
+
 function closeChartEyeModal() {
   VAULT_CACHE.ceOpen = false;
   VAULT_CACHE.ceZoomCard = null;
