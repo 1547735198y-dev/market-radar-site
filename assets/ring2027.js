@@ -5,7 +5,14 @@ const RING2027_UI = {
   previewKey: 'active',
   showFullMatrix: false,
   l2Filter: 'all',
-  l3Filter: 'all'
+  l3Filter: 'all',
+  auditShowAllRules: false,
+  auditShowHoldings: true,
+  auditSimOpen: false,
+  auditUseLiveRecalc: false,
+  auditCustomReport: null,
+  auditBaselineScore: null,
+  auditSimLabel: ''
 };
 
 const RING2027_REGIME_COLORS = {
@@ -107,11 +114,19 @@ function renderOverviewRing2027Banner() {
   const buyBadge = ap.allow_new_buy
     ? '<span class="pill down">✅ 允许按预案试仓</span>'
     : '<span class="pill up">🔒 锁死新开买单</span>';
+  let auditChip = '';
+  if (!(typeof isPrivateLocked === 'function' && isPrivateLocked())) {
+    const ca = STATE.briefs && STATE.briefs.constitution_audit;
+    if (ca && typeof ca.score === 'number') {
+      const aCls = (ca.score < 60 || ca.lockout_triggered) ? 'up' : (ca.score < 85 ? '' : 'down');
+      auditChip = `<span class="pill ${aCls}">⚖️ 宪法体检 <b>${ca.score}分·${esc(ca.grade || '')}级</b></span>`;
+    }
+  }
 
   el.innerHTML = `<div class="r27-ov-banner" style="border-left:4px solid ${rc.main};" onclick="switchTab('ring2027')">`
     + `<div class="r27-ov-left">`
     + `<span class="r27-lvl-chip" style="background:${rc.bg};color:${rc.main};">🎯 2027十环 · ${esc(th.regime_tag || '【0级】')}${esc(th.regime_name || '')}</span>`
-    + `${buyBadge}`
+    + `${buyBadge}${auditChip}`
     + `<span class="r27-ov-kv">宽基MA20 <b>${th.bull_count ?? 0}/${th.valid_indices ?? 6}</b></span>`
     + `<span class="r27-ov-kv">BIAS60 300 <b class="mono">${Number(th.hs300_bias60_pct || 0) >= 0 ? '+' : ''}${Number(th.hs300_bias60_pct || 0).toFixed(1)}%</b> / 创 <b class="mono">${Number(th.cyb_bias60_pct || 0) >= 0 ? '+' : ''}${Number(th.cyb_bias60_pct || 0).toFixed(1)}%</b></span>`
     + `<span class="r27-ov-kv">配比：L1 <b>${_r27Wan(ap.l1_rmb)}</b> · 现金 <b>≥${_r27Wan(ap.standby_cash_min_rmb)}</b> · L2 <b>≤${_r27Wan(ap.l2_cap_rmb)}</b>(${l2s.above_ma20_count || 0}只多) · L3 <b>≤${_r27Wan(ap.l3_cap_rmb)}</b>(${l3s.five_dim_broad_count || 0}只入池)</span>`
@@ -672,6 +687,810 @@ function renderRing2027L3(s27) {
     + `<div class="card-grid-2">${cardsHtml}</div>`;
 }
 
+/* 11. 十环宪法盘后体检器 v3.0（AES-256-GCM 自动加密上云 + 网页纯前端实时重算 & 下单前违纪预演器） */
+const R27_PHARMA_RE = /医药|制药|中药|生物|医疗|疫苗|创新药|诊断|CXO|康德|新药|迈瑞|恒瑞|爱尔/i;
+const R27_HERO_COOLDOWN_SET = new Set(['513120', '002460', '300442', '159971', '603259']);
+const R27_BLACKLIST_SET = new Set(['002273', '605358', '513180']);
+const R27_BROAD_SECTORS = new Set(['红利/低波压舱', '宽基指数', '海外宽基/美股', '债券/货币', '黄金/商品']);
+const R27_SECTOR_HINTS = {
+  '512890': '红利/低波压舱', '510880': '红利/低波压舱', '515080': '红利/低波压舱', '515180': '红利/低波压舱',
+  '513630': '红利/低波压舱', '511260': '债券/货币', '511360': '债券/货币', '518880': '黄金/商品',
+  '159915': '宽基指数', '159971': '宽基指数', '510300': '宽基指数', '510500': '宽基指数', '512050': '宽基指数', '588000': '宽基指数',
+  '513100': '海外宽基/美股', '159501': '海外宽基/美股', '513500': '海外宽基/美股', '159509': '海外科技/纳指',
+  '513120': '医药/创新药', '589720': '医药/创新药', '512010': '医药/创新药', '603259': '医药/创新药', '603127': '医药/创新药',
+  '588170': '半导体/芯片', '588200': '半导体/芯片', '512480': '半导体/芯片', '159995': '半导体/芯片', '605358': '半导体/芯片',
+  '515030': '新能源', '516160': '新能源', '159755': '新能源', '002460': '新能源',
+  '300308': 'AI/算力通信', '300442': 'AI/算力通信', '515880': 'AI/算力通信', '562500': 'AI/机器人',
+  '513180': '港股科技', '513330': '港股科技', '512880': '银行/金融', '512400': '有色/周期'
+};
+
+function clearRing2027AuditPrivateMemory() {
+  RING2027_UI.auditUseLiveRecalc = false;
+  RING2027_UI.auditCustomReport = null;
+  RING2027_UI.auditBaselineScore = null;
+  RING2027_UI.auditSimLabel = '';
+}
+
+function _r27RemStorageKey(d8) {
+  return 'radar_r27_rem_' + String(d8 || 'latest');
+}
+
+function toggleRing2027RemItem(idx, checked) {
+  const d8 = (STATE.data && STATE.data.view_date) || 'latest';
+  try {
+    const raw = safeGet(_r27RemStorageKey(d8));
+    const mp = raw ? (JSON.parse(raw) || {}) : {};
+    mp[String(idx)] = !!checked;
+    safeSet(_r27RemStorageKey(d8), JSON.stringify(mp));
+  } catch (_) {}
+  if (STATE.data && STATE.data.system_2027) renderRing2027AuditCard(STATE.data.system_2027);
+}
+
+function toggleRing2027AuditRules() {
+  RING2027_UI.auditShowAllRules = !RING2027_UI.auditShowAllRules;
+  if (STATE.data && STATE.data.system_2027) renderRing2027AuditCard(STATE.data.system_2027);
+}
+
+function toggleRing2027AuditHoldings() {
+  RING2027_UI.auditShowHoldings = !RING2027_UI.auditShowHoldings;
+  if (STATE.data && STATE.data.system_2027) renderRing2027AuditCard(STATE.data.system_2027);
+}
+
+function toggleRing2027AuditSimPanel() {
+  RING2027_UI.auditSimOpen = !RING2027_UI.auditSimOpen;
+  if (STATE.data && STATE.data.system_2027) renderRing2027AuditCard(STATE.data.system_2027);
+}
+
+function runRing2027LiveRecalc() {
+  if (typeof isPrivateLocked === 'function' && isPrivateLocked()) {
+    toast('🔒 请先输入口令解锁实盘持仓');
+    return;
+  }
+  RING2027_UI.auditCustomReport = null;
+  RING2027_UI.auditSimLabel = '';
+  RING2027_UI.auditUseLiveRecalc = !RING2027_UI.auditUseLiveRecalc;
+  if (STATE.data && STATE.data.system_2027) renderRing2027AuditCard(STATE.data.system_2027);
+  toast(RING2027_UI.auditUseLiveRecalc ? '⚡ 已按最新盘中实时价重新计算十环体检分' : '↺ 已切换回系统盘后权威体检快照');
+}
+
+function resetRing2027AuditSim() {
+  RING2027_UI.auditCustomReport = null;
+  RING2027_UI.auditBaselineScore = null;
+  RING2027_UI.auditSimLabel = '';
+  RING2027_UI.auditUseLiveRecalc = false;
+  if (STATE.data && STATE.data.system_2027) renderRing2027AuditCard(STATE.data.system_2027);
+  toast('↺ 已恢复默认实盘体检视图');
+}
+
+function _r27LookupSecurityMeta(code6, fallbackName) {
+  const c6 = String(code6 || '').replace(/\D/g, '').padStart(6, '0');
+  const d = STATE.data || {};
+  const s27 = d.system_2027 || {};
+  let name = String(fallbackName || '').trim();
+  let close = 0, ma20 = 0, qdiiPrem = null, sector = R27_SECTOR_HINTS[c6] || '';
+
+  const l1List = (s27.l1_ballast_plan && s27.l1_ballast_plan.l1_items) || [];
+  const l2List = (s27.l2_etf_horse_race && s27.l2_etf_horse_race.rows) || [];
+  const l3List = (s27.l3_candidates && s27.l3_candidates.candidate_rows) || [];
+  const etfRps = (d.industry_etf_rps && d.industry_etf_rps.rows) || [];
+  const rotRows = (d.etf_rotation && d.etf_rotation.rows) || [];
+  const topAmt = d.top_amount || [];
+
+  for (const r of [...l2List, ...l1List]) {
+    if (String(r.code6) === c6) {
+      name = name || r.name || '';
+      close = close || Number(r.close || 0);
+      ma20 = ma20 || Number(r.ma20 || 0);
+      if (r.qdii_premium_pct != null) qdiiPrem = Number(r.qdii_premium_pct);
+      sector = sector || r.cluster || '';
+    }
+  }
+  for (const r of etfRps) {
+    if (String(r.code6) === c6) {
+      name = name || r.name || '';
+      close = close || Number(r.close || 0);
+      if (!ma20 && r.close && r.ext_ma20_pct != null) {
+        ma20 = Number(r.close) / (1 + Number(r.ext_ma20_pct) / 100);
+      }
+      sector = sector || r.theme || r.cluster || '';
+    }
+  }
+  for (const r of rotRows) {
+    if (String(r.code6) === c6) {
+      name = name || r.name || '';
+      close = close || Number(r.close || 0);
+      ma20 = ma20 || Number(r.ma20 || 0);
+      if (qdiiPrem == null && r.premium_pct != null) qdiiPrem = Number(r.premium_pct);
+    }
+  }
+  for (const r of [...l3List, ...topAmt]) {
+    if (String(r.code6) === c6) {
+      name = name || r.name || '';
+      close = close || Number(r.close || 0);
+      ma20 = ma20 || Number(r.ma20 || 0);
+      sector = sector || r.industry || '';
+    }
+  }
+  const isEtf = /^(51|56|58|15|16)/.test(c6) || /ETF|LOF/i.test(name);
+  const isCashEq = RING2027_CASH_EQ_SET.has(c6);
+  const layer = RING2027_L1_CODE_SET.has(c6) ? 'L1' : (isEtf ? 'L2' : 'L3');
+  if (!sector) {
+    if (isCashEq) sector = '债券/货币';
+    else if (layer === 'L1') sector = '红利/低波压舱';
+    else if (R27_PHARMA_RE.test(name)) sector = '医药/创新药';
+    else sector = isEtf ? '行业ETF' : '个股赛道';
+  }
+  return { code: c6, name: name || c6, close, ma20, qdiiPrem, sector, isEtf, isCashEq, layer };
+}
+
+function onRing2027SimCodeInput(val) {
+  const clean = String(val || '').replace(/\D/g, '');
+  if (clean.length !== 6) return;
+  const meta = _r27LookupSecurityMeta(clean, '');
+  const pxEl = $('r27SimPrice');
+  const nmEl = $('r27SimName');
+  if (nmEl && meta.name && meta.name !== clean) nmEl.value = meta.name;
+  if (pxEl && meta.close > 0 && (!pxEl.value || Number(pxEl.dataset.autofill || 0) === 1)) {
+    pxEl.value = meta.close.toFixed(meta.isEtf ? 3 : 2);
+    pxEl.dataset.autofill = '1';
+  }
+}
+
+/* 纯浏览器本地内存版 v3.0 十环宪法体检引擎（与 constitution_audit.py 权重/阈值 100% 对齐） */
+function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
+  const ctx = simCtx || {};
+  const ap = (s27 && s27.allocation_plan) || {};
+  const th = (s27 && s27.thermometer) || {};
+  const lvl = Number(th.regime_level ?? ap.regime_level ?? 0);
+  const allowBuy = !!ap.allow_new_buy;
+  const attackCapRatio = Number(ap.attack_cap_ratio ?? 0);
+  const standbyMinRatio = Number(ap.standby_cash_min_ratio ?? 0.65);
+  const l1TargetRatio = Number(ap.l1_ratio ?? 0.35);
+  const stockStopPct = lvl <= 1 ? 0.05 : 0.07;
+  const etfStopPct = lvl <= 1 ? 0.045 : 0.05;
+
+  const avail = Math.max(0, Number(rawPort.available_funds || 0));
+  const rawList = Array.isArray(rawPort.holdings) ? rawPort.holdings : [];
+  let sumMv = 0;
+  const parsed = [];
+
+  rawList.forEach(h => {
+    const qty = Number(h.quantity ?? h.holdQuantity ?? 0);
+    if (qty <= 0) return;
+    const c6 = String(h.code || h.stockCode || '').replace(/\D/g, '').padStart(6, '0');
+    const meta = _r27LookupSecurityMeta(c6, h.name || h.stockName || '');
+    const curPx = Number(h.close ?? h.current_price ?? h.currentPrice ?? meta.close ?? 0);
+    const costPx = Number(h.cost ?? h.cost_price ?? h.costPrice ?? curPx ?? 0);
+    const mv = Number(h.market_value ?? h.marketValue ?? 0) > 0 && !(h._recalcMv)
+      ? Number(h.market_value ?? h.marketValue)
+      : (qty * curPx);
+    const costVal = costPx > 0 ? costPx * qty : mv;
+    const hp = (h.hold_profit_yuan != null && !h._recalcMv) ? Number(h.hold_profit_yuan) : (mv - costVal);
+    const hr = costVal > 0 ? (hp / costVal) : 0;
+    const ma20 = Number(h.ma20 || meta.ma20 || 0);
+    const qdiiPrem = h.qdii_premium_pct != null ? Number(h.qdii_premium_pct) : meta.qdiiPrem;
+    sumMv += mv;
+    parsed.push({
+      code: c6,
+      name: String(h.name || h.stockName || meta.name || c6),
+      layer: meta.layer,
+      sector: String(h.sector || meta.sector || '其他'),
+      is_etf: meta.isEtf,
+      is_cash_equiv: meta.isCashEq,
+      quantity: qty,
+      cost_price: costPx,
+      current_price: curPx,
+      ma20,
+      market_value: mv,
+      cost_value: costVal,
+      hold_profit: hp,
+      hold_rate: hr,
+      hold_days: Number(h.hold_days || 0),
+      qdii_premium_pct: qdiiPrem,
+      flags: []
+    });
+  });
+
+  const totalAsset = Math.max(1, Number(rawPort.total_asset || 0) > 0 && !rawPort._recalcTotal ? Number(rawPort.total_asset) : (sumMv + avail));
+  let l1Mv = 0, cashEqMv = 0, l2Mv = 0, l3Mv = 0, totalOpenRisk = 0, totalExcessLoss = 0;
+  const pharmaRed = [], stopBreaches = [], ma20Breaches = [], etfOver = [], stockOver = [], heroIssues = [], qdiiRed = [], bigWinners = [];
+  const sectorMv = {};
+
+  parsed.forEach(h => {
+    h.position_ratio = h.market_value / totalAsset;
+    h.below_ma20 = !!(h.ma20 > 0 && h.current_price > 0 && h.current_price < h.ma20);
+    const stopPct = h.is_etf ? etfStopPct : stockStopPct;
+    h.breakeven_locked = !!(h.layer !== 'L1' && !h.is_cash_equiv && h.hold_rate >= 0.10);
+    const rawStop = h.cost_price > 0 ? h.cost_price * (1 - stopPct) : 0;
+    h.active_stop_price = h.breakeven_locked ? Math.max(rawStop, h.cost_price * 1.01) : rawStop;
+    h.excess_loss_active = (h.layer !== 'L1' && !h.is_cash_equiv && h.hold_rate <= -stopPct && h.hold_profit < 0)
+      ? Math.max(0, Math.abs(h.hold_profit) - h.cost_value * stopPct) : 0;
+    totalExcessLoss += h.excess_loss_active;
+
+    if (h.layer !== 'L1' && !h.is_cash_equiv) {
+      const risk = (h.breakeven_locked && h.current_price >= h.active_stop_price)
+        ? 0 : (h.hold_rate <= -stopPct && h.hold_profit < 0 ? Math.abs(h.hold_profit) : h.cost_value * stopPct);
+      totalOpenRisk += risk;
+    }
+
+    if (h.is_cash_equiv) {
+      cashEqMv += h.market_value;
+      sectorMv['债券/货币'] = (sectorMv['债券/货币'] || 0) + h.market_value;
+    } else {
+      if (h.layer === 'L1') l1Mv += h.market_value;
+      else if (h.layer === 'L2') l2Mv += h.market_value;
+      else l3Mv += h.market_value;
+      sectorMv[h.sector] = (sectorMv[h.sector] || 0) + h.market_value;
+    }
+
+    const isPharmaStock = (!h.is_etf && !h.is_cash_equiv && (R27_PHARMA_RE.test(h.name) || R27_PHARMA_RE.test(h.sector)));
+    if (isPharmaStock) { pharmaRed.push(h); h.flags.push('A股医药个股黑名单'); }
+    if (h.layer !== 'L1' && !h.is_cash_equiv && h.hold_rate <= -stopPct) { stopBreaches.push(h); h.flags.push(`破-${(stopPct * 100).toFixed(1)}%硬止损`); }
+    if (h.layer !== 'L1' && !h.is_cash_equiv && h.below_ma20) { ma20Breaches.push(h); h.flags.push('破日线MA20'); }
+    if (h.breakeven_locked) h.flags.push('+10%保本锁激活');
+    if (h.layer === 'L2' && !h.is_cash_equiv && h.position_ratio > 0.2005) { etfOver.push(h); h.flags.push('单ETF>20%'); }
+    if (h.layer === 'L3' && !h.is_cash_equiv && h.position_ratio > 0.1005) { stockOver.push(h); h.flags.push('单票>10%'); }
+    if (R27_HERO_COOLDOWN_SET.has(h.code)) {
+      h.flags.push('Top5功臣监控');
+      if (h.below_ma20 || h.hold_rate <= -stopPct || ctx.simBoughtHero === h.code) heroIssues.push(h);
+    }
+    if ((h.qdii_premium_pct != null && h.qdii_premium_pct > 3.0) || ['513100', '159501', '159509', '159612', '159660'].includes(h.code)) {
+      qdiiRed.push(h);
+      h.flags.push(`QDII高溢价${h.qdii_premium_pct != null ? ('+' + h.qdii_premium_pct.toFixed(1) + '%') : ''}红警`);
+    }
+    if (R27_BLACKLIST_SET.has(h.code)) h.flags.push('永久黑名单');
+    if (h.layer !== 'L1' && h.hold_profit > 5000) {
+      h.l1_lock_suggestion_rmb = Math.round(h.hold_profit * 0.30);
+      bigWinners.push(h);
+      h.flags.push(`浮盈>5k待锁L1(¥${h.l1_lock_suggestion_rmb})`);
+    }
+  });
+
+  const cashMv = avail + cashEqMv;
+  const attackMv = l2Mv + l3Mv;
+  const l1Ratio = l1Mv / totalAsset;
+  const cashRatio = cashMv / totalAsset;
+  const l2Ratio = l2Mv / totalAsset;
+  const l3Ratio = l3Mv / totalAsset;
+  const attackRatio = attackMv / totalAsset;
+  const openRiskRatio = totalOpenRisk / totalAsset;
+
+  const secRows = Object.entries(sectorMv).map(([sec, mv]) => {
+    const ratio = mv / totalAsset;
+    const isInd = !R27_BROAD_SECTORS.has(sec);
+    return { sector: sec, market_value: mv, ratio, is_industry: isInd, breached: isInd && ratio > 0.3005 };
+  }).sort((a, b) => b.market_value - a.market_value);
+  const maxInd = secRows.find(s => s.is_industry) || { sector: '无单一行业暴露', ratio: 0, breached: false };
+
+  const rules = [];
+  function pushRule(no, code, title, st, maxW, ded, actual, thresh, finds) {
+    rules.push({ rule_no: no, code, title, status: st, is_level1_violation: st === 'RED', max_weight: maxW, deduction: ded, actual_summary: actual, threshold_summary: thresh, findings: finds || [] });
+  }
+
+  // #01 Ring 0 L1
+  const r1Red = !!ctx.simSoldL1ToCover;
+  const r1Yel = !r1Red && l1Ratio < 0.25;
+  pushRule(1, 'LAYER_ISOLATION', 'Ring 0 · 三层物理隔离与老党 L1 压舱审计', r1Red ? 'RED' : (r1Yel ? 'YELLOW' : 'GREEN'), 14, r1Red ? 14 : (r1Yel ? 4 : 0),
+    `L1 ${(l1Ratio * 100).toFixed(1)}%(¥${_r27Money(l1Mv)}) / L2 ${(l2Ratio * 100).toFixed(1)}% / L3 ${(l3Ratio * 100).toFixed(1)}% / 现金 ${(cashRatio * 100).toFixed(1)}%`,
+    `L1 目标 ${(l1TargetRatio * 100).toFixed(0)}%(¥${_r27Money(totalAsset * l1TargetRatio)}) | 严禁抽调L1补亏`,
+    r1Red ? ['🚨 违纪卖出 L1 天阶压舱资产用于进攻补亏！'] : (r1Yel ? [`L1 压舱占比 ${(l1Ratio * 100).toFixed(1)}% 低于 30% 下限，建议逐步归位红利+国债+黄金铁三角`] : []));
+
+  // #02 Ring 1 Regime Cap
+  const releaseNeed = Math.max(0, attackMv - totalAsset * attackCapRatio);
+  const r2Red = (attackRatio > attackCapRatio + 0.03) || (!!ctx.simNewBuyInLockRegime);
+  const r2Yel = !r2Red && (attackRatio > attackCapRatio + 0.001);
+  const r2Finds = [];
+  if (ctx.simNewBuyInLockRegime) r2Finds.push(`🚨 当前大盘处于 ${th.regime_tag || '【0/4级】'} 锁仓禁买期，严禁新开进攻买单！`);
+  if (releaseNeed > 0) r2Finds.push(`进攻敞口 ${(attackRatio * 100).toFixed(1)}% 超出档位上限 ${(attackCapRatio * 100).toFixed(0)}%，需净释放 ¥${_r27Money(releaseNeed)}`);
+  pushRule(2, 'MARKET_REGIME_CAP', 'Ring 1 · 五档温度计 × 重远 BIAS60 仓位硬顶', r2Red ? 'RED' : (r2Yel ? 'YELLOW' : 'GREEN'), 14, r2Red ? 14 : (r2Yel ? 5 : 0),
+    `进攻 ${(attackRatio * 100).toFixed(1)}%(¥${_r27Money(attackMv)}) / 待命现金 ${(cashRatio * 100).toFixed(1)}%`,
+    `${th.regime_tag || '当前档'} 进攻 ≤${(attackCapRatio * 100).toFixed(0)}% | 待命现金 ≥${(standbyMinRatio * 100).toFixed(0)}%`, r2Finds);
+
+  // #03 Pharma & Underwater Add
+  const r3Red = pharmaRed.length > 0 || !!ctx.simUnderwaterAdd;
+  const r3Yel = !r3Red && !!ctx.simPrematureSecondStep;
+  const r3Finds = [];
+  pharmaRed.forEach(h => r3Finds.push(`🚨 命中 A 股医药个股永久黑名单：${h.code} ${h.name}（历史胜率仅15%，医药仅允许做场内ETF）`));
+  if (ctx.simUnderwaterAdd) r3Finds.push(`🚨 触发水下亏损补仓死刑红线：${ctx.simUnderwaterAdd} 当前处于浮亏态，加仓权限锁死 0 股！`);
+  if (ctx.simPrematureSecondStep) r3Finds.push(`⚠️ 底仓浮盈尚未达到 +3.0% 两步建仓加仓线：${ctx.simPrematureSecondStep}`);
+  pushRule(3, 'NO_LOSS_AVERAGING', 'Ring 2 & 6 · 医药个股黑名单与水下零补仓铁戒', r3Red ? 'RED' : (r3Yel ? 'YELLOW' : 'GREEN'), 12, r3Red ? 12 : (r3Yel ? 4 : 0),
+    `A股医药个股 ${pharmaRed.length} 只 | 预演水下补仓 ${ctx.simUnderwaterAdd ? 1 : 0} 笔`,
+    `A股医药个股 = 0 股 | 水下亏损补仓 = 0 股（底仓 ≥+3% 方可加第2步）`, r3Finds);
+
+  // #04 Stop Loss & MA20
+  const r4Red = stopBreaches.length > 0 || ma20Breaches.length > 0;
+  const r4Finds = [];
+  stopBreaches.forEach(h => r4Finds.push(`🚨 ${h.code} ${h.name} 浮亏 ${(h.hold_rate * 100).toFixed(2)}% 击穿硬止损线 ¥${h.active_stop_price.toFixed(3)}，须无条件止损！`));
+  ma20Breaches.forEach(h => r4Finds.push(`🚨 ${h.code} ${h.name} 现价 ${h.current_price.toFixed(3)} 跌破日线 MA20 (${h.ma20.toFixed(3)})，14:40 尾盘清零铁律触发！`));
+  pushRule(4, 'HARD_STOP_LOSS', 'Ring 5 · 单行道硬止损 × +10%保本锁 × MA20铁闸', r4Red ? 'RED' : 'GREEN', 12, r4Red ? 12 : 0,
+    r4Red ? `破硬止损 ${stopBreaches.length} 只 / 破MA20 ${ma20Breaches.length} 只 | 超额多扛 ¥${_r27Money(totalExcessLoss)}` : '0 只破止损 / 全员稳守 MA20 与保本线',
+    `ETF止损 -${(etfStopPct * 100).toFixed(1)}% | 个股 -${(stockStopPct * 100).toFixed(0)}% | 浮盈≥+10%锁成本+1% | 破MA20清零`, r4Finds);
+
+  // #05 Open Risk 6%
+  const r5Red = openRiskRatio >= 0.06;
+  const r5Yel = !r5Red && openRiskRatio >= 0.045;
+  pushRule(5, 'LIFE_VALVES_2_6', 'Ring 9 · 连亏半仓调速器 × 月度 -6% 熔断生命阀', r5Red ? 'RED' : (r5Yel ? 'YELLOW' : 'GREEN'), 10, r5Red ? 10 : (r5Yel ? 4 : 0),
+    `Elder组合在险敞口 ${(openRiskRatio * 100).toFixed(2)}% (¥${_r27Money(totalOpenRisk)})`,
+    `月度回撤 -6% 停机熔断 | Elder总在险敞口 ≤6.00%`,
+    r5Red ? [`🚨 组合总在险敞口 ${(openRiskRatio * 100).toFixed(2)}% 触及埃尔德 6% 铁笼上限！`] : []);
+
+  // #06 Concentration
+  const r6Red = maxInd.breached || etfOver.length > 0 || stockOver.length > 0;
+  const r6Finds = [];
+  if (maxInd.breached) r6Finds.push(`🚨 单一赛道 [${maxInd.sector}] 占比 ${(maxInd.ratio * 100).toFixed(1)}% 突破 30% 硬笼！`);
+  etfOver.forEach(h => r6Finds.push(`🚨 L2 单 ETF ${h.code} ${h.name} 占比 ${(h.position_ratio * 100).toFixed(1)}% 超过 20% 硬上限`));
+  stockOver.forEach(h => r6Finds.push(`🚨 L3 单股 ${h.code} ${h.name} 占比 ${(h.position_ratio * 100).toFixed(1)}% 超过 10% 硬上限`));
+  pushRule(6, 'CONCENTRATION_CAGE', 'Ring 6 · 单赛道 30% / 单ETF 20% / 单股 10% 集中度铁笼', r6Red ? 'RED' : 'GREEN', 10, r6Red ? 10 : 0,
+    `最大赛道 [${maxInd.sector}] ${(maxInd.ratio * 100).toFixed(1)}% | 单ETF超标 ${etfOver.length} | 单股超标 ${stockOver.length}`,
+    `单赛道 ≤30%(${_r27Wan(totalAsset * 0.30)}) | 单ETF ≤20%(${_r27Wan(totalAsset * 0.20)}) | 单股 ≤10%(${_r27Wan(totalAsset * 0.10)})`, r6Finds);
+
+  // #07 Wash T
+  const r7Red = !!ctx.simWashT;
+  pushRule(7, 'FRICTION_WASH_T', 'Ring 7-8 · 同日洗仓做 T 封杀与低摩擦波段纪律', r7Red ? 'RED' : 'GREEN', 8, r7Red ? 8 : 0,
+    r7Red ? '检测到同日盘中做 T 模拟操作' : '盘中零做 T · 收盘/尾盘条件单驱动',
+    '盘中日内做 T = 0 次 | 周交易 ≤10 笔', r7Red ? ['🚨 严禁盘中同日买卖做 T（历史 150 次做 T 净磨损显著）！'] : []);
+
+  // #08 Hero Cooldown
+  const r8Red = heroIssues.length > 0;
+  pushRule(8, 'HERO_COOLDOWN_LOCK', 'Ring 2 & 5 · 上年 Top 5 功臣破 MA20 与 90 天冷却锁', r8Red ? 'RED' : 'GREEN', 8, r8Red ? 8 : 0,
+    r8Red ? `功臣破位/冷却期违纪 ${heroIssues.length} 只` : '零功臣违纪',
+    'Top5功臣(513120/002460/300442/159971/603259)：破MA20即清并锁死 90 天',
+    heroIssues.map(h => `🚨 上年功臣 ${h.code} ${h.name} 处于破 MA20 或 90 天跨年冷却锁期内，禁止死扛或重开！`));
+
+  // #09 QDII & Blacklist
+  const blkHits = parsed.filter(h => R27_BLACKLIST_SET.has(h.code));
+  const r9Red = qdiiRed.length > 0 || blkHits.length > 0;
+  const r9Finds = [
+    ...qdiiRed.map(h => `🚨 ${h.code} ${h.name} 触发 QDII 场内高溢价 >+3.0% 一票否决红线！`),
+    ...blkHits.map(h => `🚨 ${h.code} ${h.name} 位于体系永久拉黑名单！`)
+  ];
+  pushRule(9, 'SIGNALS_CROWDING_GATE', 'Ring 2 & 7 · QDII 溢价 >+3% 红警与反拥挤排雷闸', r9Red ? 'RED' : 'GREEN', 8, r9Red ? 8 : 0,
+    r9Red ? `QDII超溢价 ${qdiiRed.length} 只 | 黑名单 ${blkHits.length} 只` : '零高溢价QDII / 零黑名单标的',
+    'QDII 场内溢价 >+3.0% 一票否决禁买', r9Finds);
+
+  // #10 Profit Lock & Circuit Breaker
+  const lvl1Cnt = rules.filter(r => r.is_level1_violation).length;
+  const r10St = lvl1Cnt >= 2 ? 'RED' : (bigWinners.length > 0 || lvl1Cnt === 1 ? 'YELLOW' : 'GREEN');
+  pushRule(10, 'GOVERNANCE_CIRCUIT_BREAKER', 'Ring 0 & 9 · 单笔>5000抽30%锁L1棘轮与违纪熔断总闸', r10St, 4, r10St === 'RED' ? 4 : (r10St === 'YELLOW' ? 2 : 0),
+    `一级违纪 ${lvl1Cnt} 项 | 浮盈>5000预备锁利 ${bigWinners.length} 只`,
+    '单笔落袋 >5,000元抽 30% 转入 L1 | 一级违纪 = 0',
+    bigWinners.map(h => `💡 ${h.code} ${h.name} 浮盈 ¥${_r27Money(h.hold_profit)} > 5,000 元，落袋后记得抽取 30% (¥${_r27Money(h.l1_lock_suggestion_rmb)}) 永久锁入 L1！`));
+
+  const totalDed = rules.reduce((s, r) => s + r.deduction, 0);
+  const score = Math.max(0, 100 - totalDed);
+  const grade = score >= 90 ? 'S' : (score >= 80 ? 'A' : (score >= 70 ? 'B' : (score >= 60 ? 'C' : 'D')));
+  const gradeDesc = score >= 90 ? '铁血知行合一' : (score >= 80 ? '纪律良好·微调即可' : (score >= 60 ? '存在敞口偏离·须按单整改' : '触发多环红灯·立即锁定买键优先排雷'));
+
+  // 生成整改与条件单清单
+  const remediations = [];
+  parsed.forEach(h => {
+    if (h.layer === 'L1' || h.is_cash_equiv) return;
+    const isPh = (!h.is_etf && (R27_PHARMA_RE.test(h.name) || R27_PHARMA_RE.test(h.sector)));
+    if (isPh || h.below_ma20 || h.excess_loss_active > 0 || R27_BLACKLIST_SET.has(h.code)) {
+      remediations.push({
+        priority: 'P0',
+        code: h.code,
+        name: h.name,
+        action: '全额清仓止损 / 破MA20退出',
+        shares: h.quantity,
+        amount: h.market_value,
+        reason: h.flags.join(' + ') || '破位硬止损',
+        timeline: '次日首盘 / 14:40尾盘刚性执行'
+      });
+    } else if (h.active_stop_price > 0) {
+      remediations.push({
+        priority: 'P2',
+        code: h.code,
+        name: h.name,
+        action: `预埋自动${h.breakeven_locked ? '保本(+1%)' : '硬止损'}条件单 ≤ ¥${h.active_stop_price.toFixed(h.is_etf ? 3 : 2)}`,
+        shares: h.quantity,
+        amount: h.market_value,
+        reason: h.breakeven_locked ? '浮盈≥10%单行道上移锁死成本+1%' : 'Ring 5 初始安全垫防线',
+        timeline: '晚间 20:45 前券商条件单挂妥'
+      });
+    }
+  });
+
+  return {
+    version: '3.0-web',
+    audit_date: (s27 && s27.trade_date_fmt) || fDate((s27 && s27.trade_date) || ''),
+    source_mode: ctx.sourceMode || 'browser_live_v3',
+    regime_level: lvl,
+    regime_tag: th.regime_tag || `【${lvl}级】`,
+    regime_name: th.regime_name || '',
+    score,
+    grade,
+    grade_desc: gradeDesc,
+    level1_count: rules.filter(r => r.is_level1_violation).length,
+    yellow_count: rules.filter(r => r.status === 'YELLOW').length,
+    green_count: rules.filter(r => r.status === 'GREEN').length,
+    lockout_triggered: score < 60 || rules.filter(r => r.is_level1_violation).length >= 2,
+    lockout_level: (score < 60 || rules.filter(r => r.is_level1_violation).length >= 2) ? 'RED_LOCKOUT' : 'NORMAL',
+    portfolio_summary: {
+      total_asset: totalAsset,
+      position_ratio: sumMv / totalAsset,
+      attack_ratio: attackRatio,
+      elder_open_risk_pct: openRiskRatio
+    },
+    layer_summary: {
+      L1_mv: l1Mv, L1_ratio: l1Ratio,
+      cash_mv: cashMv, cash_ratio: cashRatio,
+      L2_mv: l2Mv, L2_ratio: l2Ratio,
+      L3_mv: l3Mv, L3_ratio: l3Ratio
+    },
+    sector_breakdown: secRows,
+    holdings: parsed,
+    rules,
+    remediations
+  };
+}
+
+function _r27BuildBasePortfolioForSim(s27) {
+  const locked = typeof isPrivateLocked === 'function' && isPrivateLocked();
+  if (!locked && STATE.briefs && STATE.briefs.portfolio && Array.isArray(STATE.briefs.portfolio.holdings) && STATE.briefs.portfolio.holdings.length) {
+    return JSON.parse(JSON.stringify(STATE.briefs.portfolio));
+  }
+  // 未解锁态提供 157,576.95 元教材标准合规沙盘底本（零私密数据）
+  return {
+    total_asset: 157576.95,
+    available_funds: 102424.95,
+    holdings: [
+      { code: '512890', name: '红利低波ETF', quantity: 15000, cost: 1.10, close: 1.103, market_value: 16546 },
+      { code: '515180', name: '中证红利ETF', quantity: 7800, cost: 1.41, close: 1.414, market_value: 11030 },
+      { code: '513630', name: '港股低波红利ETF', quantity: 4500, cost: 1.22, close: 1.225, market_value: 5515 },
+      { code: '511260', name: '十年国债ETF', quantity: 100, cost: 110.2, close: 110.30, market_value: 11030 },
+      { code: '511360', name: '短融ETF', quantity: 50, cost: 110.3, close: 110.32, market_value: 5516 },
+      { code: '518880', name: '黄金ETF', quantity: 900, cost: 6.10, close: 6.128, market_value: 5515 }
+    ]
+  };
+}
+
+function runRing2027PreTradeSim() {
+  const s27 = STATE.data && STATE.data.system_2027;
+  if (!s27) return;
+  const op = ($('r27SimOp') && $('r27SimOp').value) || 'buy';
+  const rawCode = (($('r27SimCode') && $('r27SimCode').value) || '').replace(/\D/g, '');
+  const rawName = (($('r27SimName') && $('r27SimName').value) || '').trim();
+  const amt = Number(($('r27SimAmt') && $('r27SimAmt').value) || 0);
+  let px = Number(($('r27SimPrice') && $('r27SimPrice').value) || 0);
+
+  if (rawCode.length !== 6) {
+    toast('⚠️ 请输入 6 位证券代码（如 159915 / 603259 / 513100）');
+    return;
+  }
+  if (amt <= 0) {
+    toast('⚠️ 请输入大于 0 的拟交易金额（元）');
+    return;
+  }
+
+  const meta = _r27LookupSecurityMeta(rawCode, rawName);
+  if (px <= 0) px = meta.close > 0 ? meta.close : 1.0;
+
+  const basePort = _r27BuildBasePortfolioForSim(s27);
+  const baseRep = computeBrowserConstitutionAuditV3(basePort, s27, { sourceMode: 'baseline' });
+  RING2027_UI.auditBaselineScore = baseRep.score;
+
+  const simPort = JSON.parse(JSON.stringify(basePort));
+  simPort._recalcTotal = true;
+  simPort.holdings = (simPort.holdings || []).map(h => ({ ...h, _recalcMv: true }));
+  const exist = simPort.holdings.find(h => String(h.code || '').padStart(6, '0') === rawCode);
+  const ap = s27.allocation_plan || {};
+  const simCtx = { sourceMode: 'pretrade_simulator' };
+
+  if (op === 'buy') {
+    if (!ap.allow_new_buy && meta.layer !== 'L1' && !meta.isCashEq) {
+      simCtx.simNewBuyInLockRegime = true;
+    }
+    if (R27_HERO_COOLDOWN_SET.has(rawCode)) {
+      simCtx.simBoughtHero = rawCode;
+    }
+    const addQty = Math.max(100, Math.round((amt / px) / 100) * 100);
+    const realAmt = addQty * px;
+    simPort.available_funds = Math.max(0, Number(simPort.available_funds || 0) - realAmt);
+    if (exist) {
+      const oldQty = Number(exist.quantity || 0);
+      const oldCost = Number(exist.cost ?? exist.cost_price ?? px);
+      const curPx = Number(exist.close ?? exist.current_price ?? px);
+      if (meta.layer !== 'L1' && !meta.isCashEq) {
+        if (curPx < oldCost - 1e-6) {
+          simCtx.simUnderwaterAdd = `${rawCode} ${meta.name} (成本${oldCost.toFixed(2)} > 现价${curPx.toFixed(2)})`;
+        } else if ((curPx / oldCost - 1) < 0.03) {
+          simCtx.simPrematureSecondStep = `${rawCode} ${meta.name} 浮盈不足 +3%`;
+        }
+      }
+      const newQty = oldQty + addQty;
+      exist.cost = (oldCost * oldQty + realAmt) / newQty;
+      exist.quantity = newQty;
+      exist.close = px;
+    } else {
+      simPort.holdings.push({
+        code: rawCode,
+        name: meta.name,
+        quantity: addQty,
+        cost: px,
+        close: px,
+        ma20: meta.ma20,
+        qdii_premium_pct: meta.qdiiPrem,
+        sector: meta.sector,
+        _recalcMv: true
+      });
+    }
+    RING2027_UI.auditSimLabel = `拟买入 ${rawCode} ${meta.name} ¥${_r27Money(realAmt)} (${addQty}股/份 @ ${px})`;
+  } else {
+    if (meta.layer === 'L1' && !meta.isCashEq) {
+      simCtx.simSoldL1ToCover = true;
+    }
+    if (exist) {
+      const curPx = Number(exist.close ?? exist.current_price ?? px);
+      const sellQty = Math.min(Number(exist.quantity || 0), Math.max(100, Math.round((amt / curPx) / 100) * 100));
+      exist.quantity = Math.max(0, Number(exist.quantity || 0) - sellQty);
+      simPort.available_funds = Number(simPort.available_funds || 0) + sellQty * curPx;
+      simPort.holdings = simPort.holdings.filter(h => Number(h.quantity || 0) > 0);
+      RING2027_UI.auditSimLabel = `拟卖出 ${rawCode} ${meta.name} ${sellQty}股/份 (回笼现金 ¥${_r27Money(sellQty * curPx)})`;
+    } else {
+      toast(`⚠️ 当前底本未持有 ${rawCode}，无法预演卖出`);
+      return;
+    }
+  }
+
+  RING2027_UI.auditCustomReport = computeBrowserConstitutionAuditV3(simPort, s27, simCtx);
+  RING2027_UI.auditShowAllRules = true;
+  renderRing2027AuditCard(s27);
+  const diff = RING2027_UI.auditCustomReport.score - baseRep.score;
+  toast(diff < 0 ? `🚨 预演触发违纪扣分 (${baseRep.score} → ${RING2027_UI.auditCustomReport.score}分)，请核查下方红灯！` : `✅ 预演完成：宪法得分 ${RING2027_UI.auditCustomReport.score} 分`);
+}
+
+function handleRing2027AuditFileImport(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  const s27 = STATE.data && STATE.data.system_2027;
+  if (!file || !s27) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const txt = String((ev && ev.target && ev.target.result) || '').trim();
+      let port = null;
+      if (file.name.toLowerCase().endsWith('.json') || txt.startsWith('{') || txt.startsWith('[')) {
+        const obj = JSON.parse(txt);
+        if (obj.portfolio && Array.isArray(obj.portfolio.holdings)) {
+          port = obj.portfolio;
+        } else {
+          const list = Array.isArray(obj) ? obj : (obj.data && (obj.data.positions || obj.data.list)) || obj.positions || obj.holdings || [];
+          port = {
+            available_funds: Number((obj.data && obj.data.availableFunds) ?? obj.available_funds ?? 0),
+            holdings: list,
+            _recalcTotal: true
+          };
+        }
+      } else {
+        const lines = txt.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+        if (lines.length < 2) throw new Error('CSV 行数不足');
+        const hdr = lines[0].split(',').map(s => s.trim().toLowerCase());
+        const idxOf = keys => hdr.findIndex(h => keys.some(k => h.includes(k)));
+        const iCode = idxOf(['code', '代码']);
+        const iName = idxOf(['name', '名称']);
+        const iQty = idxOf(['quantity', 'qty', '数量', '持仓']);
+        const iCost = idxOf(['cost', '成本']);
+        const iClose = idxOf(['current', 'close', 'price', '现价', '最新']);
+        const iSec = idxOf(['sector', '行业', '赛道']);
+        let cashFromCsv = 0;
+        const rows = [];
+        lines.slice(1).forEach(line => {
+          const cols = line.split(',').map(s => s.trim());
+          const rawC = cols[iCode >= 0 ? iCode : 0] || '';
+          if (/^(cash|现金)$/i.test(rawC)) {
+            cashFromCsv += Number(cols[iClose >= 0 ? iClose : (iQty >= 0 ? iQty : 2)] || 0);
+            return;
+          }
+          rows.push({
+            code: rawC,
+            name: iName >= 0 ? cols[iName] : '',
+            quantity: Number(cols[iQty >= 0 ? iQty : 2] || 0),
+            cost: Number(cols[iCost >= 0 ? iCost : 3] || 0),
+            close: Number(cols[iClose >= 0 ? iClose : 4] || 0),
+            sector: iSec >= 0 ? cols[iSec] : '',
+            _recalcMv: true
+          });
+        });
+        port = { available_funds: cashFromCsv, holdings: rows, _recalcTotal: true };
+      }
+      RING2027_UI.auditBaselineScore = null;
+      RING2027_UI.auditSimLabel = `本地文件体检：${file.name}（纯浏览器本地解析，零上传）`;
+      RING2027_UI.auditCustomReport = computeBrowserConstitutionAuditV3(port, s27, { sourceMode: 'local_file_import' });
+      RING2027_UI.auditShowAllRules = true;
+      renderRing2027AuditCard(s27);
+      toast(`✅ 已在本地浏览器完成 ${file.name} 十环体检：${RING2027_UI.auditCustomReport.score} 分`);
+    } catch (err) {
+      toast('❌ 文件解析失败：' + (err.message || '请确认 CSV/JSON 格式'));
+    } finally {
+      inputEl.value = '';
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function renderRing2027AuditCard(s27) {
+  const el = $('ring2027AuditCard');
+  if (!el) return;
+  const locked = typeof isPrivateLocked === 'function' && isPrivateLocked();
+
+  let report = null;
+  let modeBadge = '';
+  if (RING2027_UI.auditCustomReport) {
+    report = RING2027_UI.auditCustomReport;
+    modeBadge = '<span class="badge b-warn">🧪 浏览器本地模拟 / 导入体检态</span>';
+  } else if (!locked) {
+    const port = STATE.briefs && STATE.briefs.portfolio;
+    const serverCa = STATE.briefs && STATE.briefs.constitution_audit;
+    if (RING2027_UI.auditUseLiveRecalc && port && Array.isArray(port.holdings) && port.holdings.length) {
+      report = computeBrowserConstitutionAuditV3({ ...port, _recalcTotal: true, holdings: port.holdings.map(h => ({ ...h, _recalcMv: true })) }, s27, { sourceMode: 'live_intraday_recalc' });
+      modeBadge = '<span class="badge b-brand">⚡ 盘中最新实时价重算</span>';
+    } else if (serverCa && Array.isArray(serverCa.rules) && serverCa.rules.length) {
+      report = serverCa;
+      modeBadge = '<span class="badge b-green">🔒 AES-256-GCM 盘后自动体检卡 v3.0</span>';
+    } else if (port && Array.isArray(port.holdings) && port.holdings.length) {
+      report = computeBrowserConstitutionAuditV3(port, s27, { sourceMode: 'unlocked_auto_js' });
+      modeBadge = '<span class="badge b-green">🔓 实盘持仓本地即时体检</span>';
+    }
+  }
+
+  // 模拟器抽屉 HTML（无论是否解锁均可打开，用于下单前测违纪或拖入 CSV/JSON）
+  const simPanelHtml = RING2027_UI.auditSimOpen ? (
+    `<div class="r27-aud-sim-box">`
+    + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">`
+    + `<div><b>🧪 下单前防手痒违纪预演 & 本地 CSV/JSON 免上传体检</b> <span class="sub" style="font-size:11.2px;">（100% 浏览器内存运算，${locked ? '当前基于 15.76万标准底本沙盘' : '当前基于您已解锁的真实持仓底本'}）</span></div>`
+    + `<div style="display:flex;gap:6px;flex-wrap:wrap;">`
+    + `<label class="mini-action-btn" style="cursor:pointer;margin:0;">📂 导入持仓 CSV/JSON<input type="file" accept=".csv,.json" style="display:none" onchange="handleRing2027AuditFileImport(this)" /></label>`
+    + (RING2027_UI.auditCustomReport ? `<button class="mini-action-btn" type="button" onclick="resetRing2027AuditSim()">↺ 退出模拟恢复实盘</button>` : '')
+    + `</div></div>`
+    + `<div class="r27-sim-form">`
+    + `<div class="r27-sim-field"><label>拟执行动作</label><select id="r27SimOp"><option value="buy">拟买入（新开/加仓）</option><option value="sell">拟卖出（止损/减仓）</option></select></div>`
+    + `<div class="r27-sim-field"><label>6位代码（自动带出名称/现价）</label><input type="text" id="r27SimCode" maxlength="6" placeholder="如 603259 / 513100 / 159915" oninput="onRing2027SimCodeInput(this.value)" /></div>`
+    + `<div class="r27-sim-field"><label>拟交易金额（元）</label><input type="number" id="r27SimAmt" value="15000" step="1000" min="100" /></div>`
+    + `<div class="r27-sim-field"><label>成交价（留空取现价）</label><input type="number" id="r27SimPrice" step="0.001" placeholder="自动匹配" oninput="this.dataset.autofill='0'" /><input type="hidden" id="r27SimName" /></div>`
+    + `<div><button class="icon-btn primary" type="button" style="width:100%;padding:7px 14px;font-weight:800;" onclick="runRing2027PreTradeSim()">⚡ 立即预演体检</button></div>`
+    + `</div>`
+    + `</div>`
+  ) : '';
+
+  if (!report) {
+    el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
+      + `<div class="card-title">⚖️ 十环交易宪法盘后体检器 v3.0 <span class="card-meta">免双击 .bat · 自动加密上云 + 在线违纪预演</span></div>`
+      + `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditSimPanel()">${RING2027_UI.auditSimOpen ? '收起沙盘 ▲' : '🧪 免解锁沙盘预演 / 导入CSV ▼'}</button>`
+      + `</div>`
+      + simPanelHtml
+      + `<div class="r27-unlock-inline">`
+      + `<span>🔒 <b>今日实盘十环宪法体检卡已通过 AES-256-GCM 加密保护</b>（输入个人口令一键解锁得分、红黄绿灯、逐股止损锚与明日条件单）：</span>`
+      + `<input type="password" id="lockPassInput_r27" placeholder="输入个人解锁口令…" onkeydown="if(event.key==='Enter')submitBriefUnlock('r27')" />`
+      + `<label style="font-size:11.5px;color:var(--sub);display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="lockRemember_r27" checked /> 本机记住30天</label>`
+      + `<button class="icon-btn primary" id="lockSubmitBtn_r27" type="button" onclick="submitBriefUnlock('r27')">🔓 解锁今日体检卡</button>`
+      + `<span id="lockErr_r27" class="up" style="font-size:11.5px;font-weight:700;"></span>`
+      + `</div>`;
+    return;
+  }
+
+  const score = Number(report.score || 0);
+  const sCol = (score < 60 || report.lockout_triggered) ? 'var(--up)' : (score < 85 ? 'var(--warn)' : 'var(--down)');
+  const r = 37, circ = 2 * Math.PI * r;
+  const dashOff = circ * (1 - Math.max(0, Math.min(100, score)) / 100);
+  const ps = report.portfolio_summary || {};
+  const ls = report.layer_summary || {};
+  const rules = report.rules || [];
+  const rems = report.remediations || [];
+  const holds = report.holdings || [];
+
+  const simDiffHtml = (RING2027_UI.auditCustomReport && RING2027_UI.auditBaselineScore != null)
+    ? `<span class="pill ${score < RING2027_UI.auditBaselineScore ? 'up' : 'down'}">预演分差：<b>${RING2027_UI.auditBaselineScore} → ${score}分 (${score - RING2027_UI.auditBaselineScore >= 0 ? '+' : ''}${score - RING2027_UI.auditBaselineScore})</b></span>`
+    : '';
+  const simBanner = RING2027_UI.auditSimLabel
+    ? `<div class="r27-reb-strip" style="border-left-color:var(--warn);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"><span>🧪 <b>当前处于预演/导入视图：</b>${esc(RING2027_UI.auditSimLabel)}</span><button class="mini-action-btn" type="button" onclick="resetRing2027AuditSim()">↺ 退出模拟</button></div>`
+    : '';
+  const lockoutHtml = report.lockout_triggered
+    ? `<div class="r27-lock-banner">🚨 触发宪法熔断保护（得分 ${score} &lt; 60 或存在多项一级违纪）：系统强制锁定明日一切新开买单，仅允许执行下方 P0/P1 排雷减仓与止损条件单！</div>`
+    : '';
+
+  // 明日整改与条件单清单
+  const d8 = (STATE.data && STATE.data.view_date) || 'latest';
+  let remChk = {};
+  try { remChk = JSON.parse(safeGet(_r27RemStorageKey(d8)) || '{}') || {}; } catch (_) {}
+  const remHtml = rems.length ? rems.map((it, idx) => {
+    const pKey = String(it.priority || 'P2').toLowerCase();
+    const done = !!remChk[String(idx)];
+    const pBadge = it.priority === 'P0' ? 'b-up' : (it.priority === 'P1' ? 'b-warn' : 'b-brand');
+    return `<label class="r27-rem-item p-${esc(pKey)} ${done ? 'is-done' : ''}" style="cursor:pointer;">`
+      + `<input type="checkbox" style="margin-top:3px;width:16px;height:16px;accent-color:var(--down);flex-shrink:0;" ${done ? 'checked' : ''} onchange="toggleRing2027RemItem(${idx}, this.checked)" />`
+      + `<div style="flex:1;min-width:0;">`
+      + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">`
+      + `<span><span class="badge ${pBadge}" style="margin-right:5px;">${esc(it.priority)}</span><b>${esc(it.code)} ${esc(it.name)}</b> → <b class="${it.priority === 'P0' ? 'up' : ''}">${esc(it.action)}</b></span>`
+      + `<span class="mono sub" style="font-size:11.2px;">${it.amount > 0 ? '约 ¥' + _r27Money(it.amount) + ' · ' : ''}${esc(it.timeline || '')}</span>`
+      + `</div>`
+      + `<div class="sub" style="font-size:11.3px;margin-top:2px;">依据：${esc(it.reason || '')}</div>`
+      + `</div>`
+      + `</label>`;
+  }).join('') : '<div class="r27-reb-strip" style="border-left-color:var(--down);">✅ 当前持仓零违纪整改项，全员条件单在线，继续稳健持有。</div>';
+
+  // 十环规则网格（默认优先展示红/黄灯；若全绿或展开，则展示全部 10 环）
+  const nonGreenRules = rules.filter(x => x.status !== 'GREEN');
+  const shownRules = (RING2027_UI.auditShowAllRules || nonGreenRules.length === 0) ? rules : nonGreenRules;
+  const rulesHtml = shownRules.map(rl => {
+    const stIcon = rl.status === 'RED' ? '🔴' : (rl.status === 'YELLOW' ? '🟡' : '🟢');
+    const dedBadge = rl.deduction > 0 ? `<span class="badge b-up">-${rl.deduction}分</span>` : '<span class="badge b-green">满分</span>';
+    const finds = (rl.findings || []).slice(0, 3).map(f => `<li>${esc(f)}</li>`).join('');
+    return `<div class="r27-rule-card st-${esc(rl.status)}">`
+      + `<div class="r27-rule-hd"><span>${stIcon} #${String(rl.rule_no).padStart(2, '0')} ${esc(rl.title)}</span>${dedBadge}</div>`
+      + `<div class="r27-rule-meta"><b>实盘：</b>${esc(rl.actual_summary)}<br/><b>红线：</b>${esc(rl.threshold_summary)}</div>`
+      + (finds ? `<ul class="r27-rule-finds">${finds}</ul>` : '')
+      + `</div>`;
+  }).join('');
+
+  // 持仓逐只止损诊断表
+  let holdsHtml = '';
+  if (RING2027_UI.auditShowHoldings && holds.length) {
+    const trs = holds.map(h => {
+      const dec = h.is_etf ? 3 : 2;
+      const flagsHtml = (h.flags && h.flags.length)
+        ? h.flags.map(fl => `<span class="chip-pill ${/破|黑名单|红警|>/.test(fl) ? 'bad' : 'ok'}">${esc(fl)}</span>`).join(' ')
+        : '<span class="sub">✅ 合规</span>';
+      const stopTxt = (h.layer === 'L1' || h.is_cash_equiv)
+        ? '<span class="sub">天阶免止损</span>'
+        : `<b class="mono up">¥${Number(h.active_stop_price || 0).toFixed(dec)}</b>`;
+      return `<tr class="clickable-title" onclick="openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','',${(h.layer !== 'L1' && h.active_stop_price > 0) ? Number(h.active_stop_price).toFixed(dec) : 'null'})">`
+        + `<td><b>${esc(h.name)}</b> <span class="mono sub">${esc(h.code)}</span></td>`
+        + `<td><span class="badge ${h.layer === 'L1' ? 'b-brand' : (h.layer === 'L2' ? 'b-green' : 'b-warn')}">${esc(h.layer)}</span></td>`
+        + `<td>${esc(h.sector)}</td>`
+        + `<td class="mono">${Number(h.cost_price || 0).toFixed(dec)} → <b>${Number(h.current_price || 0).toFixed(dec)}</b></td>`
+        + `<td class="mono ${h.below_ma20 ? 'up fw-700' : ''}">${h.ma20 > 0 ? Number(h.ma20).toFixed(dec) : '—'}</td>`
+        + `<td class="mono">¥${_r27Money(h.market_value)} (${((h.position_ratio || 0) * 100).toFixed(1)}%)</td>`
+        + `<td class="mono fw-700 ${pCls((h.hold_rate || 0) * 100)}">${h.hold_profit >= 0 ? '+' : ''}${_r27Money(h.hold_profit)} (${fPct((h.hold_rate || 0) * 100)})</td>`
+        + `<td>${stopTxt}</td>`
+        + `<td>${flagsHtml}</td>`
+        + `</tr>`;
+    }).join('');
+    holdsHtml = `<div class="bt-tbl-wrap" style="margin-top:10px;"><table class="bt-tbl"><thead><tr><th>持仓标的(点开K线)</th><th>层</th><th>赛道</th><th>成本 → 现价</th><th>日线MA20</th><th>市值(占比)</th><th>浮盈亏</th><th>生效止损锚</th><th>十环风控诊断</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+  }
+
+  el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
+    + `<div class="card-title">⚖️ 十环交易宪法盘后体检器 v3.0 ${modeBadge}</div>`
+    + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+    + (!locked ? `<button class="mini-action-btn" type="button" onclick="runRing2027LiveRecalc()">${RING2027_UI.auditUseLiveRecalc ? '↺ 切回盘后快照' : '⚡ 按实时价重算'}</button>` : '')
+    + `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditSimPanel()">${RING2027_UI.auditSimOpen ? '收起预演器 ▲' : '🧪 下单前预演 / 导入CSV ▼'}</button>`
+    + `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditRules()">${RING2027_UI.auditShowAllRules ? '仅看红黄灯 ▲' : `展开全部10环 (${rules.length}) ▼`}</button>`
+    + `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditHoldings()">${RING2027_UI.auditShowHoldings ? '收起持仓表 ▲' : `逐只止损表 (${holds.length}) ▼`}</button>`
+    + `</div></div>`
+    + simPanelHtml
+    + simBanner
+    + lockoutHtml
+    + `<div class="r27-aud-top">`
+    + `<div class="r27-aud-ring-box">`
+    + `<div class="r27-aud-ring-wrap">`
+    + `<svg viewBox="0 0 92 92" width="92" height="92"><circle cx="46" cy="46" r="${r}" fill="none" stroke="var(--border)" stroke-width="8.5" /><circle cx="46" cy="46" r="${r}" fill="none" stroke="${sCol}" stroke-width="8.5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOff.toFixed(2)}" transform="rotate(-90 46 46)" /></svg>`
+    + `<div class="r27-aud-ring-center"><span class="r27-aud-score" style="color:${sCol}">${score}</span><span class="sub" style="font-size:10px;font-weight:700;">宪法分</span></div>`
+    + `</div>`
+    + `<div>`
+    + `<div class="r27-aud-grade" style="color:${sCol}">${esc(report.grade || '—')} 级 · ${esc(report.grade_desc || '')}</div>`
+    + `<div class="sub" style="font-size:11.5px;">审计日 <b class="mono">${esc(report.audit_date || '')}</b> · 生效档位 <b>${esc(report.regime_tag || '')}</b></div>`
+    + `<div class="r27-pill-strip" style="justify-content:flex-start;margin-top:5px;">`
+    + `<span class="pill down">🟢 合规 ${report.green_count ?? 0} 环</span>`
+    + `<span class="pill">🟡 警戒 ${report.yellow_count ?? 0} 环</span>`
+    + `<span class="pill ${report.level1_count > 0 ? 'up' : ''}">🔴 一级违纪 ${report.level1_count ?? 0} 项</span>`
+    + simDiffHtml
+    + `</div></div></div>`
+    + `<div class="r27-alloc-cards" style="margin-bottom:0;">`
+    + `<div class="r27-acard ac-l1"><span class="ac-lbl">实盘总净值</span><b class="mono">¥${_r27Money(ps.total_asset)}</b><small>L1 ${(Number(ls.L1_ratio || 0) * 100).toFixed(1)}% · 现金 ${(Number(ls.cash_ratio || 0) * 100).toFixed(1)}%</small></div>`
+    + `<div class="r27-acard ac-l2"><span class="ac-lbl">进攻敞口 (L2+L3)</span><b class="mono">${(Number(ps.attack_ratio || 0) * 100).toFixed(1)}%</b><small>L2 ${(Number(ls.L2_ratio || 0) * 100).toFixed(1)}% + L3 ${(Number(ls.L3_ratio || 0) * 100).toFixed(1)}%</small></div>`
+    + `<div class="r27-acard ac-l3"><span class="ac-lbl">Elder 组合在险敞口</span><b class="mono">${(Number(ps.elder_open_risk_pct || 0) * 100).toFixed(2)}%</b><small>红线硬上限 ≤6.00%</small></div>`
+    + `<div class="r27-acard ac-cash"><span class="ac-lbl">明日指令 / 条件单</span><b class="mono">${rems.length} 项</b><small>P0排雷 ${rems.filter(x => x.priority === 'P0').length} 项 · 支持打勾记忆</small></div>`
+    + `</div>`
+    + `</div>`
+    + `<div style="font-weight:800;font-size:0.86rem;margin:8px 0 6px;">📋 明日首盘整改指令与券商自动条件单清单（点击勾选已挂妥项）</div>`
+    + `<div>${remHtml}</div>`
+    + `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">`
+    + `<span style="font-weight:800;font-size:0.86rem;">🔍 十环交易宪法逐条审计详单（${shownRules.length} / ${rules.length} 环）</span>`
+    + (nonGreenRules.length > 0 && !RING2027_UI.auditShowAllRules ? `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditRules()">查看其余 ${rules.length - nonGreenRules.length} 个满分绿灯环 ▼</button>` : '')
+    + `</div>`
+    + `<div class="r27-rules-grid">${rulesHtml}</div>`
+    + holdsHtml;
+}
+
 /* 主渲染入口（由 renderAll 自动联动调用） */
 function renderRing2027() {
   renderOverviewRing2027Banner();
@@ -683,12 +1502,13 @@ function renderRing2027() {
     if (heroEl) {
       heroEl.innerHTML = '<div class="card"><div class="empty">当前历史归档快照尚未生成 2027 十环合龙数据包，请切换至最新交易日或运行 export_site 刷新。</div></div>';
     }
-    ['ring2027TimelineCard', 'ring2027AllocCard', 'ring2027L1Card', 'ring2027SopCard', 'ring2027L2Card', 'ring2027L3Card'].forEach(id => {
+    ['ring2027AuditCard', 'ring2027TimelineCard', 'ring2027AllocCard', 'ring2027L1Card', 'ring2027SopCard', 'ring2027L2Card', 'ring2027L3Card'].forEach(id => {
       if ($(id)) $(id).innerHTML = '';
     });
     return;
   }
   renderRing2027Hero(s27);
+  renderRing2027AuditCard(s27);
   renderRing2027Timeline(s27);
   renderRing2027Allocation(s27);
   renderRing2027L1(s27);
