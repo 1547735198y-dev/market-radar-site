@@ -143,7 +143,7 @@ function renderOverviewSentimentBar() {
       const w10 = (cs.sentiment_thermometer && cs.sentiment_thermometer.weekly_10y) || [];
       const pts = r90.length >= 15 ? r90 : w10.slice(-90);
       expandHtml = _renderSentimentSparkSVG(pts)
-        + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:11px;" class="sub">`
+        + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:0.78125rem;" class="sub">`
         + `<span>冰点买区(≤-1.25)：历史多周期显著正超额 · 沸点戒区(≥+1.25)或≥3博主扎堆看多：T+60胜率降至39.6%</span>`
         + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 查看78张大师图表眼</button>`
         + `</div>`;
@@ -153,18 +153,18 @@ function renderOverviewSentimentBar() {
   el.innerHTML = `<div class="card vault-strip-card">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">`
     + `<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">`
-    + `<b style="font-size:12.6px;">🌡️ 十年大师语料情绪温度计</b>`
+    + `<b style="font-size:0.84375rem;">🌡️ 十年大师语料情绪温度计</b>`
     + `<span class="badge ${zoneCls}" style="margin:0;">${esc(sn.zone_label || '中性')}</span>`
-    + `<span class="mono" style="font-size:11.6px;">综合 <b>${compTxt}</b> · 10日均 <b>${ma10Txt}</b></span>`
-    + `<span class="sub" style="font-size:11px;">(冰点≤-1.25 / 沸点≥+1.25 · ${esc(sn.pub_date || '')})</span>`
+    + `<span class="mono" style="font-size:0.8125rem;">综合 <b>${compTxt}</b> · 10日均 <b>${ma10Txt}</b></span>`
+    + `<span class="sub" style="font-size:0.78125rem;">(冰点≤-1.25 / 沸点≥+1.25 · ${esc(sn.pub_date || '')})</span>`
     + `</div>`
     + `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">`
     + cpaTag + twinTag + rtTag
     + `<button class="mini-action-btn" onclick="toggleOverviewSentimentChart()">${VAULT_CACHE.ovSentExpanded ? '收起90日曲线 ▴' : '展开90日曲线 ▾'}</button>`
     + `</div>`
     + `</div>`
-    + (sn.quote ? `<div class="sub" style="font-size:11.2px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">💬 语料摘录：${esc(sn.quote)}</div>` : '')
-    + (tk && tk.warning ? `<div class="sub" style="font-size:11px;margin-top:3px;color:var(--warn);">⚠️ 弱势股投机扩散预警（十年41次实证：43.9%触发20日>5%回调）</div>` : '')
+    + (sn.quote ? `<div class="sub" style="font-size:0.78125rem;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">💬 语料摘录：${esc(sn.quote)}</div>` : '')
+    + (tk && tk.warning ? `<div class="sub" style="font-size:0.78125rem;margin-top:3px;color:var(--warn);">⚠️ 弱势股投机扩散预警（十年41次实证：43.9%触发20日>5%回调）</div>` : '')
     + expandHtml
     + `</div>`;
 }
@@ -409,7 +409,7 @@ function renderDrawerCpaPanel(code6) {
     return `<div class="empty">正在按需加载专项 3 CPA 财报与筹码穿透底库…</div>`;
   }
   const rec = cpa.by_code6 && cpa.by_code6[code6];
-  const covNote = `<div class="sub" style="font-size:10.8px;margin-bottom:8px;">专项3 CPA三层穿透覆盖 <b>${cpa.coverage_count}/${cpa.target_count}</b> 只${cpa.complete ? '（已全量合龙✓）' : '（后台续跑合龙中，完成后热插拔扩至全千股）'}</div>`;
+  const covNote = `<div class="sub" style="font-size:0.78125rem;margin-bottom:8px;">专项3 CPA三层穿透覆盖 <b>${cpa.coverage_count}/${cpa.target_count}</b> 只${cpa.complete ? '（已全量合龙✓）' : '（后台续跑合龙中，完成后热插拔扩至全千股）'}</div>`;
   if (!rec) {
     return covNote + `<div class="rt-sec"><h4>🧾 暂未收录该股 CPA 穿透档案</h4>`
       + `<div class="sub">当前标的 (${esc(code6)}) 尚未进入已落盘的 ${cpa.coverage_count} 只批次中，待专项 3 全量 1,050 股跑完后将自动热插拔覆盖。</div></div>`;
@@ -436,7 +436,7 @@ function renderDrawerCpaPanel(code6) {
       + `<b>${esc(dimLabels[dk] || dk)}</b>`
       + `<span class="chip-pill ${sCls}">${esc(sig || 'NEUTRAL')}${dv.conf ? ' · 置信' + esc(dv.conf) : ''}</span>`
       + `</div>`
-      + (dv.ev ? `<div class="sub" style="font-size:11.3px;line-height:1.45;">${esc(dv.ev)}</div>` : '')
+      + (dv.ev ? `<div class="sub" style="font-size:0.78125rem;line-height:1.45;">${esc(dv.ev)}</div>` : '')
       + `</div>`;
   }).join('');
 
@@ -444,9 +444,9 @@ function renderDrawerCpaPanel(code6) {
     + `<div class="rt-sec" style="border-left:3px solid ${rec.grade === 'A' ? 'var(--down)' : ((rec.grade === 'C' || rec.grade === 'D' || rec.grade === 'F') ? 'var(--up)' : 'var(--brand)')};">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">`
     + `<b>🧾 CPA 终审裁决：<span class="badge ${gCls}">${esc(rec.grade)}级 · ${rec.score ?? '—'}分</span> <span class="badge b-purple">B轨 ${esc(rec.verdict)}</span></b>`
-    + `<span class="sub mono" style="font-size:10.8px;">置信:${esc(rec.confidence)} · 财报日:${esc(rec.ann_date || '—')}</span>`
+    + `<span class="sub mono" style="font-size:0.78125rem;">置信:${esc(rec.confidence)} · 财报日:${esc(rec.ann_date || '—')}</span>`
     + `</div>`
-    + `<div style="font-size:12px;line-height:1.55;">${esc(rec.summary || '')}</div>`
+    + `<div style="font-size:0.8125rem;line-height:1.55;">${esc(rec.summary || '')}</div>`
     + tagsHtml
     + `</div>`
     + vrHtml
@@ -474,9 +474,9 @@ function renderDrawerTwinPanel(code6, smeta) {
     + `<b>${isWin ? '🏆 超级牛股' : '💀 失败孪生'} · ${esc(cd.name)} <span class="mono sub">${esc(cd.code)}</span></b>`
     + `<span class="badge ${isWin ? 'b-green' : 'b-red-solid'}" style="margin:0;">${isWin ? '+' + Math.round(cd.max_gain_pct || 0) + '%主升' : (cd.fwd_ret_180d_pct != null ? cd.fwd_ret_180d_pct + '%(180d)' : '失败')}</span>`
     + `</div>`
-    + `<div class="sub mono" style="font-size:10.6px;margin-bottom:4px;">${esc(cd.sw_l1)} · 启动${esc(cd.launch_date)} · 市值${cd.circ_mv_yi ?? '—'}亿 · 季调PE ${cd.pe_seasonal ?? '—'}x · ${esc(cd.vcp_footprint || '—')}</div>`
-    + `<div style="font-size:11.6px;margin-bottom:3px;"><b>类型：</b><span class="badge ${isWin ? 'b-brand' : 'b-warn'}" style="margin:0;">${esc(cd.archetype || '—')}</span> ${esc(cd.one_line || '')}</div>`
-    + `<div class="sub" style="font-size:11.2px;line-height:1.45;"><b>📌 ${isWin ? '见顶/卖点复盘' : '致死原因'}：</b>${esc(cd.top_or_death || cd.lesson || '')}</div>`
+    + `<div class="sub mono" style="font-size:0.75rem;margin-bottom:4px;">${esc(cd.sw_l1)} · 启动${esc(cd.launch_date)} · 市值${cd.circ_mv_yi ?? '—'}亿 · 季调PE ${cd.pe_seasonal ?? '—'}x · ${esc(cd.vcp_footprint || '—')}</div>`
+    + `<div style="font-size:0.8125rem;margin-bottom:3px;"><b>类型：</b><span class="badge ${isWin ? 'b-brand' : 'b-warn'}" style="margin:0;">${esc(cd.archetype || '—')}</span> ${esc(cd.one_line || '')}</div>`
+    + `<div class="sub" style="font-size:0.78125rem;line-height:1.45;"><b>📌 ${isWin ? '见顶/卖点复盘' : '致死原因'}：</b>${esc(cd.top_or_death || cd.lesson || '')}</div>`
     + `</div>`;
 
   const topDeaths = (tax.failed_twin_death_causes || []).slice(0, 4).map(x => `${x.name}(${x.count}例)`).join(' · ');
@@ -487,7 +487,7 @@ function renderDrawerTwinPanel(code6, smeta) {
     + `<div class="stat-pill"><span>60日中位收益</span><b class="mono ${pCls(ub && ub.med60)}">${ub && ub.med60 != null ? (ub.med60 >= 0 ? '+' : '') + ub.med60 + '%' : '—'}</b></div>`
     + `<div class="stat-pill"><span>中位最大回撤</span><b class="mono down">${ub && ub.medMae != null ? ub.medMae + '%' : '—'}</b></div>`
     + `</div>`
-    + `<div class="sub" style="font-size:10.8px;margin-bottom:8px;">⚠️ 十年规律提示：<b>70% 超级牛股在第 5–6 基底见顶</b>、见顶后半年中位腰斩 <b>-56.7%</b>；失败孪生高频死因：${esc(topDeaths)}</div>`
+    + `<div class="sub" style="font-size:0.78125rem;margin-bottom:8px;">⚠️ 十年规律提示：<b>70% 超级牛股在第 5–6 基底见顶</b>、见顶后半年中位腰斩 <b>-56.7%</b>；失败孪生高频死因：${esc(topDeaths)}</div>`
     + (mres ? mres.topWinners.map(cd => renderCaseCard(cd, true)).join('') + mres.topLosers.map(cd => renderCaseCard(cd, false)).join('') : '<div class="empty">特征不足，无法匹配孪生案例</div>');
 }
 
@@ -593,7 +593,7 @@ function renderForensicsLabBox() {
         + `</tr>`;
     }).join('');
     bodyHtml = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">`
-      + `<span class="sub" style="font-size:11.2px;">严格考虑 A 股 T+1 锁仓、隔夜跳空、一字跌停封死与印花税/滑点</span>`
+      + `<span class="sub" style="font-size:0.78125rem;">严格考虑 A 股 T+1 锁仓、隔夜跳空、一字跌停封死与印花税/滑点</span>`
       + `<div class="brief-mode-seg">`
       + `<button class="brief-mode-btn ${scope === 'ALL_487' ? 'active' : ''}" onclick="VAULT_CACHE.forensicsScope='ALL_487';renderForensicsLabBox()">全账本 487笔</button>`
       + `<button class="brief-mode-btn ${scope === 'STOCK_290' ? 'active' : ''}" onclick="VAULT_CACHE.forensicsScope='STOCK_290';renderForensicsLabBox()">纯A股 290笔</button>`
@@ -608,10 +608,10 @@ function renderForensicsLabBox() {
         return `<div class="fp-card">`
           + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">`
           + `<b><span class="badge ${sevCls}" style="margin:0 4px 0 0;">${esc(fp.fingerprint_id)}</span>${esc(fp.rule_name)}</b>`
-          + `<span class="mono up" style="font-size:11px;font-weight:700;white-space:nowrap;">可挽回 ¥${Math.round(fp.avoidable_loss_est_yuan || 0).toLocaleString()}</span>`
+          + `<span class="mono up" style="font-size:0.78125rem;font-weight:700;white-space:nowrap;">可挽回 ¥${Math.round(fp.avoidable_loss_est_yuan || 0).toLocaleString()}</span>`
           + `</div>`
-          + `<div class="sub mono" style="font-size:10.6px;margin-bottom:4px;">命中个股 ${fp.hist_hit_stock_count}笔 · 含左尾 ${fp.hist_hit_lt33_count}/33笔 · 胜率 ${fp.hist_hit_win_rate_pct}% · 净盈亏 ${Math.round(fp.hist_hit_net_pnl_yuan || 0)}元</div>`
-          + `<div style="font-size:11.4px;line-height:1.45;"><b>⚡ 硬拦截：</b>${esc(fp.action_directive || fp.one_line_mantra || '')}</div>`
+          + `<div class="sub mono" style="font-size:0.75rem;margin-bottom:4px;">命中个股 ${fp.hist_hit_stock_count}笔 · 含左尾 ${fp.hist_hit_lt33_count}/33笔 · 胜率 ${fp.hist_hit_win_rate_pct}% · 净盈亏 ${Math.round(fp.hist_hit_net_pnl_yuan || 0)}元</div>`
+          + `<div style="font-size:0.78125rem;line-height:1.45;"><b>⚡ 硬拦截：</b>${esc(fp.action_directive || fp.one_line_mantra || '')}</div>`
           + `</div>`;
       }).join('')
       + `</div>`;
@@ -619,7 +619,7 @@ function renderForensicsLabBox() {
     // 33 左尾解剖 + 62 笔 K 线回放入口
     const repById = {};
     reps.forEach(r => { if (r && r.trade_id) repById[r.trade_id] = r; });
-    bodyHtml = `<div class="sub" style="font-size:11.2px;margin-bottom:7px;">仅 <b>33 笔</b>（11.4%）≤-8% 股票左尾亏掉 <b>-95,259 元（59.2%总亏）</b>，其中 <b>22/33 笔</b> 发生浮亏摊平！点击任意卡片打开完整 K 线 B/S 打点与法医解剖回放：</div>`
+    bodyHtml = `<div class="sub" style="font-size:0.78125rem;margin-bottom:7px;">仅 <b>33 笔</b>（11.4%）≤-8% 股票左尾亏掉 <b>-95,259 元（59.2%总亏）</b>，其中 <b>22/33 笔</b> 发生浮亏摊平！点击任意卡片打开完整 K 线 B/S 打点与法医解剖回放：</div>`
       + `<div class="lt33-grid">`
       + lt33.map(t => {
         const hasRep = !!repById[t.trade_id];
@@ -628,8 +628,8 @@ function renderForensicsLabBox() {
           + `<b>#${t.rank_loss} ${esc(t.stock_name)} <span class="mono sub">${esc(t.code6)}</span></b>`
           + `<span class="mono down" style="font-weight:800;">${t.true_rate_pct}% (${Math.round(t.true_profit)}元)</span>`
           + `</div>`
-          + `<div class="sub mono" style="font-size:10.4px;margin:2px 0;">${esc(t.open_date)}→${esc(t.close_date)} (${t.hold_days}天) · 补仓${t.n_loss_averaging_adds || 0}次 · S6b可省+¥${Math.round(t.cf_s6_saved_yuan || 0)}</div>`
-          + `<div style="font-size:11px;line-height:1.4;"><span class="badge b-red-solid" style="margin:0 4px 0 0;">${esc(t.failure_root_cause || '—')}</span>${esc(t.lesson_one_liner || '')}</div>`
+          + `<div class="sub mono" style="font-size:0.75rem;margin:2px 0;">${esc(t.open_date)}→${esc(t.close_date)} (${t.hold_days}天) · 补仓${t.n_loss_averaging_adds || 0}次 · S6b可省+¥${Math.round(t.cf_s6_saved_yuan || 0)}</div>`
+          + `<div style="font-size:0.78125rem;line-height:1.4;"><span class="badge b-red-solid" style="margin:0 4px 0 0;">${esc(t.failure_root_cause || '—')}</span>${esc(t.lesson_one_liner || '')}</div>`
           + `</div>`;
       }).join('')
       + `</div>`;
@@ -676,7 +676,7 @@ function _renderCounterfactualNavSVG(curves) {
   const y1 = yAt(1.0);
   const leg = series.map(s => `<span><b style="color:${s.col};">━</b> ${esc(s.lbl)} (${Number(s.arr[s.arr.length - 1]).toFixed(2)})</span>`).join('');
   return `<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:7px 9px;">`
-    + `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:10.8px;margin-bottom:4px;">${leg}</div>`
+    + `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.78125rem;margin-bottom:4px;">${leg}</div>`
     + `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
     + (y1 >= pT && y1 <= H - pB ? `<line x1="${pL}" y1="${y1.toFixed(1)}" x2="${W - pR}" y2="${y1.toFixed(1)}" stroke="var(--border-strong)" stroke-width="0.9" stroke-dasharray="3,3"/>` : '')
     + paths
@@ -804,10 +804,10 @@ function renderRedteam200QuickBar() {
     + `<button class="brief-mode-btn ${flt === 'Watch' ? 'active' : ''}" onclick="VAULT_CACHE.rtFilter='Watch';renderRedteam200QuickBar()">🟡Watch(${cntWatch})</button>`
     + `<button class="brief-mode-btn ${flt === 'Veto' ? 'active' : ''}" onclick="VAULT_CACHE.rtFilter='Veto';renderRedteam200QuickBar()">⛔Veto(${cntVeto})</button>`
     + `</div>`
-    + `<input type="text" class="search-inp" style="max-width:190px;padding:4px 9px;font-size:11.5px;" placeholder="搜代码/名称/行业…" value="${esc(VAULT_CACHE.rtKw)}" oninput="VAULT_CACHE.rtKw=this.value.trim();renderRedteam200QuickBar()"/>`
+    + `<input type="text" class="search-inp" style="max-width:190px;padding:4px 9px;font-size:0.8125rem;" placeholder="搜代码/名称/行业…" value="${esc(VAULT_CACHE.rtKw)}" oninput="VAULT_CACHE.rtKw=this.value.trim();renderRedteam200QuickBar()"/>`
     + `</div>`
     + `<div class="pill-row" style="margin-bottom:0;">${chips || '<span class="sub">无匹配标的</span>'}</div>`
-    + (rows.length > showRows.length ? `<div class="sub" style="font-size:10.8px;margin-top:6px;">当前展示前 ${showRows.length} 只 / 匹配 ${rows.length} 只（输入代码或名称精准检索）</div>` : '')
+    + (rows.length > showRows.length ? `<div class="sub" style="font-size:0.78125rem;margin-top:6px;">当前展示前 ${showRows.length} 只 / 匹配 ${rows.length} 只（输入代码或名称精准检索）</div>` : '')
     + `</div>`;
 }
 
@@ -854,7 +854,7 @@ function renderCorpusCalibBox() {
           `<div class="cpa-dim-row">`
           + `<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">`
           + `<b>${esc(t.theme_name)}</b><span class="badge b-brand" style="margin:0;">${esc(t.archetype)} · ${t.weeks_to_climax ?? '—'}周</span></div>`
-          + `<div class="sub" style="font-size:11px;margin-top:2px;">龙头：${esc((t.leaders || []).join('、'))} · 高潮信号：${esc(String(t.climax_cues || '').slice(0, 110))}</div>`
+          + `<div class="sub" style="font-size:0.78125rem;margin-top:2px;">龙头：${esc((t.leaders || []).join('、'))} · 高潮信号：${esc(String(t.climax_cues || '').slice(0, 110))}</div>`
           + `</div>`
         ).join('');
         detailHtml = `<div class="stat-strip" style="margin-top:8px;">${archCards}</div>`
@@ -871,7 +871,7 @@ function renderCorpusCalibBox() {
           + `<td class="mono ${pCls(b.mkt_t20)}">${b.mkt_t20 != null ? (b.mkt_t20 >= 0 ? '+' : '') + b.mkt_t20 + '%' : '—'}</td></tr>`
         ).join('')
         + `</tbody></table></div>`
-        + `<div class="rt-sec" style="margin-top:8px;margin-bottom:0;font-size:11.3px;">`
+        + `<div class="rt-sec" style="margin-top:8px;margin-bottom:0;font-size:0.78125rem;">`
         + `<div>🔥 <b>跨博主共识沸点红灯：</b>同周 ≥3 位博主齐唱多同一申万行业 → T+60 超额 <b>${rules.crowded_3plus_t60_ex ?? -0.49}%</b>（胜率仅 <b>${rules.crowded_3plus_t60_wr ?? 39.6}%</b>），严禁追高接棒！</div>`
         + `<div style="margin-top:3px;">🧊 <b>冰点逆向锚：</b>周度 ≥2 位一致看空且 0 看多 → 中证1000 T+60 均涨 <b class="up">+${rules.freeze_2bear_t60_zz1000 ?? 6.53}%</b>；产业催化赔率：<b>早期利多传闻(+1.40%) &gt; 已有证据 &gt; 广而告之业绩兑现(-0.33%)</b>。</div>`
         + `</div>`;
@@ -943,8 +943,8 @@ function renderChartEyeModal() {
   if (VAULT_CACHE.ceZoomCard) {
     const z = VAULT_CACHE.ceZoomCard;
     dr.innerHTML = `<div class="rt-hd">`
-      + `<div><div style="font-size:15.5px;font-weight:800;">${esc(z.case_name)}</div>`
-      + `<div class="sub" style="font-size:11.2px;margin-top:2px;">${esc(z.master)} · 《${esc(z.book)}》 · ${esc(z.category)} · ${esc(z.timeframe || '')}</div></div>`
+      + `<div><div style="font-size:0.96875rem;font-weight:800;">${esc(z.case_name)}</div>`
+      + `<div class="sub" style="font-size:0.78125rem;margin-top:2px;">${esc(z.master)} · 《${esc(z.book)}》 · ${esc(z.category)} · ${esc(z.timeframe || '')}</div></div>`
       + `<div style="display:flex;gap:5px;"><button class="mini-action-btn" onclick="VAULT_CACHE.ceZoomCard=null;renderChartEyeModal()">◀ 返回列表</button><button class="rt-close" onclick="closeChartEyeModal()">✕</button></div>`
       + `</div>`
       + (z.web_img ? `<div style="background:#0b1220;border-radius:10px;padding:6px;margin-bottom:9px;text-align:center;"><img src="${esc(z.web_img)}" alt="${esc(z.case_name)}" style="max-width:100%;height:auto;border-radius:6px;"/></div>` : '')
@@ -969,14 +969,14 @@ function renderChartEyeModal() {
     `<div class="ce-card" onclick="openChartEyeZoom('${_jsArg(c.card_id)}')">`
     + (c.web_img ? `<img loading="lazy" src="${esc(c.web_img)}" alt="${esc(c.case_name)}" class="ce-thumb"/>` : '')
     + `<div style="padding:7px 8px;">`
-    + `<div style="font-size:12px;font-weight:700;line-height:1.35;">${esc(c.case_name)}</div>`
-    + `<div class="sub" style="font-size:10.5px;margin-top:2px;">${esc(c.master.split('(')[0])} · ${esc(c.category)}</div>`
+    + `<div style="font-size:0.8125rem;font-weight:700;line-height:1.35;">${esc(c.case_name)}</div>`
+    + `<div class="sub" style="font-size:0.75rem;margin-top:2px;">${esc(c.master.split('(')[0])} · ${esc(c.category)}</div>`
     + `</div></div>`
   ).join('');
 
   dr.innerHTML = `<div class="rt-hd">`
-    + `<div><div style="font-size:16.5px;font-weight:800;">🖼️ 大师图表眼（${ce.cards.length}张视觉验证经典K线图鉴）</div>`
-    + `<div class="sub" style="font-size:11.2px;margin-top:2px;">覆盖欧奈尔 / 米勒维尼 / 斯泰恩 / 莫拉雷斯 / 埃尔德 / 博士之路 · 懒加载 WebP</div></div>`
+    + `<div><div style="font-size:1.0625rem;font-weight:800;">🖼️ 大师图表眼（${ce.cards.length}张视觉验证经典K线图鉴）</div>`
+    + `<div class="sub" style="font-size:0.78125rem;margin-top:2px;">覆盖欧奈尔 / 米勒维尼 / 斯泰恩 / 莫拉雷斯 / 埃尔德 / 博士之路 · 懒加载 WebP</div></div>`
     + `<button class="rt-close" onclick="closeChartEyeModal()">✕</button>`
     + `</div>`
     + `<div class="brief-mode-seg" style="margin-bottom:7px;flex-wrap:wrap;">${mChips}</div>`

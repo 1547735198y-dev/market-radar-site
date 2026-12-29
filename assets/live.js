@@ -1,6 +1,7 @@
 /* ================= 全局状态、工具函数与盘中实时引擎 (assets/live.js) ================= */
 const EM_UT = '7eea3edcaed734bea9cbfc24409ed989';
 const THEME_KEY = 'radar_mobile_theme_v1';
+const FONT_SCALE_KEY = 'radar_font_scale_v1';
 const PASS_KEY = 'radar_brief_pass_v1';
 const AUTO_LIVE_KEY = 'radar_auto_live_v1';
 const WATCH_KEY = 'radar_watchlist_v1';
@@ -60,6 +61,8 @@ const STATE = {
   briefCompact: true,
   briefOpenMap: {},
   portAuditOpen: true,
+  portAuditIntelAllOpen: false,
+  fontScale: 1.0,
   briefPass: '',
   briefLocked: false,
   redteamMap: {},

@@ -415,7 +415,7 @@ function renderRing2027Allocation(s27) {
       + `<div class="r27-seg seg-l2" style="width:${live.l2Pct.toFixed(2)}%" title="实盘L2 ETF: ¥${_r27Money(live.l2Mv)}">${live.l2Pct >= 7 ? `L2 ${live.l2Pct.toFixed(1)}%` : ''}</div>`
       + `<div class="r27-seg seg-l3" style="width:${live.l3Pct.toFixed(2)}%" title="实盘L3 个股: ¥${_r27Money(live.l3Mv)}">${live.l3Pct >= 7 ? `L3 ${live.l3Pct.toFixed(1)}%` : ''}</div>`
       + `</div>`
-      + `<div class="sub" style="font-size:11.2px;margin-top:5px;">实盘明细：L1压舱 <b>¥${_r27Money(live.l1Mv)}</b> (${live.l1Pct.toFixed(1)}%) · 现金+短融 <b>¥${_r27Money(live.cashMv)}</b> (${live.cashPct.toFixed(1)}%) · L2主力ETF <b>¥${_r27Money(live.l2Mv)}</b> (${live.l2Pct.toFixed(1)}%) · L3卫星个股 <b>¥${_r27Money(live.l3Mv)}</b> (${live.l3Pct.toFixed(1)}%)</div>`
+      + `<div class="sub" style="font-size:0.78125rem;margin-top:5px;">实盘明细：L1压舱 <b>¥${_r27Money(live.l1Mv)}</b> (${live.l1Pct.toFixed(1)}%) · 现金+短融 <b>¥${_r27Money(live.cashMv)}</b> (${live.cashPct.toFixed(1)}%) · L2主力ETF <b>¥${_r27Money(live.l2Mv)}</b> (${live.l2Pct.toFixed(1)}%) · L3卫星个股 <b>¥${_r27Money(live.l3Mv)}</b> (${live.l3Pct.toFixed(1)}%)</div>`
       + `</div>`;
   } else {
     liveReconHtml = `<div class="r27-lock-hint">`
@@ -481,18 +481,18 @@ function renderRing2027L1(s27) {
 
   const poolHtml = subpools.map(sp => `<div class="r27-pool-box">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;"><b>${esc(sp.label)}</b><span class="badge b-brand">${(sp.weight_in_l1 * 100).toFixed(0)}% L1</span></div>`
-    + `<div class="mono" style="font-size:17px;font-weight:800;margin:4px 0;">¥${_r27Money(sp.target_rmb)}</div>`
-    + `<div class="sub" style="font-size:11px;">核心代码：${esc((sp.codes || []).join(' / '))}</div>`
+    + `<div class="mono" style="font-size:1.0625rem;font-weight:800;margin:4px 0;">¥${_r27Money(sp.target_rmb)}</div>`
+    + `<div class="sub" style="font-size:0.78125rem;">核心代码：${esc((sp.codes || []).join(' / '))}</div>`
     + `</div>`).join('');
 
   const rowsHtml = items.map(it => `<div class="r27-etf-row clickable-title" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">`
     + `<div class="r27-etf-main">`
     + `<div><b>${esc(it.name)}</b> <span class="mono sub">${esc(it.code6)}</span> <span class="r27-mini-tag">${esc(it.pool_label)}</span></div>`
-    + `<div class="sub" style="font-size:11px;">${esc(it.role_note)} · 年费率 ${Number(it.fee_pct || 0).toFixed(2)}%</div>`
+    + `<div class="sub" style="font-size:0.78125rem;">${esc(it.role_note)} · 年费率 ${Number(it.fee_pct || 0).toFixed(2)}%</div>`
     + `</div>`
     + `<div class="r27-etf-nums">`
     + `<div class="mono">现价 <b>${Number(it.close || 0).toFixed(3)}</b> <span class="${pCls(it.pct_chg)}">(${fPct(it.pct_chg)})</span></div>`
-    + `<div class="mono sub" style="font-size:11px;">标准配额 <b style="color:var(--text)">¥${_r27Money(it.target_rmb)}</b> (${(it.weight_in_l1 * 100).toFixed(0)}%L1 · 约${Number(it.target_shares_est || 0).toLocaleString()}份)</div>`
+    + `<div class="mono sub" style="font-size:0.78125rem;">标准配额 <b style="color:var(--text)">¥${_r27Money(it.target_rmb)}</b> (${(it.weight_in_l1 * 100).toFixed(0)}%L1 · 约${Number(it.target_shares_est || 0).toLocaleString()}份)</div>`
     + `</div>`
     + `</div>`).join('');
 
@@ -597,7 +597,7 @@ function renderRing2027L2(s27) {
       + `<span class="chip-pill warn">止损锚 ${Number(r.stop_price).toFixed(3)} (-${r.stop_dist_pct}%)</span>`
       + `</div>`
       + `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">`
-      + `<span class="sub" style="font-size:10.8px;">${esc(r.filter_reason)}</span>`
+      + `<span class="sub" style="font-size:0.78125rem;">${esc(r.filter_reason)}</span>`
       + qLinks(r.code6, '', r.name, r.stop_price)
       + `</div>`
       + `</div>`;

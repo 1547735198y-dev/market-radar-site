@@ -11,7 +11,8 @@
 <link rel="icon" type="image/png" href="./icons/favicon-64.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
-<link rel="stylesheet" href="./assets/styles.css?v=22" />
+<script>(function(){try{var s=parseFloat(localStorage.getItem('radar_font_scale_v1'));if(s>=0.8&&s<=1.4){document.documentElement.style.fontSize=(16*s).toFixed(2)+'px';}}catch(_){}})();</script>
+<link rel="stylesheet" href="./assets/styles.css?v=24" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -34,6 +35,11 @@
       <button class="icon-btn hidden" id="installBtn" title="一键安装为手机桌面App">安装App</button>
       <button class="live-pill-btn synced" id="autoLiveBtn" title="点击开启/暂停盘中自动实时更新（交易时段每15秒自动刷新全站行情）"><span class="live-dot" id="autoLiveDot"></span><span id="autoLiveLabel">实时</span></button>
       <button class="icon-btn primary" id="liveBtn" title="立即全站刷新：六大指数、成交额Top30、涨跌家数、52行业ETF、攻守选股、宽基分时及已解锁实盘持仓">⟳ 刷新</button>
+      <div class="font-ctrl" id="fontCtrl" role="group" aria-label="调整全站字体大小">
+        <button class="font-btn" id="fontDecBtn" type="button" title="缩小全站字体 (-5%)" aria-label="缩小字体">A-</button>
+        <button class="font-val" id="fontResetBtn" type="button" title="点击恢复默认字体 (100%)">100%</button>
+        <button class="font-btn" id="fontIncBtn" type="button" title="放大全站字体 (+5%)" aria-label="放大字体">A+</button>
+      </div>
       <button class="icon-btn" id="themeBtn" title="切换亮/暗色">🌙</button>
     </div>
   </div>
@@ -173,6 +179,7 @@
   <!-- TAB 2027: 杨玉 2027 十环攻守合龙作战台 -->
   <section id="tab-ring2027" class="hidden">
     <div id="ring2027Hero"></div>
+    <div class="card" id="ring2027AuditCard"></div>
     <div class="card" id="ring2027TimelineCard"></div>
     <div class="card" id="ring2027AllocCard"></div>
     <div class="card" id="ring2027L1Card"></div>
@@ -333,7 +340,7 @@
         </div>
         <div class="bt-tbl-wrap" id="btOosTableWrap" style="margin-bottom:10px;"></div>
         <div class="bt-tbl-wrap" id="btTableWrap"></div>
-        <div class="sub" id="btAblationNote" style="font-size:11.2px;margin-top:7px;"></div>
+        <div class="sub" id="btAblationNote" style="font-size:0.78125rem;margin-top:7px;"></div>
       </div>
 
       <div class="card">
@@ -442,13 +449,13 @@
         <div class="card-hd">
           <div class="card-title">🌊 8 大宽基阵营净申购/净赎回（亿元）</div>
           <div class="chips" id="zsetfBroadWin" style="margin:0;padding:0;">
-            <button class="chip active" data-bwin="1d" style="padding:3px 9px;font-size:11px;">1日</button>
-            <button class="chip" data-bwin="5d" style="padding:3px 9px;font-size:11px;">5日</button>
-            <button class="chip" data-bwin="20d" style="padding:3px 9px;font-size:11px;">20日</button>
+            <button class="chip active" data-bwin="1d" style="padding:3px 9px;font-size:0.78125rem;">1日</button>
+            <button class="chip" data-bwin="5d" style="padding:3px 9px;font-size:0.78125rem;">5日</button>
+            <button class="chip" data-bwin="20d" style="padding:3px 9px;font-size:0.78125rem;">20日</button>
           </div>
         </div>
         <div class="flow-list" id="zsetfBroadBars"></div>
-        <div class="sub" style="font-size:11px;margin-top:8px;" id="zsetfNote">已自动剔除货币/纯债类 ETF 干扰；份额严格按 Tushare 万份量纲折算。</div>
+        <div class="sub" style="font-size:0.78125rem;margin-top:8px;" id="zsetfNote">已自动剔除货币/纯债类 ETF 干扰；份额严格按 Tushare 万份量纲折算。</div>
       </div>
       <div class="chips" id="zsetfChips">
         <button class="chip active" data-zf="in1d">🔥 1日净申购 Top15</button>
@@ -585,10 +592,10 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=22"></script>
-<script src="./assets/features.js?v=22"></script>
-<script src="./assets/vaults.js?v=22"></script>
-<script src="./assets/ring2027.js?v=22"></script>
-<script src="./assets/render.js?v=22"></script>
+<script src="./assets/live.js?v=24"></script>
+<script src="./assets/features.js?v=24"></script>
+<script src="./assets/vaults.js?v=24"></script>
+<script src="./assets/ring2027.js?v=24"></script>
+<script src="./assets/render.js?v=24"></script>
 </body>
 </html>

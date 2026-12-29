@@ -32,9 +32,9 @@ function renderLiveAlertBar() {
   const rowsHtml = list.slice(0, 5).map(a => {
     const cls = a.kind === 'gold' ? 'is-gold' : (a.kind === 'buy' ? 'is-buy' : 'is-stop');
     return `<div class="live-alert-item ${cls}" onclick="${a.action}">`
-      + `<div style="min-width:0;"><b>${esc(a.title)}</b> <span class="sub mono" style="font-size:11.2px;">${esc(a.detail)}</span></div>`
+      + `<div style="min-width:0;"><b>${esc(a.title)}</b> <span class="sub mono" style="font-size:0.78125rem;">${esc(a.detail)}</span></div>`
       + `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">`
-      + `<span style="font-size:11px;color:var(--brand);font-weight:700;">看图 ›</span>`
+      + `<span style="font-size:0.78125rem;color:var(--brand);font-weight:700;">看图 ›</span>`
       + `<button class="alert-ctrl-btn" title="本次忽略此条" onclick="event.stopPropagation();dismissAlertKey('${_jsArg(a.key)}')">✕</button>`
       + `</div></div>`;
   }).join('');
@@ -675,11 +675,11 @@ function renderChartDrawer() {
     const revN = Math.min(totalB, Number(cs.replayReveal || totalB));
     dr.innerHTML = `<div class="rt-hd">`
       + `<div style="min-width:0;">`
-      + `<div style="font-size:16.5px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
-      + `<span>🔬 ${esc(rep.name)}</span><span class="mono sub" style="font-size:13px;">${esc(rep.code6)}</span>`
+      + `<div style="font-size:1.0625rem;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+      + `<span>🔬 ${esc(rep.name)}</span><span class="mono sub" style="font-size:0.875rem;">${esc(rep.code6)}</span>`
       + `<span class="badge ${rep.ret_pct <= -8 ? 'b-red-solid' : (rep.ret_pct > 0 ? 'b-green' : 'b-warn')}">${rep.ret_pct > 0 ? '+' : ''}${rep.ret_pct}% (${rep.profit_yuan >= 0 ? '+' : ''}${rep.profit_yuan}元)</span>`
       + `</div>`
-      + `<div class="sub" style="font-size:11.2px;margin-top:3px;">${esc(rep.open_date)} → ${esc(rep.close_date)} (${rep.hold_days}天) · 买时环境:${esc(rep.entry_regime || '—')} · RPS120:${rep.entry_rps120 ?? '—'}</div>`
+      + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${esc(rep.open_date)} → ${esc(rep.close_date)} (${rep.hold_days}天) · 买时环境:${esc(rep.entry_regime || '—')} · RPS120:${rep.entry_rps120 ?? '—'}</div>`
       + `</div>`
       + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
       + `</div>`
@@ -693,7 +693,7 @@ function renderChartDrawer() {
       + `<button class="chart-btn" onclick="exitReplayMode()">看实时图</button>`
       + `</div></div>`
       + `<div class="chart-svg-box">${renderReplayKlineSVG(rep, revN)}</div>`
-      + (rep.forensic_note ? `<div class="rt-sec" style="margin:6px 0;border-left:3px solid var(--up);font-size:11.6px;">🔬 <b>法医归因：</b>${esc(rep.forensic_note)}</div>` : '')
+      + (rep.forensic_note ? `<div class="rt-sec" style="margin:6px 0;border-left:3px solid var(--up);font-size:0.8125rem;">🔬 <b>法医归因：</b>${esc(rep.forensic_note)}</div>` : '')
       + `<div class="chart-kpis">`
       + `<div class="stat-pill"><span>最大有利 MFE</span><b class="mono up">${rep.mfe_pct != null ? '+' + rep.mfe_pct + '%' : '—'}</b></div>`
       + `<div class="stat-pill"><span>最大不利 MAE</span><b class="mono down">${rep.mae_pct != null ? rep.mae_pct + '%' : '—'}</b></div>`
@@ -736,7 +736,7 @@ function renderChartDrawer() {
 
     const leadersBar = (sec.leaders || []).length
       ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;">`
-        + `<span class="sub" style="font-size:11.2px;">👑 领头羊K线：</span>`
+        + `<span class="sub" style="font-size:0.78125rem;">👑 领头羊K线：</span>`
         + sec.leaders.map(l =>
           `<button class="leader-chip" onclick="openChartDrawer('${_jsArg(l.code6)}','${_jsArg(l.name)}','',null,false,'kline')"><b>${esc(l.name)}</b> <span class="sub mono">${l.rps50}/${l.rps120}</span></button>`
         ).join('')
@@ -749,18 +749,18 @@ function renderChartDrawer() {
 
     dr.innerHTML = `<div class="rt-hd">`
       + `<div style="min-width:0;">`
-      + `<div style="font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+      + `<div style="font-size:1.0625rem;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
       + `<span>📊 ${esc(sec.industry)}</span>`
       + `<span class="badge" style="background:var(--surface-2);color:var(--sub);margin:0;">等权行业指数 · ${sec.stock_count ?? '—'}只</span>`
-      + (lastBar ? `<span class="mono ${pCls(sec.ret1_pct)}" style="font-size:15.5px;">${lastBar.close.toFixed(2)} (${fPct(sec.ret1_pct)})</span>` : '')
+      + (lastBar ? `<span class="mono ${pCls(sec.ret1_pct)}" style="font-size:0.96875rem;">${lastBar.close.toFixed(2)} (${fPct(sec.ret1_pct)})</span>` : '')
       + `</div>`
-      + `<div class="sub" style="font-size:11.2px;margin-top:3px;">RPS 20/50/120/250：<b class="mono">${sec.rps20 ?? '—'} / ${sec.rps50 ?? '—'} / ${sec.rps120 ?? '—'} / ${sec.rps250 ?? '—'}</b> · 5日 <b class="${pCls(sec.ret5_pct)}">${fPct(sec.ret5_pct)}</b> · 20日 <b class="${pCls(sec.ret20_pct)}">${fPct(sec.ret20_pct)}</b></div>`
+      + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">RPS 20/50/120/250：<b class="mono">${sec.rps20 ?? '—'} / ${sec.rps50 ?? '—'} / ${sec.rps120 ?? '—'} / ${sec.rps250 ?? '—'}</b> · 5日 <b class="${pCls(sec.ret5_pct)}">${fPct(sec.ret5_pct)}</b> · 20日 <b class="${pCls(sec.ret20_pct)}">${fPct(sec.ret20_pct)}</b></div>`
       + (tagsHtml ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${tagsHtml}</div>` : '')
       + `</div>`
       + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
       + `</div>`
       + `<div class="chart-legend">`
-      + `<div class="chart-legend-items" style="font-size:10.8px;">${legendLeft}</div>`
+      + `<div class="chart-legend-items" style="font-size:0.78125rem;">${legendLeft}</div>`
       + `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">`
       + `<div class="chart-scale-seg" title="切换周期：60日 / 120日 / 52周K">`
       + `<button class="chart-scale-btn ${kFreq === 'day' && secSpan === 60 ? 'active' : ''}" onclick="switchSectorSpan(60)">60日</button>`
@@ -788,7 +788,7 @@ function renderChartDrawer() {
       + `<div class="stat-pill"><span>20日均线</span><b class="mono">${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(2) : '—'}</b></div>`
       + `</div>`
       + leadersBar
-      + (etfJump ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">${etfJump}<span class="sub" style="font-size:11px;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</span></div>` : `<div class="sub" style="margin-top:8px;font-size:11px;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</div>`);
+      + (etfJump ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">${etfJump}<span class="sub" style="font-size:0.78125rem;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</span></div>` : `<div class="sub" style="margin-top:8px;font-size:0.78125rem;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</div>`);
     return;
   }
 
@@ -826,13 +826,13 @@ function renderChartDrawer() {
         + `<button class="chart-scale-btn ${scaleMode === 'sym' ? 'active' : ''}" onclick="switchChartScale('sym')">昨收对称</button>`
       + `</div>`
     : (kMode === 'elder'
-      ? `<div class="chart-legend-items" style="font-size:10.8px;">`
+      ? `<div class="chart-legend-items" style="font-size:0.78125rem;">`
           + `<span>🚦<b style="color:#10b981;">绿多</b>/<b style="color:#3b82f6;">蓝转</b>/<b style="color:#e11d48;">红禁</b></span>`
           + `<span><b style="color:var(--brand);">━</b>EMA13~26价值区</span>`
           + `<span><b style="color:var(--up);">┅</b>±2ATR轨${atrPosNow != null ? `(${Number(atrPosNow) >= 0 ? '+' : ''}${atrPosNow})` : ''}</span>`
         + `</div>`
       : (kMode === 'stage'
-        ? `<div class="chart-legend-items" style="font-size:10.8px;">`
+        ? `<div class="chart-legend-items" style="font-size:0.78125rem;">`
             + (kFreq === 'week'
               ? `<span><b style="color:#0d9488;">━</b> 10周神奇线</span><span><b style="color:var(--purple);">━</b> 30周长底线</span><span><b style="color:#f59e0b;">▮</b> ≥2.8x破冰周</span>`
               : `<span><b style="color:var(--purple);">━</b>MA50</span><span><b style="color:var(--warn);">┅</b>MA150</span><span><b style="color:#64748b;">━</b>MA200</span>` + (effPivot ? `<span><b style="color:var(--brand);">┅</b>中枢¥${effPivot}</span>` : ''))
@@ -861,7 +861,7 @@ function renderChartDrawer() {
       + `</div>`;
 
   const stageBanner = (cs.tab === 'kline' && kMode === 'stage' && (smeta.trend_stage_label || smeta.vcp_tag || smeta.stine_setup))
-    ? `<div style="font-size:11px;padding:4px 8px;margin-bottom:5px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">`
+    ? `<div style="font-size:0.78125rem;padding:4px 8px;margin-bottom:5px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">`
       + (smeta.trend_stage_label ? `<b>${esc(smeta.trend_stage_label)}</b>` : '')
       + (smeta.vcp_tag ? `<span class="badge b-brand" style="margin:0;">📐${esc(smeta.vcp_tag)}</span>` : '')
       + (smeta.stine_setup ? `<span class="badge b-green" style="margin:0;">${esc(smeta.stine_setup)}</span>` : '')
@@ -903,11 +903,11 @@ function renderChartDrawer() {
 
   dr.innerHTML = `<div class="rt-hd">`
     + `<div style="min-width:0;">`
-    + `<div style="font-size:17px;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
-    + `<span>${esc(dispName)}</span><span class="mono sub" style="font-size:13px;">${esc(cs.code6)}</span>`
-    + (lastPx != null ? `<span class="mono ${pCls(pct)}" style="font-size:16px;">¥${Number(lastPx).toFixed(dec)} (${fPct(pct)})</span>` : '')
+    + `<div style="font-size:1.0625rem;font-weight:800;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+    + `<span>${esc(dispName)}</span><span class="mono sub" style="font-size:0.875rem;">${esc(cs.code6)}</span>`
+    + (lastPx != null ? `<span class="mono ${pCls(pct)}" style="font-size:1.0625rem;">¥${Number(lastPx).toFixed(dec)} (${fPct(pct)})</span>` : '')
     + `</div>`
-    + `<div class="sub" style="font-size:11.2px;margin-top:3px;">${md && md.date ? '行情日 ' + fDate(md.date) : '腾讯实时行情直连'}${cs.stopPrice != null ? ` · 参考止损 <b class="up">¥${Number(cs.stopPrice).toFixed(dec)}</b>` : ''}</div>`
+    + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${md && md.date ? '行情日 ' + fDate(md.date) : '腾讯实时行情直连'}${cs.stopPrice != null ? ` · 参考止损 <b class="up">¥${Number(cs.stopPrice).toFixed(dec)}</b>` : ''}</div>`
     + `</div>`
     + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
     + `</div>`
@@ -1155,7 +1155,7 @@ function renderWatchlistCard() {
       + `<b>${esc(dispName)}</b> <span class="sub mono">${esc(w.code6)}</span> ${statusBadge}</div>`
       + `<div class="mono ${pCls(pct)}" style="font-weight:800;flex-shrink:0;">${px != null ? `¥${px.toFixed(dec)} (${fPct(pct)})` : '等待刷新…'}</div>`
       + `</div>`
-      + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;font-size:11px;">`
+      + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;font-size:0.78125rem;">`
       + `<span class="sub mono">${targetTxt || '未设目标/止损价（点“编辑”设定）'}</span>`
       + `<span style="display:inline-flex;gap:4px;flex-shrink:0;">`
       + `<button class="chart-btn" onclick="openChartDrawer('${_jsArg(w.code6)}','${_jsArg(dispName)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})">📈图</button>`
@@ -1163,7 +1163,7 @@ function renderWatchlistCard() {
       + `<button class="chart-btn" onclick="removeWatchItem('${_jsArg(w.code6)}')">✕</button>`
       + `</span></div>`
       + `</div>`;
-  }).join('') : `<div class="sub" style="font-size:12px;padding:4px 0;">暂无自选观察标的。在上方输入 6 位代码添加，或在任意股票/ETF 卡片右下角点击 <b>☆</b> 一键收藏，盘中每 15 秒自动比对目标低吸价与止损位。</div>`;
+  }).join('') : `<div class="sub" style="font-size:0.8125rem;padding:4px 0;">暂无自选观察标的。在上方输入 6 位代码添加，或在任意股票/ETF 卡片右下角点击 <b>☆</b> 一键收藏，盘中每 15 秒自动比对目标低吸价与止损位。</div>`;
 
   el.innerHTML = `<div class="watch-card">`
     + `<div class="card-hd" style="margin-bottom:4px;flex-wrap:wrap;">`
