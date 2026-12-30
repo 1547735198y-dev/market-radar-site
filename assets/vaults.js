@@ -878,16 +878,18 @@ function renderCorpusCalibBox() {
     }
   }
 
-  el.innerHTML = `<div class="card" style="margin-bottom:10px;border-left:4px solid var(--brand);">`
-    + `<div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">`
-    + `<div class="card-title">🧭 七大公众号实证校准权重 & 沸点反指规则</div>`
-    + `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">`
-    + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 大师图表眼(${sn.chart_eye_cards || 78}张)</button>`
-    + `<button class="mini-action-btn" onclick="toggleCorpusCalib('themes')">🌊 47轮题材周期</button>`
-    + `<button class="mini-action-btn" onclick="toggleCorpusCalib('bloggers')">${VAULT_CACHE.corpusOpen && VAULT_CACHE.corpusSub === 'bloggers' ? '收起明细 ▴' : '权重明细 ▾'}</button>`
+  el.innerHTML = `<div class="corpus-slim-bar">`
+    + `<div class="corpus-slim-hd">`
+    + `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">`
+    + `<span style="font-weight:700;font-size:0.84375rem;">🧭 公众号十年实证权重 & 题材周期底库</span>`
+    + `<span class="sub" style="font-size:0.8125rem;">≥3博主齐唱多行业 T+60 胜率仅 39.6%（防沸点接盘）</span>`
+    + `</div>`
+    + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+    + `<button class="mini-action-btn" onclick="toggleCorpusCalib('bloggers')">${VAULT_CACHE.corpusOpen && VAULT_CACHE.corpusSub === 'bloggers' ? '收起权重 ▴' : '7大博主权重 ▾'}</button>`
+    + `<button class="mini-action-btn" onclick="toggleCorpusCalib('themes')">${VAULT_CACHE.corpusOpen && VAULT_CACHE.corpusSub === 'themes' ? '收起周期 ▴' : '47轮题材周期 ▾'}</button>`
+    + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 78张经典K线</button>`
     + `</div></div>`
-    + `<div class="pill-row" style="margin-bottom:0;">${compactPills}</div>`
-    + detailHtml
+    + (VAULT_CACHE.corpusOpen ? `<div class="pill-row" style="margin-top:10px;margin-bottom:4px;">${compactPills}</div>` + detailHtml : '')
     + `</div>`;
 }
 
@@ -956,15 +958,18 @@ function renderChartEyeModal() {
 
   if (VAULT_CACHE.ceZoomCard) {
     const z = VAULT_CACHE.ceZoomCard;
+    const fCtrl = typeof buildInlineReaderFontCtrlHtml === 'function' ? buildInlineReaderFontCtrlHtml() : '';
     dr.innerHTML = `<div class="rt-hd">`
-      + `<div><div style="font-size:0.96875rem;font-weight:800;">${esc(z.case_name)}</div>`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:2px;">${esc(z.master)} · 《${esc(z.book)}》 · ${esc(z.category)} · ${esc(z.timeframe || '')}</div></div>`
-      + `<div style="display:flex;gap:5px;"><button class="mini-action-btn" onclick="VAULT_CACHE.ceZoomCard=null;renderChartEyeModal()">◀ 返回列表</button><button class="rt-close" onclick="closeChartEyeModal()">✕</button></div>`
+      + `<div><div style="font-size:1.0625rem;font-weight:800;">${esc(z.case_name)}</div>`
+      + `<div class="sub" style="font-size:0.8125rem;margin-top:2px;">${esc(z.master)} · 《${esc(z.book)}》 · ${esc(z.category)} · ${esc(z.timeframe || '')}</div></div>`
+      + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${fCtrl}<button class="mini-action-btn" onclick="VAULT_CACHE.ceZoomCard=null;renderChartEyeModal()">◀ 返回列表</button><button class="rt-close" onclick="closeChartEyeModal()">✕</button></div>`
       + `</div>`
-      + (z.web_img ? `<div style="background:#0b1220;border-radius:10px;padding:6px;margin-bottom:9px;text-align:center;"><img src="${esc(z.web_img)}" alt="${esc(z.case_name)}" style="max-width:100%;height:auto;border-radius:6px;"/></div>` : '')
+      + (z.web_img ? `<div style="background:#0b1220;border-radius:12px;padding:8px;margin-bottom:12px;text-align:center;"><img src="${esc(z.web_img)}" alt="${esc(z.case_name)}" style="max-width:100%;height:auto;border-radius:8px;"/></div>` : '')
+      + `<div class="drawer-reader-body">`
       + `<div class="rt-sec"><h4>📐 形态拆解与量价特征</h4><div>${esc(z.price_volume || z.subtype || '—')}</div></div>`
       + (z.a_share_adaptation ? `<div class="rt-sec" style="border-left:3px solid var(--brand);"><h4>🇨🇳 A股 T+1 实盘适配细则</h4><div>${esc(z.a_share_adaptation)}</div></div>` : '')
-      + (Array.isArray(z.annotations) && z.annotations.length ? `<div class="rt-sec"><h4>📝 原图标注摘录</h4><div>${z.annotations.map(a => `• ${esc(a)}`).join('<br/>')}</div></div>` : '');
+      + (Array.isArray(z.annotations) && z.annotations.length ? `<div class="rt-sec"><h4>📝 原图标注摘录</h4><div>${z.annotations.map(a => `• ${esc(a)}`).join('<br/>')}</div></div>` : '')
+      + `</div>`;
     return;
   }
 

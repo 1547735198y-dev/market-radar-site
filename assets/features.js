@@ -49,7 +49,23 @@ function renderLiveAlertBar() {
     + `</div>`;
 }
 
-/* ================= 2. P1 原生 SVG 分时图 + 60日K线抽屉 ================= */
+/* ================= 2. P1 原生 SVG 分时图 + 60日K线抽屉（V10 宽屏 + 实时十字准线查价） ================= */
+let _ACTIVE_DRAWER_XH_CFG = null;
+
+function _bindDrawerCrosshair(dr) {
+  if (!dr || !_ACTIVE_DRAWER_XH_CFG || typeof attachSvgCrosshair !== 'function') return;
+  const host = dr.querySelector('.svg-tip-host');
+  if (host) attachSvgCrosshair(host, _ACTIVE_DRAWER_XH_CFG);
+}
+
+function _drawerHdrActionsHtml(showReaderFont) {
+  const wideBtn = `<button class="mini-action-btn" type="button" onclick="if(typeof toggleDrawerWide==='function')toggleDrawerWide()" title="切换标准抽屉(760px)或超宽工作台(980px)">${STATE.drawerWide ? '⇥ 适中' : '⇔ 宽屏'}</button>`;
+  const fontHtml = (showReaderFont && typeof buildInlineReaderFontCtrlHtml === 'function')
+    ? buildInlineReaderFontCtrlHtml()
+    : '';
+  return `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;">${fontHtml}${wideBtn}<button class="rt-close" onclick="closeChartDrawer()" title="关闭 (Esc)">✕</button></div>`;
+}
+
 function switchChartScale(mode) {
   STATE.chart.scaleMode = mode === 'sym' ? 'sym' : 'auto';
   safeSet(CHART_SCALE_KEY, STATE.chart.scaleMode);
@@ -233,7 +249,26 @@ function renderReplayKlineSVG(rep, revealN) {
     `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${bars[i].date.slice(2)}</text>`
   ).join('');
 
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
+  _ACTIVE_DRAWER_XH_CFG = {
+    W, H, padL, padR, topY: topT, botY: volT + volH, count: n, xAt, bandW: Math.max(4, cw + 2),
+    markers: i => [{ y: yAt(bars[i].close), color: bars[i].close >= bars[i].open ? 'var(--up)' : 'var(--down)' }],
+    renderTip: i => {
+      const b = bars[i];
+      const prevC = i > 0 ? bars[i - 1].close : b.open;
+      const chg = prevC > 0 ? ((b.close / prevC - 1) * 100) : 0;
+      const dKey = String(b.d8 || b.date.replace(/-/g, ''));
+      const bFill = (rep.buy_fills || []).find(f => String(f.d8 || '').replace(/-/g, '') === dKey);
+      const sFill = (rep.sell_fills || []).find(f => String(f.d8 || '').replace(/-/g, '') === dKey);
+      return `<div class="tip-hd"><b>${esc(b.date)}</b><span>回放 #${i + 1}/${n}</span></div>`
+        + `<div class="tip-row"><span>收盘 / 涨跌</span><b class="${chg >= 0 ? 'up' : 'down'}">¥${b.close.toFixed(dec)} (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%)</b></div>`
+        + `<div class="tip-row"><span>开 / 高 / 低</span><b>${b.open.toFixed(dec)} / ${b.high.toFixed(dec)} / ${b.low.toFixed(dec)}</b></div>`
+        + (ma20[i] != null ? `<div class="tip-row"><span>MA20</span><b class="brand">¥${ma20[i].toFixed(dec)}</b></div>` : '')
+        + (bFill ? `<div class="tip-note">▲ 实盘买入 ¥${bFill.px} × ${bFill.qty}股</div>` : '')
+        + (sFill ? `<div class="tip-note">▼ 实盘卖出 ¥${sFill.px} × ${sFill.qty}股</div>` : '');
+    }
+  };
+
+  return `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
     + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
     + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${hi.toFixed(dec)}</text>`
     + `<text x="${padL - 4}" y="${yAt(mid).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${mid.toFixed(dec)}</text>`
@@ -245,7 +280,9 @@ function renderReplayKlineSVG(rep, revealN) {
     + `<line x1="${padL}" y1="${volT + volH}" x2="${W - padR}" y2="${volT + volH}" stroke="var(--border)" stroke-width="1" />`
     + volBars
     + xTicks
-    + `</svg>`;
+    + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+    + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${volT + volH - topT}" fill="transparent" style="cursor:crosshair;" />`
+    + `</svg><div class="svg-float-tip hidden"></div></div>`;
 }
 
 function renderWeeklyStageSVG(wbars, stopPrice, pivotPrice) {
@@ -303,7 +340,23 @@ function renderWeeklyStageSVG(wbars, stopPrice, pivotPrice) {
     `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${wbars[i].date.slice(2)}</text>`
   ).join('');
 
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
+  _ACTIVE_DRAWER_XH_CFG = {
+    W, H, padL, padR, topY: topT, botY: volT + volH, count: n, xAt, bandW: Math.max(4, cw + 2),
+    markers: i => [{ y: yAt(wbars[i].close), color: wbars[i].close >= wbars[i].open ? 'var(--up)' : 'var(--down)' }],
+    renderTip: i => {
+      const b = wbars[i];
+      const prevC = i > 0 ? wbars[i - 1].close : b.open;
+      const chg = prevC > 0 ? ((b.close / prevC - 1) * 100) : 0;
+      return `<div class="tip-hd"><b>${esc(b.date)}</b><span>周K线</span></div>`
+        + `<div class="tip-row"><span>周收 / 周涨跌</span><b class="${chg >= 0 ? 'up' : 'down'}">¥${b.close.toFixed(dec)} (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%)</b></div>`
+        + `<div class="tip-row"><span>开 / 高 / 低</span><b>${b.open.toFixed(dec)} / ${b.high.toFixed(dec)} / ${b.low.toFixed(dec)}</b></div>`
+        + (b.wma10 ? `<div class="tip-row"><span>10周神奇均线</span><b class="teal">¥${b.wma10.toFixed(dec)}</b></div>` : '')
+        + (b.wma30 ? `<div class="tip-row"><span>30周长底均线</span><b class="purple">¥${b.wma30.toFixed(dec)}</b></div>` : '')
+        + (b.volRatio20 != null ? `<div class="tip-row"><span>20周均量比</span><b class="${b.volRatio20 >= 2.8 ? 'warn' : ''}">${b.volRatio20}x</b></div>` : '');
+    }
+  };
+
+  return `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
     + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
     + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${hi.toFixed(dec)}</text>`
     + `<text x="${padL - 4}" y="${yAt(mid).toFixed(1)}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${mid.toFixed(dec)}</text>`
@@ -317,7 +370,9 @@ function renderWeeklyStageSVG(wbars, stopPrice, pivotPrice) {
     + (pvma ? `<path d="${pvma}" fill="none" stroke="var(--brand)" stroke-width="1.15" stroke-dasharray="3,2" />` : '')
     + `<text x="${padL + 3}" y="${volT + 9}" font-size="8.6" fill="var(--sub)" font-family="var(--mono)">52周K · 青线=10周神奇均线 紫线=30周线 金柱=≥2.8x破冰周</text>`
     + xTicks
-    + `</svg>`;
+    + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+    + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${volT + volH - topT}" fill="transparent" style="cursor:crosshair;" />`
+    + `</svg><div class="svg-float-tip hidden"></div></div>`;
 }
 
 function renderMinuteSVG(minData, stopPrice) {
@@ -420,7 +475,29 @@ function renderMinuteSVG(minData, stopPrice) {
   const lastPt = pts[pts.length - 1];
   const lastCol = lastPt.px >= pre ? 'var(--up)' : 'var(--down)';
 
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
+  _ACTIVE_DRAWER_XH_CFG = {
+    W, H, padL, padR, topY: topT, botY: volT + volH, count: pts.length, xAt, bandW: Math.max(2.5, bw + 1.5),
+    markers: i => {
+      const p = pts[i];
+      const out = [{ y: yAt(p.px), color: 'var(--brand)' }];
+      if (p.vwap != null && isFinite(p.vwap) && p.vwap >= vwapLoBound && p.vwap <= vwapHiBound) {
+        out.push({ y: yAt(p.vwap), color: 'var(--warn)' });
+      }
+      return out;
+    },
+    renderTip: i => {
+      const p = pts[i];
+      const chg = pre > 0 ? ((p.px / pre - 1) * 100) : 0;
+      const amtTxt = p.dAmt > 0 ? (p.dAmt >= 1e8 ? (p.dAmt / 1e8).toFixed(2) + '亿' : Math.round(p.dAmt / 1e4) + '万') : '';
+      return `<div class="tip-hd"><b>${esc(p.tm)}</b><span>当日分时</span></div>`
+        + `<div class="tip-row"><span>分时价 / 涨跌</span><b class="${chg >= 0 ? 'up' : 'down'}">${p.px.toFixed(dec)} (${fmtSignPct(p.px)})</b></div>`
+        + (p.vwap != null && isFinite(p.vwap) ? `<div class="tip-row"><span>分时均价</span><b class="warn">${p.vwap.toFixed(dec)}</b></div>` : '')
+        + `<div class="tip-row"><span>昨收基准</span><b>${pre.toFixed(dec)}</b></div>`
+        + (amtTxt ? `<div class="tip-row"><span>该分钟成交</span><b class="brand">${amtTxt}</b></div>` : '');
+    }
+  };
+
+  return `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
     + `<rect x="${padL}" y="${topT}" width="${W - padL - padR}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
     + `<line x1="${padL}" y1="${q1Y.toFixed(1)}" x2="${W - padR}" y2="${q1Y.toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.75" />`
     + `<line x1="${padL}" y1="${midY.toFixed(1)}" x2="${W - padR}" y2="${midY.toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" opacity="0.75" />`
@@ -449,7 +526,9 @@ function renderMinuteSVG(minData, stopPrice) {
     + `<text x="${padL}" y="${H - 5}" text-anchor="start" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">09:30</text>`
     + `<text x="${noonX.toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">11:30/13:00</text>`
     + `<text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">15:00</text>`
-    + `</svg>`;
+    + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+    + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${W - padL - padR}" height="${volT + volH - topT}" fill="transparent" style="cursor:crosshair;" />`
+    + `</svg><div class="svg-float-tip hidden"></div></div>`;
 }
 
 function renderKlineSVG(bars, stopPrice, buyPrice, pivotPrice) {
@@ -643,7 +722,26 @@ function renderKlineSVG(bars, stopPrice, buyPrice, pivotPrice) {
     `<text x="${xAt(i).toFixed(1)}" y="${H - 5}" text-anchor="${i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${bars[i].date.slice(5)}</text>`
   ).join('');
 
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
+  _ACTIVE_DRAWER_XH_CFG = {
+    W, H, padL, padR, topY: topT, botY: volT + volH, count: n, xAt, bandW: Math.max(4, cw + 2),
+    markers: i => [{ y: yAt(bars[i].close), color: isElder ? impColor(bars[i].impulse) : (bars[i].close >= bars[i].open ? 'var(--up)' : 'var(--down)') }],
+    renderTip: i => {
+      const b = bars[i];
+      const prevC = i > 0 ? bars[i - 1].close : b.open;
+      const chg = prevC > 0 ? ((b.close / prevC - 1) * 100) : 0;
+      const impTag = isElder ? (b.impulse === 'GREEN' ? '🟢绿多' : (b.impulse === 'RED' ? '🔴红禁' : '🔵蓝转')) : '日K线';
+      const atrTxt = (isElder && b.ema26 && b.atr14 > 0) ? `${((b.close - b.ema26) / b.atr14 >= 0 ? '+' : '')}${((b.close - b.ema26) / b.atr14).toFixed(1)} ATR` : '';
+      return `<div class="tip-hd"><b>${esc(b.date)}</b><span>${impTag}</span></div>`
+        + `<div class="tip-row"><span>收盘 / 涨跌</span><b class="${chg >= 0 ? 'up' : 'down'}">${b.close.toFixed(dec)} (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%)</b></div>`
+        + `<div class="tip-row"><span>开 / 高 / 低</span><b>${b.open.toFixed(dec)} / ${b.high.toFixed(dec)} / ${b.low.toFixed(dec)}</b></div>`
+        + (isElder
+          ? (b.ema13 != null && b.ema26 != null ? `<div class="tip-row"><span>EMA13 / 26</span><b class="brand">${b.ema13.toFixed(dec)} / ${b.ema26.toFixed(dec)}</b></div>` : '')
+            + (atrTxt ? `<div class="tip-row"><span>通道位置</span><b class="purple">${atrTxt}</b></div>` : '')
+          : (b.ma20 != null ? `<div class="tip-row"><span>MA10 / 20 / 50</span><b class="brand">${b.ma10 ? b.ma10.toFixed(dec) : '—'} / ${b.ma20.toFixed(dec)} / ${b.ma50 ? b.ma50.toFixed(dec) : '—'}</b></div>` : ''));
+    }
+  };
+
+  return `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`
     + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
     + `<line x1="${padL}" y1="${yAt(mid).toFixed(1)}" x2="${W - padR}" y2="${yAt(mid).toFixed(1)}" stroke="var(--border)" stroke-width="0.8" stroke-dasharray="3,3" />`
     + `<text x="${padL - 4}" y="${topT + 9}" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--sub)">${hi.toFixed(dec)}</text>`
@@ -654,7 +752,9 @@ function renderKlineSVG(bars, stopPrice, buyPrice, pivotPrice) {
     + refLines.join('')
     + subPanelSvg
     + xTicks
-    + `</svg>`;
+    + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+    + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${volT + volH - topT}" fill="transparent" style="cursor:crosshair;" />`
+    + `</svg><div class="svg-float-tip hidden"></div></div>`;
 }
 
 function renderChartDrawer() {
@@ -668,6 +768,8 @@ function renderChartDrawer() {
   }
   bd.classList.remove('hidden');
   dr.classList.remove('hidden');
+  dr.classList.toggle('is-wide', !!STATE.drawerWide);
+  _ACTIVE_DRAWER_XH_CFG = null;
 
   if (cs.replay) {
     const rep = cs.replay;
@@ -681,7 +783,7 @@ function renderChartDrawer() {
       + `</div>`
       + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${esc(rep.open_date)} → ${esc(rep.close_date)} (${rep.hold_days}天) · 买时环境:${esc(rep.entry_regime || '—')} · RPS120:${rep.entry_rps120 ?? '—'}</div>`
       + `</div>`
-      + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
+      + _drawerHdrActionsHtml(false)
       + `</div>`
       + `<div class="replay-ctrl-bar">`
       + `<span>👁️ 盲测揭示 <b class="mono">${revN}/${totalB}</b> 根K线（蓝▲买B · 红▼卖S · 虚线-8%红墙）</span>`
@@ -693,13 +795,14 @@ function renderChartDrawer() {
       + `<button class="chart-btn" onclick="exitReplayMode()">看实时图</button>`
       + `</div></div>`
       + `<div class="chart-svg-box">${renderReplayKlineSVG(rep, revN)}</div>`
-      + (rep.forensic_note ? `<div class="rt-sec" style="margin:6px 0;border-left:3px solid var(--up);font-size:0.8125rem;">🔬 <b>法医归因：</b>${esc(rep.forensic_note)}</div>` : '')
+      + (rep.forensic_note ? `<div class="rt-sec" style="margin:6px 0;border-left:3px solid var(--up);font-size:0.875rem;">🔬 <b>法医归因：</b>${esc(rep.forensic_note)}</div>` : '')
       + `<div class="chart-kpis">`
       + `<div class="stat-pill"><span>最大有利 MFE</span><b class="mono up">${rep.mfe_pct != null ? '+' + rep.mfe_pct + '%' : '—'}</b></div>`
       + `<div class="stat-pill"><span>最大不利 MAE</span><b class="mono down">${rep.mae_pct != null ? rep.mae_pct + '%' : '—'}</b></div>`
       + `<div class="stat-pill"><span>卖后20日最高</span><b class="mono ${pCls(rep.post_20d_max_pct)}">${rep.post_20d_max_pct != null ? fPct(rep.post_20d_max_pct) : '—'}</b></div>`
       + `<div class="stat-pill"><span>首次买入 / -8%墙</span><b class="mono">¥${rep.first_buy_px ?? '—'} / ¥${rep.red_wall_stop_px ?? '—'}</b></div>`
       + `</div>`;
+    _bindDrawerCrosshair(dr);
     return;
   }
 
@@ -757,7 +860,7 @@ function renderChartDrawer() {
       + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">RPS 20/50/120/250：<b class="mono">${sec.rps20 ?? '—'} / ${sec.rps50 ?? '—'} / ${sec.rps120 ?? '—'} / ${sec.rps250 ?? '—'}</b> · 5日 <b class="${pCls(sec.ret5_pct)}">${fPct(sec.ret5_pct)}</b> · 20日 <b class="${pCls(sec.ret20_pct)}">${fPct(sec.ret20_pct)}</b></div>`
       + (tagsHtml ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;">${tagsHtml}</div>` : '')
       + `</div>`
-      + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
+      + _drawerHdrActionsHtml(false)
       + `</div>`
       + `<div class="chart-legend">`
       + `<div class="chart-legend-items" style="font-size:0.78125rem;">${legendLeft}</div>`
@@ -789,6 +892,7 @@ function renderChartDrawer() {
       + `</div>`
       + leadersBar
       + (etfJump ? `<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">${etfJump}<span class="sub" style="font-size:0.78125rem;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</span></div>` : `<div class="sub" style="margin-top:8px;font-size:0.78125rem;">基期 1000 · 剔除 ST 等权合成 · 截止 ${lastBar ? lastBar.date : '—'}</div>`);
+    _bindDrawerCrosshair(dr);
     return;
   }
 
@@ -884,11 +988,11 @@ function renderChartDrawer() {
   const isForensicTab = (cs.tab === 'cpa' || cs.tab === 'twin' || cs.tab === 'redteam');
   let mainPanelHtml = '';
   if (cs.tab === 'cpa') {
-    mainPanelHtml = typeof renderDrawerCpaPanel === 'function' ? renderDrawerCpaPanel(cs.code6) : '<div class="empty">CPA 模块未加载</div>';
+    mainPanelHtml = `<div class="reader-scope drawer-reader-body">${typeof renderDrawerCpaPanel === 'function' ? renderDrawerCpaPanel(cs.code6) : '<div class="empty">CPA 模块未加载</div>'}</div>`;
   } else if (cs.tab === 'twin') {
-    mainPanelHtml = typeof renderDrawerTwinPanel === 'function' ? renderDrawerTwinPanel(cs.code6, smeta) : '<div class="empty">历史孪生模块未加载</div>';
+    mainPanelHtml = `<div class="reader-scope drawer-reader-body">${typeof renderDrawerTwinPanel === 'function' ? renderDrawerTwinPanel(cs.code6, smeta) : '<div class="empty">历史孪生模块未加载</div>'}</div>`;
   } else if (cs.tab === 'redteam') {
-    mainPanelHtml = typeof renderDrawerRedteamPanel === 'function' ? renderDrawerRedteamPanel(cs.code6) : '<div class="empty">红队模块未加载</div>';
+    mainPanelHtml = `<div class="reader-scope drawer-reader-body">${typeof renderDrawerRedteamPanel === 'function' ? renderDrawerRedteamPanel(cs.code6) : '<div class="empty">红队模块未加载</div>'}</div>`;
   } else {
     mainPanelHtml = `<div class="chart-legend">${legendHtml}</div>`
       + stageBanner
@@ -907,9 +1011,9 @@ function renderChartDrawer() {
     + `<span>${esc(dispName)}</span><span class="mono sub" style="font-size:0.875rem;">${esc(cs.code6)}</span>`
     + (lastPx != null ? `<span class="mono ${pCls(pct)}" style="font-size:1.0625rem;">¥${Number(lastPx).toFixed(dec)} (${fPct(pct)})</span>` : '')
     + `</div>`
-    + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${md && md.date ? '行情日 ' + fDate(md.date) : '腾讯实时行情直连'}${cs.stopPrice != null ? ` · 参考止损 <b class="up">¥${Number(cs.stopPrice).toFixed(dec)}</b>` : ''}</div>`
+    + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${md && md.date ? '行情日 ' + fDate(md.date) : '腾讯实时行情直连'}${cs.stopPrice != null ? ` · 参考止损 <b class="up">¥${Number(cs.stopPrice).toFixed(dec)}</b>` : ''} · 移动鼠标查看十字准线</div>`
     + `</div>`
-    + `<button class="rt-close" onclick="closeChartDrawer()" title="关闭">✕</button>`
+    + _drawerHdrActionsHtml(isForensicTab)
     + `</div>`
     + `<div class="chart-tabs">`
     + `<button class="chart-tab ${cs.tab === 'min' ? 'active' : ''}" onclick="switchChartTab('min')">📈 分时</button>`
@@ -929,6 +1033,7 @@ function renderChartDrawer() {
     + `<a href="https://stockpage.10jqka.com.cn/${cs.code6}/" target="_blank">同花顺 ↗</a>`
     + `<a href="https://xueqiu.com/S/${sc}" target="_blank">雪球 ↗</a>`
     + `</span></div>`;
+  if (!isForensicTab) _bindDrawerCrosshair(dr);
 }
 
 async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh, initialTab) {

@@ -7,7 +7,7 @@ const RING2027_UI = {
   l2Filter: 'all',
   l3Filter: 'all',
   auditShowAllRules: false,
-  auditShowHoldings: true,
+  auditShowHoldings: false,
   auditSimOpen: false,
   auditUseLiveRecalc: false,
   auditCustomReport: null,
@@ -1503,7 +1503,7 @@ function renderRing2027AuditCard(s27) {
 /* 主渲染入口（由 renderAll 自动联动调用） */
 function renderRing2027() {
   renderOverviewRing2027Banner();
-  const root = $('tab-ring2027');
+  const root = $('ring2027Hero');
   if (!root) return;
   const s27 = STATE.data && STATE.data.system_2027;
   if (!s27 || !s27.ok) {

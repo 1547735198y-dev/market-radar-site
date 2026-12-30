@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="最新资讯" />
@@ -11,12 +11,12 @@
 <link rel="icon" type="image/png" href="./icons/favicon-64.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
-<script>(function(){try{var s=parseFloat(localStorage.getItem('radar_font_scale_v1'));if(s>=0.8&&s<=1.4){document.documentElement.style.fontSize=(16*s).toFixed(2)+'px';}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=26" />
+<script>(function(){try{localStorage.removeItem('radar_font_scale_v1');document.documentElement.style.fontSize='16px';var rpx=parseInt(localStorage.getItem('radar_reader_px_v1'),10);if(rpx>=14&&rpx<=24){document.documentElement.style.setProperty('--reader-font-size',rpx+'px');}}catch(_){}})();</script>
+<link rel="stylesheet" href="./assets/styles.css?v=27" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
-  <span>✨ 已检测到 V3 指挥台新版，刷新即可生效</span>
+  <span>✨ 已检测到 V10 全景指挥台新版，刷新即可生效</span>
   <button onclick="location.reload()">立即刷新</button>
 </div>
 <header class="topbar">
@@ -26,64 +26,59 @@
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" opacity="0.45"/><path d="M12 12l5.5-5.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M12 3v2M21 12h-2M12 21v-2M3 12h2"/></svg>
       </div>
       <div>
-        <span class="brand-title">趋势与ETF雷达 <span class="ver-tag">V3</span></span>
+        <span class="brand-title">趋势与ETF雷达 <span class="ver-tag">V10</span></span>
         <span class="brand-sub" id="hdrSub">加载数据中…</span>
       </div>
     </div>
     <div class="top-actions">
+      <button class="cmdk-btn" id="cmdkBtn" type="button" onclick="openGlobalSearch()" title="全局搜索股票 / ETF / 行业板块 / 红队尽调 (快捷键 Ctrl+K 或 /)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <span class="cmdk-lbl">搜股票 / ETF / 板块</span>
+        <kbd class="cmdk-kbd">Ctrl K</kbd>
+      </button>
       <select class="date-sel hidden" id="dateSel" title="切换历史归档日期"></select>
-      <button class="icon-btn hidden" id="installBtn" title="一键安装为手机桌面App">安装App</button>
-      <button class="live-pill-btn synced" id="autoLiveBtn" title="点击开启/暂停盘中自动实时更新（交易时段每15秒自动刷新全站行情）"><span class="live-dot" id="autoLiveDot"></span><span id="autoLiveLabel">实时</span></button>
-      <button class="icon-btn primary" id="liveBtn" title="立即全站刷新：六大指数、成交额Top30、涨跌家数、52行业ETF、攻守选股、宽基分时及已解锁实盘持仓">⟳ 刷新</button>
-      <div class="font-ctrl" id="fontCtrl" role="group" aria-label="调整全站字体大小">
-        <button class="font-btn" id="fontDecBtn" type="button" title="缩小全站字体 (-5%)" aria-label="缩小字体">A-</button>
-        <button class="font-val" id="fontResetBtn" type="button" title="点击恢复默认字体 (100%)">100%</button>
-        <button class="font-btn" id="fontIncBtn" type="button" title="放大全站字体 (+5%)" aria-label="放大字体">A+</button>
-      </div>
-      <button class="icon-btn" id="themeBtn" title="切换亮/暗色">🌙</button>
+      <button class="icon-btn hidden" id="installBtn" title="一键安装为桌面/手机App">安装App</button>
+      <button class="live-pill-btn synced" id="autoLiveBtn" title="点击开启/暂停盘中自动实时更新（交易时段每15秒静默刷新行情）"><span class="live-dot" id="autoLiveDot"></span><span id="autoLiveLabel">实时</span></button>
+      <button class="icon-btn primary" id="liveBtn" title="立即全站刷新最新实时行情">⟳ 刷新</button>
+      <button class="icon-btn" id="themeBtn" title="切换亮/暗色主题">🌙</button>
     </div>
   </div>
 </header>
 
-<!-- P1: 盘中止损 / 低吸 / 颈线突破实时预警横幅 -->
+<!-- 盘中止损 / 低吸 / 颈线突破实时预警横幅 -->
 <div id="liveAlertBar" class="live-alert-bar hidden"></div>
 
 <main class="wrap">
+  <!-- V10 五大黄金工作区主导航 -->
   <nav class="desk-tabs" id="deskTabs">
     <button class="desk-tab active" data-tab="overview">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-      指挥总览
-    </button>
-    <button class="desk-tab" data-tab="ring2027">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
-      2027十环作战台
-    </button>
-    <button class="desk-tab" data-tab="sector_etf">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
-      行业ETF雷达
-    </button>
-    <button class="desk-tab" data-tab="boshi">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      攻守选股
-    </button>
-    <button class="desk-tab" data-tab="amount">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-      资金与宽基
+      今日作战
     </button>
     <button class="desk-tab" data-tab="portfolio">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><path d="M2 13h20"/></svg>
-      实盘持仓
+      实盘与纪律
+    </button>
+    <button class="desk-tab" data-tab="picks">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+      选股与ETF
+    </button>
+    <button class="desk-tab" data-tab="amount">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      资金与周期
     </button>
     <button class="desk-tab" data-tab="briefs">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
       每日简报
     </button>
   </nav>
 
-  <!-- TAB 1: V3 机构级 Bento 指挥总览 -->
+  <!-- ==================== 工作区 1: 今日作战（首屏高信噪比决策台） ==================== -->
   <section id="tab-overview">
     <div id="ovFocusDeck" class="focus-deck"></div>
     <div id="ovRing2027Banner" class="hidden"></div>
+    <div id="ovSentimentBar" class="hidden"></div>
+
     <div class="bento-hero">
       <div id="taoMidHero"></div>
       <div class="dual-deck" id="overviewRightDeck"></div>
@@ -101,50 +96,49 @@
       </div>
       <div class="card">
         <div class="card-hd">
-          <div class="card-title">战情快讯 & 自动化流水线</div>
-          <span class="card-meta" id="autoHubMeta" style="cursor:pointer;color:var(--brand);" onclick="switchTab('briefs')">进入简报 ›</span>
+          <div class="card-title">今日简报与战情速览</div>
+          <span class="card-meta" id="autoHubMeta" style="cursor:pointer;color:var(--brand);" onclick="switchTab('briefs')">进入阅读器 ›</span>
         </div>
         <div class="mini-kpi-2x2" id="kpiGrid"></div>
-        <div class="auto-hub-grid" id="autoHubGrid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:auto;"></div>
+        <div class="auto-hub-grid" id="autoHubGrid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:auto;"></div>
       </div>
     </div>
 
-    <div class="bento-2">
-      <div class="card" id="diffusionQuickCard">
-        <div class="card-hd">
-          <div class="card-title">申万行业 5 日扩散梯度（领头羊 → 中军）</div>
-          <span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="openStockSub('attack')">蓄势与选股 ›</span>
-        </div>
-        <div class="diff-grid" id="diffusionQuickGrid" style="grid-template-columns:1fr;"></div>
-      </div>
-      <div class="card" id="etfQuickCard">
-        <div class="card-hd">
-          <div class="card-title">行业小黄人 & 52大行业 ETF 速览</div>
-          <span class="card-meta" id="etfQuickMeta" style="cursor:pointer;color:var(--brand);" onclick="switchTab('sector_etf')">完整雷达 ›</span>
-        </div>
-        <div class="grid-2" id="etfQuickCols" style="grid-template-columns:1fr;gap:12px;"></div>
-      </div>
-    </div>
-
-    <div id="ovSentimentBar" class="hidden" style="margin-bottom:14px;"></div>
-
-    <!-- 图文并茂：今日情景对照 · 经典标注K线图鉴速览 -->
-    <div id="ovChartEyeStrip" class="card ce-strip-card"></div>
-
-    <!-- 渐进展开：宏观周期与广度图谱合一工作台（避免多张巨图纵向堆叠） -->
+    <!-- 底部合一深度图谱工作台（告别多张重图纵向堆叠） -->
     <div class="macro-stage-bar">
       <div class="macro-stage-title">
-        <span>📊 宏观周期与广度图谱</span>
-        <span class="card-meta">点击切换不同维度图谱 · 鼠标移入图表查看十字准线</span>
+        <span>📊 深度图谱与主线工作台</span>
+        <span class="card-meta">按需切换维度 · 保持首屏清爽</span>
       </div>
       <div class="brief-mode-seg" id="ovMacroStageSeg">
-        <button class="brief-mode-btn active" data-omtab="breadth" onclick="setOvMacroTab('breadth')">🧬 广度 & 热门主线</button>
+        <button class="brief-mode-btn active" data-omtab="mainline" onclick="setOvMacroTab('mainline')">🔥 主线扩散 & 领涨ETF</button>
+        <button class="brief-mode-btn" data-omtab="breadth" onclick="setOvMacroTab('breadth')">🧬 广度 & 热门概念</button>
         <button class="brief-mode-btn" data-omtab="liquidity" onclick="setOvMacroTab('liquidity')">📈 融资 & 市场量能</button>
-        <button class="brief-mode-btn" data-omtab="cycle" onclick="setOvMacroTab('cycle')">🩸 供给抽血 & 盈利周期</button>
+        <button class="brief-mode-btn" data-omtab="cycle" onclick="setOvMacroTab('cycle')">🩸 供给 & 盈利周期</button>
+        <button class="brief-mode-btn" data-omtab="charteye" onclick="setOvMacroTab('charteye')">🖼️ 经典K线图鉴</button>
       </div>
     </div>
 
-    <div class="bento-75" id="ovMacroPanelBreadth">
+    <div id="ovMacroPanelMainline">
+      <div class="bento-2">
+        <div class="card" id="diffusionQuickCard">
+          <div class="card-hd">
+            <div class="card-title">申万行业 5 日扩散梯度（领头羊 → 中军）</div>
+            <span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="openStockSub('attack')">进攻选股 ›</span>
+          </div>
+          <div class="diff-grid" id="diffusionQuickGrid" style="grid-template-columns:1fr;"></div>
+        </div>
+        <div class="card" id="etfQuickCard">
+          <div class="card-hd">
+            <div class="card-title">行业小黄人 & 52大行业 ETF 领涨速览</div>
+            <span class="card-meta" id="etfQuickMeta" style="cursor:pointer;color:var(--brand);" onclick="openEtfRadar('etf')">完整ETF雷达 ›</span>
+          </div>
+          <div class="grid-2" id="etfQuickCols" style="grid-template-columns:1fr;gap:12px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bento-75 hidden" id="ovMacroPanelBreadth">
       <div class="card hidden" id="cycle30Card">
         <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
           <div class="card-title"><span id="cycle30Title">🧬 近 90 日埃尔德广度 × 军官士兵腾落</span> <span class="card-meta" id="cycle30Meta"></span></div>
@@ -195,232 +189,343 @@
         </div>
       </div>
     </div>
+
+    <div id="ovMacroPanelCharteye" class="hidden">
+      <div id="ovChartEyeStrip" class="card ce-strip-card"></div>
+    </div>
   </section>
 
-  <!-- TAB 2027: 杨玉 2027 十环攻守合龙作战台 -->
-  <section id="tab-ring2027" class="hidden">
-    <div id="ring2027Hero"></div>
-    <div class="card" id="ring2027AuditCard"></div>
-    <div class="card" id="ring2027TimelineCard"></div>
-    <div class="card" id="ring2027AllocCard"></div>
-    <div class="card" id="ring2027L1Card"></div>
-    <div class="card" id="ring2027SopCard"></div>
-    <div class="card" id="ring2027L2Card"></div>
-    <div class="card" id="ring2027L3Card"></div>
+  <!-- ==================== 工作区 2: 实盘与纪律（账户持仓 / 十环体检&SOP / 自选盯盘 / 法医&红队） ==================== -->
+  <section id="tab-portfolio" class="hidden">
+    <div class="sub-nav cols-4" id="portSubTabs">
+      <button class="sub-tab active" data-psub="holdings" onclick="switchPortSub('holdings')">💼 当前持仓</button>
+      <button class="sub-tab" data-psub="ring2027" onclick="switchPortSub('ring2027')">⚖️ 十环体检 & SOP打卡</button>
+      <button class="sub-tab" data-psub="watch" onclick="switchPortSub('watch')">👀 自选盯盘 & 早报对照</button>
+      <button class="sub-tab" data-psub="forensics" onclick="switchPortSub('forensics')">🔬 历史法医 & 202红队</button>
+    </div>
+
+    <div id="port-panel-holdings">
+      <div id="portfolioLockBox" class="hidden"></div>
+      <div id="portfolioCockpit" class="hidden"></div>
+    </div>
+
+    <div id="port-panel-ring2027" class="hidden">
+      <div id="ring2027Hero"></div>
+      <div class="card" id="ring2027AllocCard"></div>
+      <div class="card" id="ring2027AuditCard"></div>
+      <div class="card" id="ring2027SopCard"></div>
+    </div>
+
+    <div id="port-panel-watch" class="hidden">
+      <div id="watchlistCardBox"></div>
+      <div id="portfolioAuditCard" class="hidden"></div>
+    </div>
+
+    <div id="port-panel-forensics" class="hidden">
+      <div id="forensicsLabBox" class="hidden"></div>
+      <div id="accountRulesBox" class="hidden"></div>
+      <div id="redteamQuickBar" class="hidden"></div>
+    </div>
   </section>
 
-  <!-- TAB 2: 行业ETF雷达 -->
-  <section id="tab-sector_etf" class="hidden">
-    <div class="sub-nav cols-3" id="etfRadarSubTabs">
-      <button class="sub-tab active" data-esub="etf">🎯 52大行业ETF</button>
-      <button class="sub-tab" data-esub="sector">🧭 板块RPS</button>
-      <button class="sub-tab" data-esub="earnings">📊 行业盈利周期</button>
+  <!-- ==================== 工作区 3: 选股与ETF（统一找标的入口 + 卡片/清单双视图） ==================== -->
+  <section id="tab-picks" class="hidden">
+    <div class="workspace-bar">
+      <div class="sub-nav cols-3" id="picksSubTabs" style="margin-bottom:0;flex:1;">
+        <button class="sub-tab active" data-ksub="etf" onclick="switchPicksSub('etf')">📈 行业ETF & 板块主线</button>
+        <button class="sub-tab" data-ksub="attack" onclick="switchPicksSub('attack')">🚀 进攻选股 (A/B双轨)</button>
+        <button class="sub-tab" data-ksub="defense" onclick="switchPicksSub('defense')">🛡️ 防守底仓 (天阶 & L1)</button>
+      </div>
+      <div class="view-mode-seg" id="listViewSeg" title="切换精选3层大字卡或一行一股极简对比清单">
+        <button class="view-mode-btn active" data-vmode="card" onclick="setListViewMode('card')">🃏 大字卡</button>
+        <button class="view-mode-btn" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
+      </div>
     </div>
 
-    <div id="etf-panel-etf">
-      <div class="kpi-grid" id="etfRpsKpis"></div>
-      <div class="chips" id="etfRpsChips">
-        <button class="chip active" data-ef="all">🏆 综合强榜</button>
-        <button class="chip" data-ef="three_red">🟡 ETF小黄人</button>
-        <button class="chip" data-ef="first_one_red">🆕 首次一线红</button>
-        <button class="chip" data-ef="early20">⚡ RPS20早鸟</button>
-        <button class="chip" data-ef="triple_screen">🎯 三重滤网低吸</button>
-        <button class="chip" data-ef="dip_buy">🧲 回踩10/20日线</button>
-        <button class="chip" data-ef="train_ma">🚆 顺向火车轨</button>
-        <button class="chip" data-ef="flow_res">🌊 趋势+资金共振</button>
+    <!-- 3.1 行业ETF & 板块主线（合并 52行业ETF + 105细分板块 + 十环L2赛马 + 31行业盈利） -->
+    <div id="picks-panel-etf">
+      <div class="pill-sub-bar" id="etfRadarSubTabs">
+        <button class="pill-sub-btn active" data-esub="etf">🎯 52大行业ETF</button>
+        <button class="pill-sub-btn" data-esub="sector">🧭 105细分板块RPS</button>
+        <button class="pill-sub-btn" data-esub="l2">🏇 十环L2白名单赛马(18只)</button>
+        <button class="pill-sub-btn" data-esub="earnings">📊 31行业盈利景气</button>
       </div>
-      <div class="sort-row" id="etfSortRow">
-        <span class="sort-lbl">排序：</span>
-        <button class="sort-pill active" data-esort="score" onclick="setEtfSort('score')">综合强分</button>
-        <button class="sort-pill" data-esort="pct" onclick="setEtfSort('pct')">当日涨幅</button>
-        <button class="sort-pill" data-esort="ret20" onclick="setEtfSort('ret20')">20日涨幅</button>
-        <button class="sort-pill" data-esort="rps50" onclick="setEtfSort('rps50')">RPS50</button>
-        <button class="sort-pill" data-esort="net5d" onclick="setEtfSort('net5d')">5日净申购</button>
-        <button class="sort-pill" data-esort="ext20" onclick="setEtfSort('ext20')">最贴近MA20</button>
-      </div>
-      <input type="text" class="search-box" id="etfRpsSearch" placeholder="搜索 ETF 名称 / 代码 / 赛道（如 机器人、消费、银行、科技、医药）…" />
-      <div class="card-grid-2" id="etfRpsList"></div>
-      <div id="etfRpsMore"></div>
-    </div>
 
-    <div id="etf-panel-sector" class="hidden">
-      <div class="kpi-grid" id="secRpsKpis"></div>
-      <div class="chips" id="secRpsChips">
-        <button class="chip active" data-sf="all">🏆 行业综合强榜</button>
-        <button class="chip" data-sf="three_red">🟡 板块小黄人(三线红)</button>
-        <button class="chip" data-sf="one_red_90">🔥 任意一线红(≥90)</button>
-        <button class="chip" data-sf="first_red">🆕 首次一线红/早鸟</button>
-        <button class="chip" data-sf="train_ma">🚆 行业顺向火车轨</button>
+      <div id="etf-panel-etf">
+        <div class="kpi-grid" id="etfRpsKpis"></div>
+        <div class="chips" id="etfRpsChips">
+          <button class="chip active" data-ef="all">🏆 综合强榜</button>
+          <button class="chip" data-ef="three_red">🟡 ETF小黄人</button>
+          <button class="chip" data-ef="first_one_red">🆕 首次一线红</button>
+          <button class="chip" data-ef="early20">⚡ RPS20早鸟</button>
+          <button class="chip" data-ef="triple_screen">🎯 三重滤网低吸</button>
+          <button class="chip" data-ef="dip_buy">🧲 回踩10/20日线</button>
+          <button class="chip" data-ef="train_ma">🚆 顺向火车轨</button>
+          <button class="chip" data-ef="flow_res">🌊 趋势+资金共振</button>
+        </div>
+        <div class="sort-row" id="etfSortRow">
+          <span class="sort-lbl">排序：</span>
+          <button class="sort-pill active" data-esort="score" onclick="setEtfSort('score')">综合强分</button>
+          <button class="sort-pill" data-esort="pct" onclick="setEtfSort('pct')">当日涨幅</button>
+          <button class="sort-pill" data-esort="ret20" onclick="setEtfSort('ret20')">20日涨幅</button>
+          <button class="sort-pill" data-esort="rps50" onclick="setEtfSort('rps50')">RPS50</button>
+          <button class="sort-pill" data-esort="net5d" onclick="setEtfSort('net5d')">5日净申购</button>
+          <button class="sort-pill" data-esort="ext20" onclick="setEtfSort('ext20')">最贴近MA20</button>
+        </div>
+        <input type="text" class="search-box" id="etfRpsSearch" placeholder="搜索 ETF 名称 / 代码 / 赛道（如 机器人、消费、银行、科技、医药）…" />
+        <div class="card-grid-2" id="etfRpsList"></div>
+        <div id="etfRpsMore"></div>
       </div>
-      <input type="text" class="search-box" id="secRpsSearch" placeholder="搜索细分行业 / 关联ETF / 领头羊个股…" />
-      <div class="card-grid-2" id="secRpsList"></div>
-      <div id="secRpsMore"></div>
-    </div>
 
-    <div id="etf-panel-earnings" class="hidden">
-      <div class="kpi-grid" id="earnKpis"></div>
-      <div class="card" id="earnMacroCard" style="margin-bottom:10px;">
-        <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
-          <div class="card-title">📈 全A盈利周期 <span class="card-meta" id="earnMacroMeta"></span></div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <div class="brief-mode-seg" id="earnWinSeg">
-              <button class="brief-mode-btn" data-ewin2="12">近3年</button>
-              <button class="brief-mode-btn active" data-ewin2="20">近5年</button>
-              <button class="brief-mode-btn" data-ewin2="40">近10年</button>
-            </div>
-            <div class="brief-mode-seg" id="earnScopeSeg">
-              <button class="brief-mode-btn active" data-escope="ex_fin_oil">全A(非金融石化)</button>
-              <button class="brief-mode-btn" data-escope="all_a">全A整体</button>
-            </div>
-            <div class="brief-mode-seg" id="earnModeSeg">
-              <button class="brief-mode-btn active" data-emode="np_roe">累计净利 & ROE</button>
-              <button class="brief-mode-btn" data-emode="sq_rev">单季净利 & 营收</button>
+      <div id="etf-panel-sector" class="hidden">
+        <div class="kpi-grid" id="secRpsKpis"></div>
+        <div class="chips" id="secRpsChips">
+          <button class="chip active" data-sf="all">🏆 行业综合强榜</button>
+          <button class="chip" data-sf="three_red">🟡 板块小黄人(三线红)</button>
+          <button class="chip" data-sf="one_red_90">🔥 任意一线红(≥90)</button>
+          <button class="chip" data-sf="first_red">🆕 首次一线红/早鸟</button>
+          <button class="chip" data-sf="train_ma">🚆 行业顺向火车轨</button>
+        </div>
+        <input type="text" class="search-box" id="secRpsSearch" placeholder="搜索细分行业 / 关联ETF / 领头羊个股…" />
+        <div class="card-grid-2" id="secRpsList"></div>
+        <div id="secRpsMore"></div>
+      </div>
+
+      <div id="etf-panel-l2" class="hidden">
+        <div class="card" id="ring2027L2Card"></div>
+      </div>
+
+      <div id="etf-panel-earnings" class="hidden">
+        <div class="kpi-grid" id="earnKpis"></div>
+        <div class="card" id="earnMacroCard" style="margin-bottom:12px;">
+          <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
+            <div class="card-title">📈 全A盈利周期 <span class="card-meta" id="earnMacroMeta"></span></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="brief-mode-seg" id="earnWinSeg">
+                <button class="brief-mode-btn" data-ewin2="12">近3年</button>
+                <button class="brief-mode-btn active" data-ewin2="20">近5年</button>
+                <button class="brief-mode-btn" data-ewin2="40">近10年</button>
+              </div>
+              <div class="brief-mode-seg" id="earnScopeSeg">
+                <button class="brief-mode-btn active" data-escope="ex_fin_oil">全A(非金融石化)</button>
+                <button class="brief-mode-btn" data-escope="all_a">全A整体</button>
+              </div>
+              <div class="brief-mode-seg" id="earnModeSeg">
+                <button class="brief-mode-btn active" data-emode="np_roe">累计净利 & ROE</button>
+                <button class="brief-mode-btn" data-emode="sq_rev">单季净利 & 营收</button>
+              </div>
             </div>
           </div>
+          <div id="earnMacroChart"></div>
+          <div class="stat-strip" id="earnMacroStats"></div>
         </div>
-        <div id="earnMacroChart"></div>
-        <div class="stat-strip" id="earnMacroStats"></div>
-      </div>
 
-      <div class="chips" id="earnQuadChips">
-        <button class="chip active" data-eq="all">🏆 31行业综合</button>
-        <button class="chip" data-eq="davis">🔥 戴维斯双击</button>
-        <button class="chip" data-eq="inflection">🌱 业绩拐点左侧</button>
-        <button class="chip" data-eq="quality">💎 高ROE稳健</button>
-        <button class="chip" data-eq="valuation">⚠️ 估值驱动·业绩弱</button>
-        <button class="chip" data-eq="pressure">🧊 盈利承压</button>
+        <div class="chips" id="earnQuadChips">
+          <button class="chip active" data-eq="all">🏆 31行业综合</button>
+          <button class="chip" data-eq="davis">🔥 戴维斯双击</button>
+          <button class="chip" data-eq="inflection">🌱 业绩拐点左侧</button>
+          <button class="chip" data-eq="quality">💎 高ROE稳健</button>
+          <button class="chip" data-eq="valuation">⚠️ 估值驱动·业绩弱</button>
+          <button class="chip" data-eq="pressure">🧊 盈利承压</button>
+        </div>
+        <div class="sort-row" id="earnSortRow">
+          <span class="sort-lbl">排序：</span>
+          <button class="sort-pill active" data-esort2="score" onclick="setEarnSort('score')">综合景气</button>
+          <button class="sort-pill" data-esort2="np_yoy" onclick="setEarnSort('np_yoy')">归母净利YoY</button>
+          <button class="sort-pill" data-esort2="accel" onclick="setEarnSort('accel')">单季加速ΔYoY</button>
+          <button class="sort-pill" data-esort2="roe" onclick="setEarnSort('roe')">ROE(TTM)</button>
+          <button class="sort-pill" data-esort2="rps50" onclick="setEarnSort('rps50')">行业RPS50</button>
+        </div>
+        <input type="text" class="search-box" id="earnSearch" placeholder="搜索申万一级行业 / 关联 ETF（如 电子、有色、医药、银行、半导体）…" />
+        <div class="card-grid-2" id="earnList"></div>
       </div>
-      <div class="sort-row" id="earnSortRow">
-        <span class="sort-lbl">排序：</span>
-        <button class="sort-pill active" data-esort2="score" onclick="setEarnSort('score')">综合景气</button>
-        <button class="sort-pill" data-esort2="np_yoy" onclick="setEarnSort('np_yoy')">归母净利YoY</button>
-        <button class="sort-pill" data-esort2="accel" onclick="setEarnSort('accel')">单季加速ΔYoY</button>
-        <button class="sort-pill" data-esort2="roe" onclick="setEarnSort('roe')">ROE(TTM)</button>
-        <button class="sort-pill" data-esort2="rps50" onclick="setEarnSort('rps50')">行业RPS50</button>
-      </div>
-      <input type="text" class="search-box" id="earnSearch" placeholder="搜索申万一级行业 / 关联 ETF（如 电子、有色、医药、银行、半导体）…" />
-      <div class="card-grid-2" id="earnList"></div>
-    </div>
-  </section>
-
-  <!-- TAB 3: 攻守双账户选股 -->
-  <section id="tab-boshi" class="hidden">
-    <div class="sub-nav cols-2" id="stockSubTabs">
-      <button class="sub-tab active" data-ssub="attack">🚀 进攻·双引擎（排雷×五维）</button>
-      <button class="sub-tab" data-ssub="defense">🛡️ 防守·天阶高股息（Top 16）</button>
     </div>
 
-    <div id="stock-panel-attack">
-      <div class="kpi-grid" id="boshiThermGrid"></div>
-      <div class="card" style="margin-bottom:10px;">
-        <div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-          <div class="card-title">🎯 攻守双轨选股池 · 右侧突破(A轨) × 拐点潜伏(B轨)</div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <div class="brief-mode-seg" id="dualTrackSeg">
-              <button class="brief-mode-btn active" data-dtrack="all" onclick="setDualTrack('all')">🌐 全部</button>
-              <button class="brief-mode-btn" data-dtrack="track_a" onclick="setDualTrack('track_a')">🚀 A轨·突破</button>
-              <button class="brief-mode-btn" data-dtrack="track_b" onclick="setDualTrack('track_b')">💎 B轨·斯泰恩潜伏</button>
-              <button class="brief-mode-btn" data-dtrack="dual_ab" onclick="setDualTrack('dual_ab')">⚡ 双轨共振</button>
+    <!-- 3.2 进攻选股（A/B 双轨 + 10日蓄势 + 十环L3五维候选） -->
+    <div id="picks-panel-attack" class="hidden">
+      <div class="pill-sub-bar" id="attackPoolSeg">
+        <button class="pill-sub-btn active" data-apool="dual" onclick="switchAttackPool('dual')">🎯 双引擎 A/B 轨选股池</button>
+        <button class="pill-sub-btn" data-apool="l3" onclick="switchAttackPool('l3')">🐉 十环 L3 五维真领头羊池</button>
+      </div>
+
+      <div id="stock-panel-attack">
+        <div class="kpi-grid" id="boshiThermGrid"></div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-hd" style="margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+            <div class="card-title">🎯 攻守双轨选股池 · 右侧突破(A轨) × 拐点潜伏(B轨)</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="brief-mode-seg" id="dualTrackSeg">
+                <button class="brief-mode-btn active" data-dtrack="all" onclick="setDualTrack('all')">🌐 全部</button>
+                <button class="brief-mode-btn" data-dtrack="track_a" onclick="setDualTrack('track_a')">🚀 A轨·突破</button>
+                <button class="brief-mode-btn" data-dtrack="track_b" onclick="setDualTrack('track_b')">💎 B轨·斯泰恩潜伏</button>
+                <button class="brief-mode-btn" data-dtrack="dual_ab" onclick="setDualTrack('dual_ab')">⚡ 双轨共振</button>
+              </div>
+              <span class="card-meta" id="boshiMeta"></span>
             </div>
-            <span class="card-meta" id="boshiMeta"></span>
           </div>
+          <div class="chips" id="dualChips"></div>
+          <div class="chips" id="dualAuditChips" style="margin-top:-2px;">
+            <button class="chip active" data-daf="all">全部信号</button>
+            <button class="chip" data-daf="apgar_pass">🩺 阿氏评分≥7准入</button>
+            <button class="chip" data-daf="no_red">🛡️ 剔除唐朝红牌</button>
+            <button class="chip" data-daf="f5d_pass">🏆 仅看五维达标(B/C)</button>
+          </div>
+          <div class="iron-calc-bar" id="ironProfileBar"></div>
+          <div id="boshiPreFlightBar"></div>
+          <input type="text" class="search-box" id="dualSearch" placeholder="搜索个股名称 / 代码 / 所属行业…" />
+          <div id="dualWarnBox" class="hidden"></div>
+          <div class="card-grid-2" id="boshiList"></div>
+          <div id="dualMore"></div>
         </div>
-        <div class="dual-legend">
-          <span><b style="color:var(--purple);">■</b> 双引擎共振</span>
-          <span><b style="color:var(--down);">■</b> 🟢唐朝净白 / 🏆精锐5维</span>
-          <span><b style="color:var(--up);">■</b> 🔴唐朝红牌警示</span>
-          <span><b style="color:var(--warn);">■</b> 蓝色钻石仅观察</span>
+
+        <div class="card hidden" id="accumReappearCard">
+          <div class="card-hd">
+            <div class="card-title">🧲 近 10 日蓄势重现榜（≥2次触发 · 未破位紧致蓄势）</div>
+            <span class="card-meta" id="accumMeta"></span>
+          </div>
+          <div class="card-grid-2" id="accumList"></div>
         </div>
-        <div class="chips" id="dualChips"></div>
-        <div class="chips" id="dualAuditChips" style="margin-top:-2px;">
-          <button class="chip active" data-daf="all">全部信号</button>
-          <button class="chip" data-daf="apgar_pass">🩺 阿氏评分≥7准入</button>
-          <button class="chip" data-daf="no_red">🛡️ 剔除唐朝红牌</button>
-          <button class="chip" data-daf="f5d_pass">🏆 仅看五维达标(B/C)</button>
+
+        <details class="clean-fold" data-fold-id="attack-backtest">
+          <summary><span>🧪 查看 2024–2026 纯样本外五维硬过滤 & 4年消融回测实证</span><span class="card-meta" id="btMeta">零未来函数 · 含实盘成本</span></summary>
+          <div class="clean-fold-body" id="btSummaryCard">
+            <div class="bt-tbl-wrap" id="btOosTableWrap" style="margin-bottom:10px;"></div>
+            <div class="bt-tbl-wrap" id="btTableWrap"></div>
+            <div class="sub" id="btAblationNote" style="font-size:0.8125rem;margin-top:7px;"></div>
+          </div>
+        </details>
+
+        <div class="hidden">
+          <span id="boshiAmtMeta"></span>
+          <div id="boshiIdxList"></div>
         </div>
-        <div class="iron-calc-bar" id="ironProfileBar"></div>
-        <div id="boshiPreFlightBar"></div>
-        <input type="text" class="search-box" id="dualSearch" placeholder="搜索个股名称 / 代码 / 所属行业…" />
-        <div id="dualWarnBox" class="hidden"></div>
-        <div class="card-grid-2" id="boshiList"></div>
-        <div id="dualMore"></div>
       </div>
 
-      <div class="card hidden" id="accumReappearCard">
-        <div class="card-hd">
-          <div class="card-title">🧲 近 10 日蓄势重现榜（≥2次触发 · 未破位紧致蓄势）</div>
-          <span class="card-meta" id="accumMeta"></span>
-        </div>
-        <div class="card-grid-2" id="accumList"></div>
-      </div>
-
-      <div class="card hidden" id="btSummaryCard">
-        <div class="card-hd">
-          <div class="card-title">🧪 进攻端权威回测实证（2024–2026 纯样本外五维过滤 × 4年消融）</div>
-          <span class="card-meta" id="btMeta">零未来函数 · 含实盘成本</span>
-        </div>
-        <div class="bt-tbl-wrap" id="btOosTableWrap" style="margin-bottom:10px;"></div>
-        <div class="bt-tbl-wrap" id="btTableWrap"></div>
-        <div class="sub" id="btAblationNote" style="font-size:0.78125rem;margin-top:7px;"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-hd">
-          <div class="card-title">🧭 6 指数趋势清单与量能水位</div>
-          <span class="card-meta" id="boshiAmtMeta"></span>
-        </div>
-        <div class="mini-list" id="boshiIdxList"></div>
+      <div id="attack-sub-l3" class="hidden">
+        <div class="card" id="ring2027L3Card"></div>
       </div>
     </div>
 
-    <div id="stock-panel-defense" class="hidden">
-      <div id="defS4Card"></div>
-      <div class="kpi-grid" id="defAuditKpis"></div>
-      <div class="card" style="margin-bottom:10px;">
-        <div class="card-hd" style="margin-bottom:6px;">
-          <div class="card-title">🛡️ 天阶高股息 × 唐朝净白 · 当期核心底仓 Top 16</div>
-          <span class="card-meta" id="defPortfolioMeta"></span>
+    <!-- 3.3 防守底仓（天阶高股息 Top 16 + 老党 L1 永久压舱铁三角） -->
+    <div id="picks-panel-defense" class="hidden">
+      <div id="stock-panel-defense">
+        <div id="defS4Card"></div>
+        <div class="kpi-grid" id="defAuditKpis"></div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <div class="card-title">🛡️ 天阶高股息 × 唐朝净白 · 当期核心底仓 Top 16</div>
+            <span class="card-meta" id="defPortfolioMeta"></span>
+          </div>
+          <div class="chips" id="defTierChips">
+            <button class="chip active" data-dt="all">全部 16 股</button>
+            <button class="chip" data-dt="A">⭐ A级核心底仓</button>
+            <button class="chip" data-dt="B">🛡️ B级折价稳健</button>
+          </div>
+          <input type="text" class="search-box" id="defSearch" placeholder="搜索核心底仓名称 / 代码 / 申万行业（如 铝、海油、银行、宁德）…" />
+          <div class="card-grid-2" id="defTop16List"></div>
         </div>
-        <div class="chips" id="defTierChips">
-          <button class="chip active" data-dt="all">全部 16 股</button>
-          <button class="chip" data-dt="A">⭐ A级核心底仓</button>
-          <button class="chip" data-dt="B">🛡️ B级折价稳健</button>
-        </div>
-        <input type="text" class="search-box" id="defSearch" placeholder="搜索核心底仓名称 / 代码 / 申万行业（如 铝、海油、银行、宁德）…" />
-        <div class="card-grid-2" id="defTop16List"></div>
-      </div>
 
-      <div class="card hidden" id="defTrapsCard">
-        <div class="card-hd">
-          <div class="card-title">🚨 二次定性穿透排雷警示（量化初选Top20中剔除的5只C级陷阱）</div>
-          <span class="card-meta">公告/附注实时核验</span>
-        </div>
-        <div class="trap-grid" id="defTrapsList"></div>
-      </div>
+        <div class="card" id="ring2027L1Card"></div>
 
-      <div class="card hidden" id="defBt10yCard">
-        <div class="card-hd">
-          <div class="card-title">🏆 2017–2026 十年五策略全真成本赛马（含已退市股）</div>
-          <span class="card-meta">暴雷股提前1-3年召回率 14/14 (100%)</span>
-        </div>
-        <div class="bt-tbl-wrap" id="defBt10yWrap"></div>
+        <details class="clean-fold" data-fold-id="def-traps">
+          <summary><span>🚨 查看二次定性穿透排雷警示（量化初选中剔除的 C 级价值陷阱）</span><span class="card-meta">公告/附注核验</span></summary>
+          <div class="clean-fold-body" id="defTrapsCard">
+            <div class="trap-grid" id="defTrapsList"></div>
+          </div>
+        </details>
+
+        <details class="clean-fold" data-fold-id="def-bt10y">
+          <summary><span>🏆 查看 2017–2026 十年五策略全真成本赛马回测（含退市股）</span><span class="card-meta">暴雷召回率 100%</span></summary>
+          <div class="clean-fold-body" id="defBt10yCard">
+            <div class="bt-tbl-wrap" id="defBt10yWrap"></div>
+          </div>
+        </details>
       </div>
     </div>
   </section>
 
-  <!-- TAB 4: 资金与宽基 -->
+  <!-- ==================== 工作区 4: 资金与周期（精简为 4 大清晰维度） ==================== -->
   <section id="tab-amount" class="hidden">
-    <div class="sub-nav cols-6" id="fundSubTabs">
-      <button class="sub-tab active" data-fsub="topamt">💰 成交额</button>
-      <button class="sub-tab" data-fsub="nt">🏛️ 国家队</button>
-      <button class="sub-tab" data-fsub="zsetf">🌊 ETF申赎</button>
-      <button class="sub-tab" data-fsub="smart">🧭 杠杆聪明钱</button>
-      <button class="sub-tab" data-fsub="supply">🩸 供给抽血</button>
-      <button class="sub-tab" data-fsub="rot">⚖️ 轮动底仓</button>
+    <div class="workspace-bar">
+      <div class="sub-nav cols-4" id="fundSubTabs" style="margin-bottom:0;flex:1;">
+        <button class="sub-tab active" data-fsub="nt">🏛️ 国家队 & 宽基申赎</button>
+        <button class="sub-tab" data-fsub="topamt">💰 成交额风向</button>
+        <button class="sub-tab" data-fsub="smart">🧭 杠杆与聪明钱</button>
+        <button class="sub-tab" data-fsub="supply">📊 供给 & 全球轮动</button>
+      </div>
+      <div class="view-mode-seg hidden" id="amtViewSeg" title="切换卡片或极简对比榜">
+        <button class="view-mode-btn active" data-vmode="card" onclick="setListViewMode('card')">🃏 大字卡</button>
+        <button class="view-mode-btn" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
+      </div>
     </div>
 
-    <div id="fund-panel-topamt">
-      <div class="card" id="top30TrendBox" style="margin-bottom:10px;"></div>
+    <!-- 4.1 国家队分时脉冲 & ZSETF 份额申赎 -->
+    <div id="fund-group-nt">
+      <div class="pill-sub-bar" id="ntGroupSeg">
+        <button class="pill-sub-btn active" data-ntsub="nt" onclick="switchFundSub('nt')">⚡ 10大宽基当日分时脉冲</button>
+        <button class="pill-sub-btn" data-ntsub="zsetf" onclick="switchFundSub('zsetf')">🌊 全市场ETF净申购雷达</button>
+      </div>
+
+      <div id="fund-panel-nt">
+        <div class="card">
+          <div class="card-hd" style="flex-wrap:wrap;gap:8px;">
+            <div class="card-title">🏛️ 国家队 / 宽基 ETF 当日分时曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <div class="brief-mode-seg" id="ntAxisSeg" title="切换放大已开盘时段或标准全天 09:30-15:00 分时坐标">
+                <button class="brief-mode-btn active" data-ntax="zoom" type="button" onclick="setNtAxisMode('zoom')">🔍 盘中放大</button>
+                <button class="brief-mode-btn" data-ntax="full" type="button" onclick="setNtAxisMode('full')">🕒 全天坐标</button>
+              </div>
+              <button class="mini-action-btn" id="ntRefreshBtn" title="直连拉取最新10大宽基当日分时曲线">⟳ 盘中直连分时</button>
+            </div>
+          </div>
+          <div class="pill-row" id="ntStatusPills" style="margin-bottom:8px;"></div>
+          <div id="ntPulseChart"></div>
+          <div class="stat-strip" id="ntStatsStrip"></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title">⚡ 异常放量护盘波次识别</div>
+            <span class="card-meta" id="ntWavesMeta">剔除开盘首 3 分钟</span>
+          </div>
+          <div class="wave-list" id="ntWaves"></div>
+        </div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title">🧱 10 大标配宽基 ETF 分时成交体检</div>
+            <span class="card-meta" id="ntEtfMeta">按成交额排序</span>
+          </div>
+          <div class="nt-grid" id="ntEtfGrid"></div>
+        </div>
+      </div>
+
+      <div id="fund-panel-zsetf" class="hidden">
+        <div class="kpi-grid" id="zsetfKpis"></div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title">🌊 8 大宽基阵营净申购/净赎回（亿元）</div>
+            <div class="chips" id="zsetfBroadWin" style="margin:0;padding:0;">
+              <button class="chip active" data-bwin="1d" style="padding:3px 9px;font-size:0.8125rem;">1日</button>
+              <button class="chip" data-bwin="5d" style="padding:3px 9px;font-size:0.8125rem;">5日</button>
+              <button class="chip" data-bwin="20d" style="padding:3px 9px;font-size:0.8125rem;">20日</button>
+            </div>
+          </div>
+          <div class="flow-list" id="zsetfBroadBars"></div>
+          <div class="sub" style="font-size:0.8125rem;margin-top:8px;" id="zsetfNote">已自动剔除货币/纯债类 ETF 干扰；份额严格按 Tushare 万份量纲折算。</div>
+        </div>
+        <div class="chips" id="zsetfChips">
+          <button class="chip active" data-zf="in1d">🔥 1日净申购 Top15</button>
+          <button class="chip" data-zf="contra">🎯 越跌越买·逆势吸筹</button>
+          <button class="chip" data-zf="out1d">🧊 1日净赎回 Top12</button>
+          <button class="chip" data-zf="in5d">📆 5日净申购 Top15</button>
+          <button class="chip" data-zf="in20d">🗓️ 20日净申购 Top15</button>
+        </div>
+        <div class="card-grid-2" id="zsetfList"></div>
+      </div>
+    </div>
+
+    <!-- 4.2 成交额风向 -->
+    <div id="fund-panel-topamt" class="hidden">
+      <div class="card" id="top30TrendBox" style="margin-bottom:12px;"></div>
       <div class="chips" id="amtChips">
         <button class="chip active" data-af="top10">成交额 Top 10</button>
         <button class="chip" data-af="top30">扩展 Top 30</button>
@@ -438,191 +543,156 @@
       <div class="card-grid-2" id="amtList"></div>
     </div>
 
-    <div id="fund-panel-nt" class="hidden">
-      <div class="card">
-        <div class="card-hd" style="flex-wrap:wrap;gap:8px;">
-          <div class="card-title">🏛️ 国家队 / 宽基 ETF 当日分时曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <div class="brief-mode-seg" id="ntAxisSeg" title="切换盘中已交易时段铺满展开或标准全天 09:30-15:00 坐标">
-              <button class="brief-mode-btn active" data-ntax="zoom" type="button" onclick="setNtAxisMode('zoom')">🔍 盘中放大</button>
-              <button class="brief-mode-btn" data-ntax="full" type="button" onclick="setNtAxisMode('full')">🕒 全天坐标</button>
-            </div>
-            <button class="mini-action-btn" id="ntRefreshBtn" title="直连拉取最新10大宽基当日分时曲线">⟳ 盘中直连分时</button>
-          </div>
-        </div>
-        <div class="pill-row" id="ntStatusPills" style="margin-bottom:8px;"></div>
-        <div id="ntPulseChart"></div>
-        <div class="stat-strip" id="ntStatsStrip"></div>
-      </div>
-      <div class="card">
-        <div class="card-hd">
-          <div class="card-title">⚡ 异常放量护盘波次识别</div>
-          <span class="card-meta" id="ntWavesMeta">剔除开盘首 3 分钟</span>
-        </div>
-        <div class="wave-list" id="ntWaves"></div>
-      </div>
-      <div class="card">
-        <div class="card-hd">
-          <div class="card-title">🧱 10 大标配宽基 ETF 分时成交体检</div>
-          <span class="card-meta" id="ntEtfMeta">按成交额排序</span>
-        </div>
-        <div class="nt-grid" id="ntEtfGrid"></div>
-      </div>
-    </div>
-
-    <div id="fund-panel-zsetf" class="hidden">
-      <div class="kpi-grid" id="zsetfKpis"></div>
-      <div class="card">
-        <div class="card-hd">
-          <div class="card-title">🌊 8 大宽基阵营净申购/净赎回（亿元）</div>
-          <div class="chips" id="zsetfBroadWin" style="margin:0;padding:0;">
-            <button class="chip active" data-bwin="1d" style="padding:3px 9px;font-size:0.78125rem;">1日</button>
-            <button class="chip" data-bwin="5d" style="padding:3px 9px;font-size:0.78125rem;">5日</button>
-            <button class="chip" data-bwin="20d" style="padding:3px 9px;font-size:0.78125rem;">20日</button>
-          </div>
-        </div>
-        <div class="flow-list" id="zsetfBroadBars"></div>
-        <div class="sub" style="font-size:0.78125rem;margin-top:8px;" id="zsetfNote">已自动剔除货币/纯债类 ETF 干扰；份额严格按 Tushare 万份量纲折算。</div>
-      </div>
-      <div class="chips" id="zsetfChips">
-        <button class="chip active" data-zf="in1d">🔥 1日净申购 Top15</button>
-        <button class="chip" data-zf="contra">🎯 越跌越买·逆势吸筹</button>
-        <button class="chip" data-zf="out1d">🧊 1日净赎回 Top12</button>
-        <button class="chip" data-zf="in5d">📆 5日净申购 Top15</button>
-        <button class="chip" data-zf="in20d">🗓️ 20日净申购 Top15</button>
-      </div>
-      <div class="card-grid-2" id="zsetfList"></div>
-    </div>
-
+    <!-- 4.3 杠杆与期指聪明钱 -->
     <div id="fund-panel-smart" class="hidden">
       <div class="guidance" id="smThermBox"></div>
       <div class="kpi-grid" id="smKpis"></div>
-      <div class="card" id="smMarginCard" style="margin-bottom:10px;"></div>
-      <div class="card" id="smFuturesCard" style="margin-bottom:10px;"></div>
-      <div class="card" id="smParallelCard" style="margin-bottom:10px;"></div>
-      <div class="card" id="smBuybackCard" style="margin-bottom:10px;"></div>
-      <div class="card" id="smPcrCard"></div>
+      <div class="card" id="smMarginCard" style="margin-bottom:12px;"></div>
+      <div class="card" id="smFuturesCard" style="margin-bottom:12px;"></div>
+      <div class="card" id="smParallelCard" style="margin-bottom:12px;"></div>
+      <div class="card" id="smBuybackCard" style="margin-bottom:12px;"></div>
+      <details class="clean-fold" data-fold-id="smart-pcr">
+        <summary><span>🛡️ 查看上交所宽基 ETF 期权认沽/认购比（PCR 极值辅助观察）</span><span class="card-meta">反向情绪参考</span></summary>
+        <div class="clean-fold-body card" id="smPcrCard" style="margin-bottom:0;border:none;box-shadow:none;"></div>
+      </details>
     </div>
 
-    <div id="fund-panel-supply" class="hidden">
-      <div class="guidance" id="supplyThermBox"></div>
-      <div class="kpi-grid" id="supplyKpis"></div>
-      <div class="card hidden" id="supplyLiquidityCard" style="margin-bottom:10px;"></div>
-      <div class="card" style="margin-bottom:10px;">
-        <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
-          <div class="card-title">🩸 A股月度股权供给与抽血周期（亿元） <span class="card-meta" id="supplyChartMeta"></span></div>
-          <div class="brief-mode-seg" id="supplyWinSeg">
-            <button class="brief-mode-btn" data-swin="12">近1年</button>
-            <button class="brief-mode-btn" data-swin="36">近3年</button>
-            <button class="brief-mode-btn active" data-swin="60">近5年</button>
-            <button class="brief-mode-btn" data-swin="120">近10年</button>
+    <!-- 4.4 供给抽血 & 全球大类轮动 & 60日档位时间轴 -->
+    <div id="fund-group-supply" class="hidden">
+      <div class="pill-sub-bar" id="supplyGroupSeg">
+        <button class="pill-sub-btn active" data-supsub="supply" onclick="switchFundSub('supply')">🩸 A股月度供给与解禁</button>
+        <button class="pill-sub-btn" data-supsub="rot" onclick="switchFundSub('rot')">⚖️ 全球五大类ETF轮动</button>
+        <button class="pill-sub-btn" data-supsub="r27time" onclick="switchFundSub('r27time')">📈 60日十环档位时间轴</button>
+      </div>
+
+      <div id="fund-panel-supply">
+        <div class="guidance" id="supplyThermBox"></div>
+        <div class="kpi-grid" id="supplyKpis"></div>
+        <div class="card hidden" id="supplyLiquidityCard" style="margin-bottom:12px;"></div>
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-hd" style="flex-wrap:wrap;gap:6px;">
+            <div class="card-title">🩸 A股月度股权供给与抽血周期（亿元） <span class="card-meta" id="supplyChartMeta"></span></div>
+            <div class="brief-mode-seg" id="supplyWinSeg">
+              <button class="brief-mode-btn" data-swin="12">近1年</button>
+              <button class="brief-mode-btn" data-swin="36">近3年</button>
+              <button class="brief-mode-btn active" data-swin="60">近5年</button>
+              <button class="brief-mode-btn" data-swin="120">近10年</button>
+            </div>
           </div>
+          <div class="chips" id="supplyMetricChips" style="margin-top:2px;">
+            <button class="chip active" data-smet="total">🧱 总净供给(堆叠)</button>
+            <button class="chip" data-smet="ipo">🚀 IPO首发募资</button>
+            <button class="chip" data-smet="seo_cash">💼 现金定增</button>
+            <button class="chip" data-smet="net_reduce">📉 重要股东净减持</button>
+          </div>
+          <div id="supplyTrendChart"></div>
+          <div class="stat-strip" id="supplyChartStats"></div>
         </div>
-        <div class="chips" id="supplyMetricChips" style="margin-top:2px;">
-          <button class="chip active" data-smet="total">🧱 总净供给(堆叠)</button>
-          <button class="chip" data-smet="ipo">🚀 IPO首发募资</button>
-          <button class="chip" data-smet="seo_cash">💼 现金定增</button>
-          <button class="chip" data-smet="net_reduce">📉 重要股东净减持</button>
+
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+            <div class="card-title">🔎 近期供给事件与未来 30 天解禁预警</div>
+            <span class="card-meta" id="supplyDetailMeta"></span>
+          </div>
+          <div class="chips" id="supplyDetailChips">
+            <button class="chip active" data-sdet="ipo">🚀 近期IPO</button>
+            <button class="chip" data-sdet="seo">💼 近期定增</button>
+            <button class="chip" data-sdet="reduce">📉 近30日大额减持</button>
+            <button class="chip" data-sdet="unlock">🔓 未来30天大额解禁</button>
+            <button class="chip" data-sdet="increase">📈 近30日重要增持</button>
+          </div>
+          <div class="card-grid-2" id="supplyDetailList"></div>
         </div>
-        <div id="supplyTrendChart"></div>
-        <div class="stat-strip" id="supplyChartStats"></div>
+
+        <details class="clean-fold" data-fold-id="supply-annual">
+          <summary><span>📅 查看近 10 年年度股权供给与抽血总账表（亿元）</span><span class="card-meta" id="supplyAnnualMeta">现金定增与资产重组已分离</span></summary>
+          <div class="clean-fold-body">
+            <div class="bt-tbl-wrap" id="supplyAnnualWrap"></div>
+          </div>
+        </details>
       </div>
 
-      <div class="card" style="margin-bottom:10px;">
-        <div class="card-hd">
-          <div class="card-title">📅 近 10 年年度供给与抽血总账（亿元）</div>
-          <span class="card-meta" id="supplyAnnualMeta">现金定增与资产重组已分离</span>
+      <div id="fund-panel-rot" class="hidden">
+        <div class="guidance" id="rotActionBox"></div>
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title">⚖️ 全球五大类 ETF 动量排位 × 风险平价底仓</div>
+            <span class="card-meta" id="rotMeta">20日 R²动量 + MA20 滤网 + 60日 ERC</span>
+          </div>
+          <div class="stock-cards" id="rotList"></div>
         </div>
-        <div class="bt-tbl-wrap" id="supplyAnnualWrap"></div>
       </div>
 
-      <div class="card">
-        <div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
-          <div class="card-title">🔎 近期供给事件与未来 30 天解禁预警</div>
-          <span class="card-meta" id="supplyDetailMeta"></span>
-        </div>
-        <div class="chips" id="supplyDetailChips">
-          <button class="chip active" data-sdet="ipo">🚀 近期IPO</button>
-          <button class="chip" data-sdet="seo">💼 近期定增</button>
-          <button class="chip" data-sdet="reduce">📉 近30日大额减持</button>
-          <button class="chip" data-sdet="unlock">🔓 未来30天大额解禁</button>
-          <button class="chip" data-sdet="increase">📈 近30日重要增持</button>
-        </div>
-        <div class="card-grid-2" id="supplyDetailList"></div>
-      </div>
-    </div>
-
-    <div id="fund-panel-rot" class="hidden">
-      <div class="guidance" id="rotActionBox"></div>
-      <div class="card">
-        <div class="card-hd">
-          <div class="card-title">⚖️ 全球五大类 ETF 动量排位 × 风险平价底仓</div>
-          <span class="card-meta" id="rotMeta">20日 R²动量 + MA20 滤网 + 60日 ERC</span>
-        </div>
-        <div class="stock-cards" id="rotList"></div>
+      <div id="fund-panel-r27time" class="hidden">
+        <div class="card" id="ring2027TimelineCard"></div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 5: 实盘持仓与风控（独立常驻，不受日期下拉框切换历史归档影响） -->
-  <section id="tab-portfolio" class="hidden">
-    <div id="portfolioLockBox" class="hidden"></div>
-    <div id="portfolioCockpit" class="hidden"></div>
-    <div id="forensicsLabBox" class="hidden"></div>
-    <div id="watchlistCardBox"></div>
-    <div id="portfolioAuditCard" class="hidden"></div>
-    <div id="accountRulesBox" class="hidden"></div>
-    <div id="redteamQuickBar" class="hidden"></div>
-  </section>
-
-  <!-- TAB 6: 智研简报（精简导览 + 按需展开全文） -->
+  <!-- ==================== 工作区 5: 每日简报（双栏目录沉浸阅读器 + 独立字号调节） ==================== -->
   <section id="tab-briefs" class="hidden">
-    <div id="corpusCalibBox" class="hidden"></div>
-    <div class="card" style="padding:11px 14px;margin-bottom:10px;">
-      <div class="card-hd" style="margin-bottom:0;flex-wrap:wrap;gap:8px;">
-        <div class="card-title">🤖 每日简报 <span class="card-meta" id="briefsMeta" style="font-weight:500;">加载中…</span></div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <div class="brief-mode-seg" id="briefModeSeg">
-            <button class="brief-mode-btn active" data-bmode="compact" onclick="setBriefCompact(true)">✨ 精简</button>
-            <button class="brief-mode-btn" data-bmode="full" onclick="setBriefCompact(false)">📄 全文</button>
-          </div>
-          <span id="briefLockBtnSlot"></span>
+    <div class="reader-toolbar" id="readerToolbar">
+      <div class="reader-tb-left">
+        <div class="chips" id="briefChips" style="margin:0;padding:0;">
+          <button class="chip active" data-bslot="morning">🌅 早报复盘</button>
+          <button class="chip" data-bslot="wechat">📚 公众号</button>
+          <button class="chip" data-bslot="sentinel">🔔 尾盘哨兵</button>
+          <button class="chip" data-bslot="all">📅 全部合辑</button>
         </div>
+        <span class="card-meta" id="briefsMeta">加载中…</span>
+      </div>
+      <div class="reader-tb-right">
+        <div class="brief-mode-seg" id="briefModeSeg" title="切换阅读深度：极简结论 / 章节精读 / 原始全文">
+          <button class="brief-mode-btn active" data-bmode="summary" onclick="setBriefReadMode('summary')">⚡ 极简结论</button>
+          <button class="brief-mode-btn" data-bmode="structured" onclick="setBriefReadMode('structured')">📖 章节精读</button>
+          <button class="brief-mode-btn" data-bmode="full" onclick="setBriefReadMode('full')">📄 原文</button>
+        </div>
+        <div class="font-ctrl reader-font-ctrl" id="readerFontCtrl" role="group" aria-label="单独调节简报阅读区字号">
+          <button class="font-btn" id="rFontDecBtn" type="button" onclick="stepReaderFont(-1)" title="调小简报正文字体">A-</button>
+          <button class="font-val" id="rFontResetBtn" type="button" onclick="resetReaderFont()" title="仅调节简报与尽调阅读字号（不影响网站导航栏），点击恢复默认 17px">17px</button>
+          <button class="font-btn" id="rFontIncBtn" type="button" onclick="stepReaderFont(1)" title="调大简报正文字体">A+</button>
+        </div>
+        <button class="mini-action-btn" id="readerWidthBtn" type="button" onclick="toggleReaderWidth()" title="切换舒适居中阅读版心或全宽版心">↔ 适中</button>
+        <span id="briefLockBtnSlot"></span>
       </div>
     </div>
-    <div class="chips" id="briefChips">
-      <button class="chip active" data-bslot="all">📅 全部</button>
-      <button class="chip" data-bslot="morning">🌅 早报复盘</button>
-      <button class="chip" data-bslot="wechat">📚 公众号</button>
-      <button class="chip" data-bslot="sentinel">🔔 尾盘哨兵</button>
+
+    <div id="corpusCalibBox" class="hidden"></div>
+
+    <div class="reader-stage" id="readerStage">
+      <aside class="reader-toc hidden" id="briefTocSidebar" aria-label="简报章节目录"></aside>
+      <div class="reader-canvas reader-scope" id="briefList"></div>
     </div>
-    <div id="briefList"></div>
   </section>
 </main>
 
+<!-- 手机端 5 栏舒适底部导航（告别 7 栏拥挤小字） -->
 <nav class="bottom-nav" id="bottomNav">
-  <button class="bnav-btn active" data-tab="overview"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span>总览</span></button>
-  <button class="bnav-btn" data-tab="ring2027"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span><span>十环</span></button>
-  <button class="bnav-btn" data-tab="sector_etf"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg></span><span>ETF</span></button>
-  <button class="bnav-btn" data-tab="boshi"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span>攻守</span></button>
-  <button class="bnav-btn" data-tab="amount"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span><span>资金</span></button>
-  <button class="bnav-btn" data-tab="portfolio"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><path d="M2 13h20"/></svg></span><span>持仓</span></button>
-  <button class="bnav-btn" data-tab="briefs"><span class="ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span><span>简报</span></button>
+  <button class="bnav-btn active" data-tab="overview"><span class="ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span>今日作战</span></button>
+  <button class="bnav-btn" data-tab="portfolio"><span class="ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><path d="M2 13h20"/></svg></span><span>实盘纪律</span></button>
+  <button class="bnav-btn" data-tab="picks"><span class="ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg></span><span>选股ETF</span></button>
+  <button class="bnav-btn" data-tab="amount"><span class="ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span><span>资金周期</span></button>
+  <button class="bnav-btn" data-tab="briefs"><span class="ico"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg></span><span>每日简报</span></button>
 </nav>
 
+<!-- 全局秒搜指挥面板 (Ctrl+K) -->
+<div class="rt-backdrop hidden" id="cmdkBackdrop" onclick="closeGlobalSearch()"></div>
+<div class="cmdk-modal hidden" id="cmdkModal" role="dialog" aria-label="全局搜索股票、ETF与行业板块"></div>
+
+<!-- 宽屏全景看盘与尽调抽屉 -->
 <div class="rt-backdrop hidden" id="rtBackdrop" onclick="closeRedteamDrawer()"></div>
-<aside class="rt-drawer hidden" id="rtDrawer" aria-label="多智能体红队尽调详单"></aside>
+<aside class="rt-drawer reader-scope hidden" id="rtDrawer" aria-label="多智能体红队尽调详单"></aside>
 <div class="rt-backdrop hidden" id="chartBackdrop" onclick="closeChartDrawer()"></div>
-<aside class="chart-drawer hidden" id="chartDrawer" aria-label="分时与60日K线行情图"></aside>
+<aside class="chart-drawer hidden" id="chartDrawer" aria-label="全景分时K线与法医尽调工作台"></aside>
 <div class="rt-backdrop hidden" id="ceBackdrop" onclick="closeChartEyeModal()"></div>
-<aside class="chart-drawer hidden" id="ceDrawer" aria-label="大师图表眼78张K线图鉴"></aside>
+<aside class="chart-drawer reader-scope hidden" id="ceDrawer" aria-label="大师图表眼78张K线图鉴"></aside>
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=26"></script>
-<script src="./assets/features.js?v=26"></script>
-<script src="./assets/vaults.js?v=26"></script>
-<script src="./assets/ring2027.js?v=26"></script>
-<script src="./assets/render.js?v=26"></script>
+<script src="./assets/live.js?v=27"></script>
+<script src="./assets/features.js?v=27"></script>
+<script src="./assets/vaults.js?v=27"></script>
+<script src="./assets/ring2027.js?v=27"></script>
+<script src="./assets/render.js?v=27"></script>
 </body>
 </html>

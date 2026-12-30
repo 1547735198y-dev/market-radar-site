@@ -1,16 +1,16 @@
-/* A股复盘雷达 PWA Service Worker v26 — 国家队10大宽基当日双层分时曲线与实时十字准线 */
-const CACHE_NAME = 'market-radar-pwa-v26';
+/* A股复盘雷达 PWA Service Worker v27 — V10 五大黄金工作区、双栏简报阅读器与K线十字准线 */
+const CACHE_NAME = 'market-radar-pwa-v27';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=26',
-  './assets/live.js?v=26',
-  './assets/features.js?v=26',
-  './assets/vaults.js?v=26',
-  './assets/ring2027.js?v=26',
-  './assets/render.js?v=26',
+  './assets/styles.css?v=27',
+  './assets/live.js?v=27',
+  './assets/features.js?v=27',
+  './assets/vaults.js?v=27',
+  './assets/ring2027.js?v=27',
+  './assets/render.js?v=27',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

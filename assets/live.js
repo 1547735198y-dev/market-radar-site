@@ -2,6 +2,11 @@
 const EM_UT = '7eea3edcaed734bea9cbfc24409ed989';
 const THEME_KEY = 'radar_mobile_theme_v1';
 const FONT_SCALE_KEY = 'radar_font_scale_v1';
+const READER_PX_KEY = 'radar_reader_px_v1';
+const READER_WIDE_KEY = 'radar_reader_wide_v1';
+const BRIEF_MODE_KEY = 'radar_brief_rmode_v1';
+const LIST_VIEW_KEY = 'radar_list_view_v1';
+const DRAWER_WIDE_KEY = 'radar_drawer_wide_v1';
 const PASS_KEY = 'radar_brief_pass_v1';
 const AUTO_LIVE_KEY = 'radar_auto_live_v1';
 const WATCH_KEY = 'radar_watchlist_v1';
@@ -14,6 +19,9 @@ const BREADTH_POLL_MS = 30000;
 
 const STATE = {
   tab: 'overview',
+  portSub: 'holdings',
+  picksSub: 'etf',
+  attackPool: 'dual',
   etfRadarSub: 'etf',
   etfFilter: 'all',
   etfSort: 'score',
@@ -30,7 +38,8 @@ const STATE = {
   dualShowAll: false,
   defTier: 'all',
   defKw: '',
-  fundSub: 'topamt',
+  fundSub: 'nt',
+  listViewMode: 'card',
   supplyMetric: 'total',
   supplyWin: 60,
   supplyDetail: 'ipo',
@@ -57,12 +66,23 @@ const STATE = {
   briefsIndex: null,
   latestBriefsRaw: null,
   latestPrivate: null,
-  briefSlot: 'all',
+  briefSlot: '',
+  briefReadMode: 'summary',
   briefCompact: true,
   briefOpenMap: {},
-  portAuditOpen: false,
+  briefExpandAllSec: {},
+  briefCheckMap: {},
+  readerPx: 17,
+  readerWide: false,
+  drawerWide: false,
+  cmdkOpen: false,
+  cmdkKw: '',
+  cmdkIdx: 0,
+  openFolds: {},
+  dirtyTabs: {},
+  portAuditOpen: true,
   portAuditIntelAllOpen: false,
-  ovMacroTab: 'breadth',
+  ovMacroTab: 'mainline',
   ovHeroExpanded: false,
   ntAxisMode: 'zoom',
   watchFormOpen: false,
@@ -170,12 +190,12 @@ function qLinks(code6, stdCode, name, stopPrice) {
   const nm = name || (STATE.staticStockMeta[c6] && STATE.staticStockMeta[c6].name) || c6;
   const isStar = typeof isWatched === 'function' ? isWatched(c6) : false;
   const spArg = (stopPrice != null && !isNaN(stopPrice)) ? Number(stopPrice) : 'null';
-  return `<span class="qlinks" style="display:inline-flex;align-items:center;gap:3px;" onclick="event.stopPropagation()">`
-    + `<button class="chart-btn" title="页内查看分时与60日K线" onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(nm)}','',${spArg})">📈图</button>`
+  return `<span class="qlinks" style="display:inline-flex;align-items:center;gap:4px;" onclick="event.stopPropagation()">`
+    + `<button class="chart-btn" title="页内查看全景分时、K线与尽调" onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(nm)}','',${spArg})">📈看盘</button>`
     + `<button class="star-btn ${isStar ? 'active' : ''}" title="${isStar ? '移出观察池' : '加入盘中观察自选池'}" onclick="toggleWatchQuick('${_jsArg(c6)}','${_jsArg(nm)}')">${isStar ? '★' : '☆'}</button>`
-    + `<a href="https://quote.eastmoney.com/unify/r/${m}.${c6}" target="_blank">东</a>`
+    + `<span class="qlinks-ext"><a href="https://quote.eastmoney.com/unify/r/${m}.${c6}" target="_blank">东</a>`
     + `<a href="https://stockpage.10jqka.com.cn/${c6}/" target="_blank">同</a>`
-    + `<a href="https://xueqiu.com/S/${sc}" target="_blank">雪</a>`
+    + `<a href="https://xueqiu.com/S/${sc}" target="_blank">雪</a></span>`
     + `</span>`;
 }
 
@@ -1506,7 +1526,7 @@ async function refreshAllLive(opts) {
       STATE.lastLiveOkTs = Date.now();
       STATE.liveMode = true;
       evaluateLiveAlerts();
-      if (typeof renderLiveTargets === 'function') renderLiveTargets();
+      if (typeof renderLiveTargets === 'function') renderLiveTargets({ silent: !!o.silent });
     }
     updateLiveStatusUI();
     if (!o.silent) {
