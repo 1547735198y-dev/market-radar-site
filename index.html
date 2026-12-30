@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
 <script>(function(){try{var s=parseFloat(localStorage.getItem('radar_font_scale_v1'));if(s>=0.8&&s<=1.4){document.documentElement.style.fontSize=(16*s).toFixed(2)+'px';}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=25" />
+<link rel="stylesheet" href="./assets/styles.css?v=26" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -440,9 +440,15 @@
 
     <div id="fund-panel-nt" class="hidden">
       <div class="card">
-        <div class="card-hd">
-          <div class="card-title">🏛️ 国家队 / 神秘资金宽基 ETF 分时脉冲</div>
-          <button class="mini-action-btn" id="ntRefreshBtn" title="直连拉取最新10大宽基分时成交">⟳ 盘中直连分时</button>
+        <div class="card-hd" style="flex-wrap:wrap;gap:8px;">
+          <div class="card-title">🏛️ 国家队 / 宽基 ETF 当日分时曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="brief-mode-seg" id="ntAxisSeg" title="切换盘中已交易时段铺满展开或标准全天 09:30-15:00 坐标">
+              <button class="brief-mode-btn active" data-ntax="zoom" type="button" onclick="setNtAxisMode('zoom')">🔍 盘中放大</button>
+              <button class="brief-mode-btn" data-ntax="full" type="button" onclick="setNtAxisMode('full')">🕒 全天坐标</button>
+            </div>
+            <button class="mini-action-btn" id="ntRefreshBtn" title="直连拉取最新10大宽基当日分时曲线">⟳ 盘中直连分时</button>
+          </div>
         </div>
         <div class="pill-row" id="ntStatusPills" style="margin-bottom:8px;"></div>
         <div id="ntPulseChart"></div>
@@ -613,10 +619,10 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=25"></script>
-<script src="./assets/features.js?v=25"></script>
-<script src="./assets/vaults.js?v=25"></script>
-<script src="./assets/ring2027.js?v=25"></script>
-<script src="./assets/render.js?v=25"></script>
+<script src="./assets/live.js?v=26"></script>
+<script src="./assets/features.js?v=26"></script>
+<script src="./assets/vaults.js?v=26"></script>
+<script src="./assets/ring2027.js?v=26"></script>
+<script src="./assets/render.js?v=26"></script>
 </body>
 </html>

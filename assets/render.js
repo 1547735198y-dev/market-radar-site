@@ -404,6 +404,16 @@ function switchFundSub(sub) {
   if ($('fundSubTabs')) {
     $('fundSubTabs').querySelectorAll('[data-fsub]').forEach(b => b.classList.toggle('active', b.dataset.fsub === STATE.fundSub));
   }
+  if (STATE.fundSub === 'nt') {
+    renderNationalTeam();
+    const nt = STATE.data && STATE.data.national_team;
+    const needFresh = !STATE.isArchiveView && (
+      !nt || !Array.isArray(nt.agg_pct) || !nt.agg_pct.length || (Date.now() - (STATE.lastNtLiveTs || 0) > 30000)
+    );
+    if (needFresh && typeof refreshNationalTeamMinute === 'function') {
+      refreshNationalTeamMinute(true).then(ok => { if (ok) renderNationalTeam(); });
+    }
+  }
 }
 
 function openFundSub(sub) {
@@ -2940,88 +2950,293 @@ function renderCycle30() {
     + `<div class="stat-pill"><span>当日宽基申购</span><b class="mono ${last.broad_net_yi >= 0 ? 'up' : 'down'}">${last.broad_net_yi >= 0 ? '+' : ''}${Number(last.broad_net_yi || 0).toFixed(1)} 亿</b></div>`;
 }
 
-/* ================= 渲染国家队 / 神秘资金宽基 ETF 分时脉冲雷达 ================= */
+/* ================= 渲染国家队 / 神秘资金宽基 ETF 当日双层分时曲线雷达 ================= */
+function _ntTimeToSlot(hhmm) {
+  const m = String(hhmm || '').match(/^(\d{2}):(\d{2})$/);
+  if (!m) return -1;
+  const tot = Number(m[1]) * 60 + Number(m[2]);
+  if (tot >= 570 && tot <= 690) return tot - 570;             // 09:30..11:30 -> 0..120
+  if (tot >= 780 && tot <= 900) return 121 + (tot - 780);     // 13:00..15:00 -> 121..241
+  return -1;
+}
+
+function setNtAxisMode(mode) {
+  STATE.ntAxisMode = mode === 'zoom' ? 'zoom' : 'full';
+  renderNationalTeam();
+}
+
 function renderNationalTeam() {
   const nt = STATE.data && STATE.data.national_team;
   if (!nt || !nt.ok) {
-    if ($('ntPulseChart')) $('ntPulseChart').innerHTML = '<div class="empty">暂无宽基 ETF 分时脉冲数据，可点击右上角「盘中直连分时」刷新</div>';
+    if ($('ntPulseChart')) $('ntPulseChart').innerHTML = '<div class="empty">暂无宽基 ETF 当日分时数据，可点击右上角「盘中直连分时」刷新</div>';
     if ($('ntWaves')) $('ntWaves').innerHTML = '';
     if ($('ntEtfGrid')) $('ntEtfGrid').innerHTML = '';
     return;
   }
 
+  // 严格过滤并对齐当天 09:30~15:00 有效分时点（绝不混入跨日或盘后无效点）
+  const rawTimes = nt.times || [];
+  const rawAmts = nt.agg_amt_yi || [];
+  const rawFlags = nt.spike_flags || [];
+  const rawPcts = Array.isArray(nt.agg_pct) && nt.agg_pct.length === rawTimes.length ? nt.agg_pct : null;
+  const rawTops = Array.isArray(nt.top_by_min) && nt.top_by_min.length === rawTimes.length ? nt.top_by_min : null;
+
+  const pts = [];
+  let cumRun = 0;
+  for (let i = 0; i < rawTimes.length; i++) {
+    const tm = String(rawTimes[i] || '').slice(0, 5);
+    const slot = _ntTimeToSlot(tm);
+    if (slot < 0) continue;
+    const amt = Math.max(0, Number(rawAmts[i] || 0));
+    cumRun += amt;
+    pts.push({
+      tm,
+      slot,
+      amt,
+      cum: cumRun,
+      pct: rawPcts ? Number(rawPcts[i] || 0) : null,
+      spike: !!rawFlags[i],
+      topTxt: rawTops ? (rawTops[i] || '') : ''
+    });
+  }
+
+  const n = pts.length;
+  const lastPt = n ? pts[n - 1] : null;
+  const hasPct = !!(rawPcts && n >= 2);
+  const isFullDayDone = !!(lastPt && (lastPt.slot >= 236 || lastPt.tm >= '14:57'));
+
+  if ($('ntAxisSeg')) {
+    $('ntAxisSeg').classList.toggle('hidden', isFullDayDone || n < 3);
+    $('ntAxisSeg').querySelectorAll('[data-ntax]').forEach(b => {
+      b.classList.toggle('active', b.dataset.ntax === (STATE.ntAxisMode || 'zoom'));
+    });
+  }
+
   const sigCls = nt.signal_level === 'strong' ? 'up' : (nt.signal_level === 'moderate' ? 'warn' : 'brand');
+  const timeSpanBadge = lastPt
+    ? `<span class="pill">${isFullDayDone ? '已收盘 09:30–15:00' : `⚡ 盘中实况 09:30–${esc(lastPt.tm)}`}</span>`
+    : '';
+  const pctBadge = (hasPct && lastPt && lastPt.pct != null)
+    ? `<span class="pill ${pCls(lastPt.pct)}">10宽基合成 <b>${fPct(lastPt.pct)}</b></span>`
+    : '';
   $('ntStatusPills').innerHTML =
     `<span class="pill ${sigCls}">${esc(nt.signal_label || '—')}</span>`
-    + `<span class="pill">日期：${fDate(nt.trade_date)}</span>`
-    + `<span class="pill">波次：${nt.wave_count || 0} 轮</span>`;
+    + `<span class="pill">当日：<b>${fDate(nt.trade_date)}</b></span>`
+    + timeSpanBadge
+    + pctBadge
+    + `<span class="pill">护盘波次：<b>${nt.wave_count || 0} 轮</b></span>`;
 
-  // 241 分钟分时成交额脉冲柱状图 SVG
-  const times = nt.times || [];
-  const amts = nt.agg_amt_yi || [];
-  const flags = nt.spike_flags || [];
-  const n = amts.length;
-  if (n > 5) {
-    const W = 640, H = 186, padL = 36, padR = 14, padT = 32, padB = 24;
-    const plotW = W - padL - padR, plotH = H - padT - padB;
-    const maxV = Math.max(2.0, ...amts);
-    const thresh = Math.max(Number(nt.baseline_med_yi || 0.2) * 3.2, 1.8);
-    const thY = padT + plotH - Math.min(1, thresh / maxV) * plotH;
-    const step = plotW / n;
-    const bw = Math.max(1.4, step * 0.78);
+  if ($('ntCurveSubMeta')) {
+    $('ntCurveSubMeta').textContent = lastPt
+      ? `仅展示 ${fDate(nt.trade_date)} 当天曲线 · 移动光标看每分钟明细`
+      : '移动光标查看每分钟明细';
+  }
 
-    let peakI = 3;
-    for (let i = 3; i < n; i++) if (amts[i] > amts[peakI]) peakI = i;
+  const chartHost = $('ntPulseChart');
+  if (chartHost && n >= 2) {
+    const useZoom = !isFullDayDone && STATE.ntAxisMode === 'zoom';
+    const W = 660, H = 256, padL = 48, padR = 46;
+    const topT = 24, topH = 112;
+    const botT = 158, botH = 70;
+    const plotW = W - padL - padR;
 
-    let bars = '';
-    for (let i = 0; i < n; i++) {
-      const v = Number(amts[i] || 0);
-      const h = Math.max(1, (v / maxV) * plotH);
-      const x = padL + i * step;
-      const y = padT + plotH - h;
-      const isSpike = !!flags[i];
-      const col = isSpike ? 'var(--up)' : (i < 3 ? '#94a3b8' : 'var(--brand)');
-      const op = isSpike ? '0.95' : (i < 3 ? '0.45' : '0.42');
-      bars += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" opacity="${op}"><title>${times[i] || ''} 10大宽基合计 ${v.toFixed(2)}亿${isSpike ? ' [护盘脉冲]' : ''}</title></rect>`;
+    const xAt = i => useZoom
+      ? (padL + (n > 1 ? (i / (n - 1)) * plotW : plotW / 2))
+      : (padL + (pts[i].slot / 241) * plotW);
+
+    // 识别盘中最后一分钟是否刚开始采集（避免刚跳分钟5秒时量能曲线出现假断崖）
+    const lastForming = !isFullDayDone && n >= 3 && pts[n - 1].amt < pts[n - 2].amt * 0.42;
+    const solidAmtEnd = lastForming ? (n - 2) : (n - 1);
+
+    // ---- 上栏：当天 10 大宽基合成涨跌幅分时曲线（若离线静态旧快照无 pct 则平滑退化为当日累计成交曲线） ----
+    let topSvg = '';
+    let yTopAt = () => topT + topH / 2;
+    if (hasPct) {
+      const pctVals = pts.map(p => Number(p.pct || 0));
+      const maxDev = Math.max(0.25, ...pctVals.map(v => Math.abs(v))) * 1.18;
+      const pHi = maxDev, pLo = -maxDev;
+      yTopAt = v => topT + ((pHi - v) / (pHi - pLo)) * topH;
+      const zeroY = yTopAt(0);
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yTopAt(p.pct).toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${xAt(n - 1).toFixed(1)},${zeroY.toFixed(1)} L${xAt(0).toFixed(1)},${zeroY.toFixed(1)} Z`;
+      const lastCol = lastPt.pct >= 0 ? 'var(--up)' : 'var(--down)';
+
+      const spikeDots = pts.map((p, i) => p.spike
+        ? `<circle cx="${xAt(i).toFixed(1)}" cy="${yTopAt(p.pct).toFixed(1)}" r="3.8" fill="var(--up)" stroke="#fff" stroke-width="1.3"><title>${p.tm} 国家队放量脉冲 ${p.amt.toFixed(2)}亿 (${fPct(p.pct)})</title></circle>`
+        : ''
+      ).join('');
+
+      const lx = xAt(n - 1), ly = yTopAt(lastPt.pct);
+      const lblOnLeft = lx > W - padR - 92;
+      const liveCallout = `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.6" fill="${lastCol}" stroke="var(--surface)" stroke-width="1.6" />`
+        + `<text x="${(lblOnLeft ? lx - 7 : lx + 7).toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="${lblOnLeft ? 'end' : 'start'}" font-size="9.6" font-weight="800" font-family="var(--mono)" fill="${lastCol}">${lastPt.tm} ${fPct(lastPt.pct)}</text>`;
+
+      topSvg = `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="${lastCol}">━ 10大宽基当日合成走势 (${fPct(lastPt.pct)})</text>`
+        + `<text x="${W - padR}" y="14" text-anchor="end" font-size="9.6" fill="var(--sub)">● 红点=国家队异常放量脉冲时刻</text>`
+        + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
+        + `<line x1="${padL}" y1="${(topT + topH * 0.25).toFixed(1)}" x2="${W - padR}" y2="${(topT + topH * 0.25).toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" />`
+        + `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--muted)" stroke-width="1.1" stroke-dasharray="4,3" />`
+        + `<line x1="${padL}" y1="${(topT + topH * 0.75).toFixed(1)}" x2="${W - padR}" y2="${(topT + topH * 0.75).toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" />`
+        + `<text x="${padL - 5}" y="${topT + 9}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--up)">+${pHi.toFixed(2)}%</text>`
+        + `<text x="${padL - 5}" y="${(zeroY + 3).toFixed(1)}" text-anchor="end" font-size="9.4" font-weight="700" font-family="var(--mono)" fill="var(--sub)">0.00%</text>`
+        + `<text x="${padL - 5}" y="${topT + topH}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--down)">${pLo.toFixed(2)}%</text>`
+        + `<text x="${W - padR + 5}" y="${(zeroY + 3).toFixed(1)}" text-anchor="start" font-size="9.2" font-family="var(--mono)" fill="var(--sub)">昨收</text>`
+        + `<path d="${areaPath}" fill="${lastCol}" opacity="0.10" />`
+        + `<path d="${linePath}" fill="none" stroke="${lastCol}" stroke-width="2.05" stroke-linejoin="round" stroke-linecap="round" />`
+        + spikeDots
+        + liveCallout;
+    } else {
+      const maxCum = Math.max(1, lastPt.cum) * 1.08;
+      yTopAt = v => topT + ((maxCum - v) / maxCum) * topH;
+      const cumPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yTopAt(p.cum).toFixed(1)}`).join(' ');
+      const cumArea = `${cumPath} L${xAt(n - 1).toFixed(1)},${(topT + topH).toFixed(1)} L${xAt(0).toFixed(1)},${(topT + topH).toFixed(1)} Z`;
+      topSvg = `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="var(--brand)">━ 10大宽基当日累计成交额曲线 (${lastPt.cum.toFixed(1)}亿)</text>`
+        + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
+        + `<text x="${padL - 5}" y="${topT + 9}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--brand)">${maxCum.toFixed(0)}亿</text>`
+        + `<text x="${padL - 5}" y="${topT + topH}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--sub)">0</text>`
+        + `<path d="${cumArea}" fill="var(--brand)" opacity="0.11" />`
+        + `<path d="${cumPath}" fill="none" stroke="var(--brand)" stroke-width="2.0" stroke-linejoin="round" />`
+        + `<circle cx="${xAt(n - 1).toFixed(1)}" cy="${yTopAt(lastPt.cum).toFixed(1)}" r="3.4" fill="var(--brand)" />`;
     }
 
-    // 11:30 午休分界线
-    const noonI = times.findIndex(t => t >= '13:00');
-    const noonX = noonI > 0 ? padL + noonI * step : padL + plotW / 2;
-    const pkX = Math.min(W - padR - 58, Math.max(padL + 58, padL + peakI * step));
-    const pkY = padT - 6;
+    // ---- 下栏：当天每分钟成交额连续曲线 + 5分钟均量线 + 异常脉冲高亮针 ----
+    const thresh = Math.max(Number(nt.baseline_med_yi || 0.2) * 3.2, 1.8);
+    let peakI = 0;
+    for (let i = 0; i <= solidAmtEnd; i++) {
+      if (i >= 3 && (peakI < 3 || pts[i].amt > pts[peakI].amt)) peakI = i;
+      else if (solidAmtEnd < 3 && pts[i].amt > pts[peakI].amt) peakI = i;
+    }
+    const maxRawAmt = Math.max(0.5, ...pts.slice(0, solidAmtEnd + 1).map(p => p.amt));
+    const showThreshLine = thresh <= maxRawAmt * 1.25;
+    const yMaxAmt = Math.max(maxRawAmt, showThreshLine ? thresh : 0) * 1.14;
+    const yAmtAt = v => botT + botH - (Math.min(yMaxAmt, Math.max(0, v)) / Math.max(0.01, yMaxAmt)) * botH;
 
-    const markLabels = [
-      { t: '09:30', i: 0 },
-      { t: '10:30', i: Math.floor(n * 0.25) },
-      { t: '11:30/13:00', i: noonI > 0 ? noonI : Math.floor(n * 0.5) },
-      { t: '14:00', i: Math.floor(n * 0.75) },
-      { t: '15:00', i: n - 1 }
-    ];
-    const xLbls = markLabels.map(m =>
-      `<text x="${(padL + m.i * step).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="9.8" fill="var(--sub)" font-family="var(--mono)">${m.t}</text>`
+    const solidPts = pts.slice(0, solidAmtEnd + 1);
+    const amtCurvePath = solidPts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAmtAt(p.amt).toFixed(1)}`).join(' ');
+    const amtAreaPath = solidPts.length >= 2
+      ? `${amtCurvePath} L${xAt(solidAmtEnd).toFixed(1)},${(botT + botH).toFixed(1)} L${xAt(0).toFixed(1)},${(botT + botH).toFixed(1)} Z`
+      : '';
+    const formingSeg = lastForming
+      ? `<line x1="${xAt(solidAmtEnd).toFixed(1)}" y1="${yAmtAt(pts[solidAmtEnd].amt).toFixed(1)}" x2="${xAt(n - 1).toFixed(1)}" y2="${yAmtAt(pts[n - 1].amt).toFixed(1)}" stroke="var(--brand)" stroke-width="1.3" stroke-dasharray="3,2" opacity="0.7" />`
+      : '';
+
+    const ma5Path = solidPts.map((_, i) => {
+      const sl = solidPts.slice(Math.max(0, i - 4), i + 1);
+      const avg = sl.reduce((a, x) => a + x.amt, 0) / sl.length;
+      return `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAmtAt(avg).toFixed(1)}`;
+    }).join(' ');
+
+    const spikeNeedles = solidPts.map((p, i) => p.spike
+      ? `<line x1="${xAt(i).toFixed(1)}" y1="${(botT + botH).toFixed(1)}" x2="${xAt(i).toFixed(1)}" y2="${yAmtAt(p.amt).toFixed(1)}" stroke="var(--up)" stroke-width="2.2" opacity="0.9" />`
+        + `<circle cx="${xAt(i).toFixed(1)}" cy="${yAmtAt(p.amt).toFixed(1)}" r="2.8" fill="var(--up)" />`
+      : ''
     ).join('');
 
-    $('ntPulseChart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="宽基ETF241分钟脉冲">`
-      + `<text x="${padL}" y="13" font-size="10.2" font-weight="700" fill="var(--up)">■ 红色柱=国家队异常放量脉冲</text>`
-      + `<text x="${W - padR}" y="13" text-anchor="end" font-size="9.8" fill="var(--sub)">纵轴：10只宽基每分钟合计成交额(亿)</text>`
-      + `<line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" />`
-      + `<line x1="${noonX.toFixed(1)}" y1="${padT}" x2="${noonX.toFixed(1)}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`
-      + `<line x1="${padL}" y1="${thY.toFixed(1)}" x2="${W - padR}" y2="${thY.toFixed(1)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4,3" opacity="0.8" />`
-      + `<text x="${padL - 4}" y="${padT + 8}" text-anchor="end" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${maxV.toFixed(0)}亿</text>`
-      + `<text x="${padL - 4}" y="${thY.toFixed(1)}" text-anchor="end" font-size="9" fill="var(--warn)" font-family="var(--mono)">阈值</text>`
-      + bars
-      + `<text x="${pkX.toFixed(1)}" y="${pkY.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" font-family="var(--mono)" fill="var(--up)">峰值 ${times[peakI]} · ${amts[peakI].toFixed(2)}亿</text>`
-      + xLbls
-      + `</svg>`;
-  } else {
-    $('ntPulseChart').innerHTML = '<div class="empty">分时分钟序列不足</div>';
+    const thSvg = showThreshLine
+      ? `<line x1="${padL}" y1="${yAmtAt(thresh).toFixed(1)}" x2="${W - padR}" y2="${yAmtAt(thresh).toFixed(1)}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4,3" opacity="0.88" />`
+        + `<text x="${W - padR + 4}" y="${(yAmtAt(thresh) + 3).toFixed(1)}" text-anchor="start" font-size="8.8" font-weight="700" font-family="var(--mono)" fill="var(--warn)">阈值${thresh.toFixed(1)}</text>`
+      : '';
+
+    // 午休分隔虚线、未开盘留白区提示与 X 轴真实时间刻度（绝不把 09:44 错标成 15:00）
+    let noonLineSvg = '';
+    let futureMaskSvg = '';
+    let xTicksSvg = '';
+    if (!useZoom) {
+      const noonX = padL + (120.5 / 241) * plotW;
+      noonLineSvg = `<line x1="${noonX.toFixed(1)}" y1="${topT}" x2="${noonX.toFixed(1)}" y2="${topT + topH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`
+        + `<line x1="${noonX.toFixed(1)}" y1="${botT}" x2="${noonX.toFixed(1)}" y2="${botT + botH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`;
+      if (!isFullDayDone && n >= 2) {
+        const curX = xAt(n - 1);
+        const remW = (W - padR) - curX;
+        if (remW > 70) {
+          futureMaskSvg = `<rect x="${curX.toFixed(1)}" y="${topT}" width="${remW.toFixed(1)}" height="${topH}" fill="var(--muted)" opacity="0.035" pointer-events="none" />`
+            + `<rect x="${curX.toFixed(1)}" y="${botT}" width="${remW.toFixed(1)}" height="${botH}" fill="var(--muted)" opacity="0.035" pointer-events="none" />`
+            + `<line x1="${curX.toFixed(1)}" y1="${topT}" x2="${curX.toFixed(1)}" y2="${topT + topH}" stroke="var(--brand)" stroke-width="0.9" stroke-dasharray="2,3" opacity="0.45" />`
+            + `<text x="${(curX + remW / 2).toFixed(1)}" y="${(topT + topH - 8).toFixed(1)}" text-anchor="middle" font-size="9.0" fill="var(--muted)" opacity="0.78">待交易时段 (${esc(lastPt.tm)} → 15:00)</text>`;
+        }
+      }
+      const stdTicks = [
+        { s: 0, t: '09:30', a: 'start' },
+        { s: 60, t: '10:30', a: 'middle' },
+        { s: 120.5, t: '11:30/13:00', a: 'middle' },
+        { s: 181, t: '14:00', a: 'middle' },
+        { s: 241, t: '15:00', a: 'end' }
+      ];
+      xTicksSvg = stdTicks.map(tk =>
+        `<text x="${(padL + (tk.s / 241) * plotW).toFixed(1)}" y="${H - 6}" text-anchor="${tk.a}" font-size="9.5" fill="var(--sub)" font-family="var(--mono)">${tk.t}</text>`
+      ).join('');
+    } else {
+      const noonIdx = pts.findIndex(p => p.slot >= 121);
+      if (noonIdx > 0) {
+        const nx = (xAt(noonIdx - 1) + xAt(noonIdx)) / 2;
+        noonLineSvg = `<line x1="${nx.toFixed(1)}" y1="${topT}" x2="${nx.toFixed(1)}" y2="${topT + topH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`
+          + `<line x1="${nx.toFixed(1)}" y1="${botT}" x2="${nx.toFixed(1)}" y2="${botT + botH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`;
+      }
+      const idxs = Array.from(new Set([0, Math.floor((n - 1) * 0.25), Math.floor((n - 1) * 0.5), Math.floor((n - 1) * 0.75), n - 1]));
+      xTicksSvg = idxs.map((idx, k) =>
+        `<text x="${xAt(idx).toFixed(1)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : (k === idxs.length - 1 ? 'end' : 'middle')}" font-size="9.5" font-weight="${k === idxs.length - 1 ? '700' : '400'}" fill="${k === idxs.length - 1 ? 'var(--brand)' : 'var(--sub)'}" font-family="var(--mono)">${esc(pts[idx].tm)}</text>`
+      ).join('');
+    }
+
+    const pkPt = pts[peakI];
+    const subHdrRight = showThreshLine
+      ? `盘中峰值 ${pkPt.tm} (${pkPt.amt.toFixed(2)}亿/分)`
+      : `峰值 ${pkPt.tm} (${pkPt.amt.toFixed(2)}亿/分) · 脉冲阈值 ≥${thresh.toFixed(1)}亿/分`;
+
+    chartHost.innerHTML = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="10大宽基ETF当日分时曲线">`
+      + topSvg
+      + `<text x="${padL}" y="${botT - 6}" font-size="9.8" font-weight="700" fill="var(--brand)">━ 每分钟合计成交额曲线(亿/分)</text>`
+      + `<text x="${padL + 158}" y="${botT - 6}" font-size="9.5" font-weight="700" fill="var(--warn)">━ 5分钟均量</text>`
+      + `<text x="${W - padR}" y="${botT - 6}" text-anchor="end" font-size="9.3" fill="var(--sub)" font-family="var(--mono)">${esc(subHdrRight)}</text>`
+      + `<rect x="${padL}" y="${botT}" width="${plotW}" height="${botH}" fill="none" stroke="var(--border)" stroke-width="1" />`
+      + `<text x="${padL - 5}" y="${botT + 9}" text-anchor="end" font-size="9.2" font-family="var(--mono)" fill="var(--sub)">${yMaxAmt.toFixed(1)}亿</text>`
+      + `<text x="${padL - 5}" y="${botT + botH}" text-anchor="end" font-size="9.2" font-family="var(--mono)" fill="var(--sub)">0</text>`
+      + (amtAreaPath ? `<path d="${amtAreaPath}" fill="var(--brand)" opacity="0.14" />` : '')
+      + (amtCurvePath ? `<path d="${amtCurvePath}" fill="none" stroke="var(--brand)" stroke-width="1.75" stroke-linejoin="round" />` : '')
+      + formingSeg
+      + (ma5Path ? `<path d="${ma5Path}" fill="none" stroke="var(--warn)" stroke-width="1.35" opacity="0.9" stroke-linejoin="round" />` : '')
+      + thSvg
+      + spikeNeedles
+      + futureMaskSvg
+      + noonLineSvg
+      + xTicksSvg
+      + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+      + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${botT + botH - topT}" fill="transparent" style="cursor:crosshair;" />`
+      + `</svg><div class="svg-float-tip hidden"></div></div>`;
+
+    const tipHost = chartHost.querySelector('.svg-tip-host');
+    if (tipHost && typeof attachSvgCrosshair === 'function') {
+      const baseMed = Math.max(0.01, Number(nt.baseline_med_yi || 0.2));
+      attachSvgCrosshair(tipHost, {
+        W, H, padL, padR, topY: topT, botY: botT + botH, count: n, xAt, bandW: 6,
+        markers: i => {
+          const p = pts[i];
+          return [
+            { y: hasPct ? yTopAt(p.pct) : yTopAt(p.cum), color: hasPct ? (p.pct >= 0 ? 'var(--up)' : 'var(--down)') : 'var(--brand)' },
+            { y: yAmtAt(p.amt), color: p.spike ? 'var(--up)' : 'var(--brand)' }
+          ];
+        },
+        renderTip: i => {
+          const p = pts[i];
+          const isFormingHere = lastForming && i === n - 1;
+          const mult = (p.amt / baseMed).toFixed(1);
+          return `<div class="tip-hd"><b>${fDate(nt.trade_date)} ${esc(p.tm)}</b><span>${p.spike ? '🏛️ 护盘脉冲' : (isFormingHere ? '⚡ 当前采集中' : '当日分时')}</span></div>`
+            + (hasPct ? `<div class="tip-row"><span>10宽基合成涨跌</span><b class="${pCls(p.pct)}">${fPct(p.pct)}</b></div>` : '')
+            + `<div class="tip-row"><span>该分钟合计成交</span><b class="${p.spike ? 'up' : 'brand'}">${p.amt.toFixed(2)} 亿 (${mult}x常态)</b></div>`
+            + `<div class="tip-row"><span>截至该分累计成交</span><b>${p.cum.toFixed(1)} 亿</b></div>`
+            + (p.topTxt ? `<div class="tip-note">主力宽基：${esc(p.topTxt)}</div>` : '');
+        }
+      });
+    }
+  } else if (chartHost) {
+    chartHost.innerHTML = '<div class="empty">当日开盘分时点不足（开盘满 2 分钟后自动绘制当日曲线）</div>';
   }
 
   $('ntStatsStrip').innerHTML =
-    `<div class="stat-pill"><span>10宽基日总成交</span><b class="mono">${Number(nt.total_amt_yi || 0).toFixed(1)} 亿</b></div>`
-    + `<div class="stat-pill"><span>异常脉冲成交额</span><b class="mono up">${Number(nt.pulse_amt_yi || 0).toFixed(1)} 亿</b></div>`
-    + `<div class="stat-pill"><span>常态中位/分钟</span><b class="mono">${Number(nt.baseline_med_yi || 0).toFixed(2)} 亿</b></div>`;
+    `<div class="stat-pill"><span>10宽基当日累计成交</span><b class="mono">${Number(nt.total_amt_yi || 0).toFixed(1)} 亿</b></div>`
+    + `<div class="stat-pill"><span>异常护盘脉冲成交</span><b class="mono up">${Number(nt.pulse_amt_yi || 0).toFixed(1)} 亿</b></div>`
+    + `<div class="stat-pill"><span>常态中位 / 分钟</span><b class="mono">${Number(nt.baseline_med_yi || 0).toFixed(2)} 亿</b></div>`;
 
   const waves = nt.waves || [];
   $('ntWavesMeta').textContent = `共捕获 ${waves.length} 轮显著脉冲`;
@@ -5725,7 +5940,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=25').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=26').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {

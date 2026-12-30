@@ -64,6 +64,7 @@ const STATE = {
   portAuditIntelAllOpen: false,
   ovMacroTab: 'breadth',
   ovHeroExpanded: false,
+  ntAxisMode: 'zoom',
   watchFormOpen: false,
   hoverHoldCode: '',
   fontScale: 1.0,
@@ -600,26 +601,29 @@ async function refreshNationalTeamMinute(silent) {
           const td = String((node && node.data && node.data.date) || '');
           const qtArr = (node && node.qt && node.qt[m.tx]) || [];
           const pre = Number(qtArr[4] || 0);
-          if (rows.length >= 5) {
-            const times = [], amts = [], prices = [];
+          if (rows.length >= 2) {
+            const times = [], amts = [], prices = [], pcts = [];
             let prevCum = 0;
             rows.forEach(row => {
               const p = String(row).trim().split(/\s+/);
               if (p.length < 4) return;
               const tRaw = p[0];
-              if (/^\d{4}$/.test(tRaw) && tRaw > '1500') return;
+              if (/^\d{4}$/.test(tRaw) && (tRaw < '0930' || tRaw > '1500')) return;
               const tm = tRaw.length === 4 ? `${tRaw.slice(0,2)}:${tRaw.slice(2,4)}` : tRaw;
+              if (tm > '11:30' && tm < '13:00') return;
               const px = Number(p[1] || 0);
               const cumAmt = Number(p[3] || 0);
               const delta = Math.max(0, cumAmt - prevCum);
               prevCum = Math.max(prevCum, cumAmt);
               times.push(tm);
               prices.push(px);
+              pcts.push(pre > 0 && px > 0 ? Math.round(((px - pre) / pre) * 10000) / 100 : 0);
               amts.push(delta / 1e8);
             });
+            if (!times.length) throw new Error('empty_today_minutes');
             const lastP = prices[prices.length - 1] || 0;
             const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
-            return { ...m, trade_date: td, close: lastP, pct, times, amts };
+            return { ...m, trade_date: td, preClose: pre, close: lastP, pct, times, amts, pcts };
           }
         }
       } catch (_) {}
@@ -630,31 +634,49 @@ async function refreshNationalTeamMinute(silent) {
         const j = await r.json();
         const d = (j && j.data) || {};
         const tr = d.trends || [];
-        if (tr.length < 5) return null;
+        if (tr.length < 2) return null;
         const pre = Number(d.preClose || 0);
-        const times = [], amts = [], prices = [];
-        let td = '';
-        tr.forEach((row, i) => {
+        const times = [], amts = [], prices = [], pcts = [];
+        const latestDay = String(tr[tr.length - 1].split(',')[0] || '').split(' ')[0];
+        const td = latestDay.replace(/-/g, '');
+        tr.forEach(row => {
           const p = row.split(',');
-          if (i === 0) td = p[0].split(' ')[0].replace(/-/g, '');
-          times.push(p[0].split(' ')[1].slice(0, 5));
-          prices.push(Number(p[2] || 0));
+          const dtParts = String(p[0] || '').split(' ');
+          if (latestDay && dtParts[0] !== latestDay) return;
+          const tm = (dtParts[1] || '').slice(0, 5);
+          if (!tm || tm < '09:30' || tm > '15:00' || (tm > '11:30' && tm < '13:00')) return;
+          const px = Number(p[2] || 0);
+          times.push(tm);
+          prices.push(px);
+          pcts.push(pre > 0 && px > 0 ? Math.round(((px - pre) / pre) * 10000) / 100 : 0);
           amts.push(Number(p[6] || 0) / 1e8);
         });
+        if (!times.length) return null;
         const lastP = prices[prices.length - 1] || 0;
         const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
-        return { ...m, trade_date: td, close: lastP, pct, times, amts };
+        return { ...m, trade_date: td, preClose: pre, close: lastP, pct, times, amts, pcts };
       } catch (_) { return null; }
     }));
 
-    const valid = fetched.filter(Boolean);
+    const rawValid = fetched.filter(Boolean);
+    if (rawValid.length < 3) return false;
+    // 严格锁定唯一最新交易日，杜绝跨日旧分时混入当天曲线
+    const latestTd = rawValid.map(x => String(x.trade_date || '')).filter(Boolean).sort().pop() || '';
+    const valid = latestTd ? rawValid.filter(x => !x.trade_date || x.trade_date === latestTd) : rawValid;
     if (valid.length < 3) return false;
 
-    const baseTimes = valid.reduce((best, x) => x.times.length > best.length ? x.times : best, []);
+    const timeSet = new Set();
+    valid.forEach(x => (x.times || []).forEach(tm => {
+      if (tm >= '09:30' && tm <= '15:00' && !(tm > '11:30' && tm < '13:00')) timeSet.add(tm);
+    }));
+    const baseTimes = Array.from(timeSet).sort();
     const tMap = {};
     baseTimes.forEach((t, i) => { tMap[t] = i; });
     const nT = baseTimes.length;
+    if (nT < 2) return false;
     const agg = new Array(nT).fill(0);
+    const pctNum = new Array(nT).fill(0);
+    const pctDen = new Array(nT).fill(0);
     const medOf = arr => {
       const s = arr.filter(x => x > 0).sort((a, b) => a - b);
       return s.length ? s[Math.floor(s.length / 2)] : 0.001;
@@ -664,16 +686,31 @@ async function refreshNationalTeamMinute(silent) {
     const cards = [];
     valid.forEach(r => {
       const arr = new Array(nT).fill(0);
-      r.times.forEach((tm, i) => { if (tMap[tm] != null) arr[tMap[tm]] = r.amts[i]; });
-      for (let i = 0; i < nT; i++) agg[i] += arr[i];
+      const pArr = new Array(nT).fill(null);
+      r.times.forEach((tm, i) => {
+        const idx = tMap[tm];
+        if (idx != null) {
+          arr[idx] = r.amts[i];
+          if (r.pcts && r.pcts[i] != null) pArr[idx] = r.pcts[i];
+        }
+      });
+      // 前向填充偶发缺秒的分时涨跌幅，保证合成曲线平滑无毛刺跳变
+      let lastPctVal = pArr.find(v => v != null) ?? 0;
+      const tot = arr.reduce((a, b) => a + b, 0);
+      const w = Math.max(0.2, tot);
+      for (let i = 0; i < nT; i++) {
+        agg[i] += arr[i];
+        if (pArr[i] != null) lastPctVal = pArr[i];
+        pctNum[i] += lastPctVal * w;
+        pctDen[i] += w;
+      }
       const med = Math.max(medOf(arr.slice(3)), 0.0005);
       mats.push({ r, arr, med });
-      let spCnt = 0, spAmt = 0, pkI = 3;
-      for (let i = 3; i < nT; i++) {
+      let spCnt = 0, spAmt = 0, pkI = nT > 3 ? 3 : 0;
+      for (let i = (nT > 3 ? 3 : 0); i < nT; i++) {
         if (arr[i] > arr[pkI]) pkI = i;
-        if (arr[i] >= Math.max(med * 4.5, 0.35)) { spCnt++; spAmt += arr[i]; }
+        if (i >= 3 && arr[i] >= Math.max(med * 4.5, 0.35)) { spCnt++; spAmt += arr[i]; }
       }
-      const tot = arr.reduce((a, b) => a + b, 0);
       cards.push({
         code: r.code, name: r.short, full_name: r.full, group: r.group,
         close: Math.round(r.close * 1000) / 1000, pct: r.pct,
@@ -682,6 +719,16 @@ async function refreshNationalTeamMinute(silent) {
         peak_time: baseTimes[pkI] || '', peak_amt_yi: Math.round((arr[pkI] || 0) * 100) / 100,
         peak_ratio: Math.round(((arr[pkI] || 0) / med) * 10) / 10
       });
+    });
+
+    const aggPct = pctNum.map((num, i) => pctDen[i] > 0 ? Math.round((num / pctDen[i]) * 100) / 100 : 0);
+    const topByMin = baseTimes.map((_, i) => {
+      const top2 = mats
+        .map(m => ({ n: m.r.short, v: m.arr[i] || 0 }))
+        .filter(x => x.v >= 0.02)
+        .sort((a, b) => b.v - a.v)
+        .slice(0, 2);
+      return top2.map(x => `${x.n} ${x.v.toFixed(2)}亿`).join(' · ');
     });
 
     const aggMed = Math.max(medOf(agg.slice(3)), 0.05);
@@ -724,11 +771,12 @@ async function refreshNationalTeamMinute(silent) {
 
     if (!STATE.data) STATE.data = {};
     STATE.data.national_team = {
-      ok: true, trade_date: valid[0].trade_date, signal_level: sigLvl, signal_label: sigLbl,
+      ok: true, trade_date: latestTd || valid[0].trade_date, signal_level: sigLvl, signal_label: sigLbl,
       total_amt_yi: totalAll, pulse_amt_yi: Math.round(pulseTot * 100) / 100,
       baseline_med_yi: Math.round(aggMed * 1000) / 1000, wave_count: waves.length,
       waves: waves.slice(0, 6), etfs: cards.sort((a, b) => b.total_amt_yi - a.total_amt_yi),
-      times: baseTimes, agg_amt_yi: agg.map(v => Math.round(v * 1000) / 1000), spike_flags: flags
+      times: baseTimes, agg_amt_yi: agg.map(v => Math.round(v * 1000) / 1000),
+      agg_pct: aggPct, top_by_min: topByMin, spike_flags: flags
     };
     STATE.lastNtLiveTs = Date.now();
     return true;
@@ -1481,8 +1529,9 @@ async function refreshAllLive(opts) {
 
 async function refreshNationalTeamLive() {
   const ok = await refreshNationalTeamMinute(false);
+  if (ok && typeof renderNationalTeam === 'function') renderNationalTeam();
   await refreshAllLive({ silent: true, includeNt: false, force: true });
-  if (ok) toast(`🏛️ 已直连刷新 10 大宽基分时与全站实时价 (${STATE.liveUpdatedAt || getCNNow().hms})`);
+  if (ok) toast(`🏛️ 已直连刷新 10 大宽基当日分时曲线 (${STATE.liveUpdatedAt || getCNNow().hms})`);
 }
 
 async function refreshHoldingsAndResonanceLive(silent) {
