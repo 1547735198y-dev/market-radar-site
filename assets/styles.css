@@ -5142,33 +5142,25 @@
     text-decoration: line-through;
   }
 
-  /* ================= V11 全站清爽单行对比榜优先 & 严禁并排堆叠单列规范 ================= */
+  /* ================= V11 全站清爽单行对比榜优先 & 严禁两只股票并排规范 ================= */
+  /* 仅将所有标的/列表卡片容器锁定为单列（保留总览 Bento 仪表盘与持仓环形图/瀑布图双栏比例，避免过空） */
   .card-grid-2,
-  .bento-hero,
-  .bento-3,
-  .bento-2,
-  .bento-75,
-  .grid-2,
   .diff-grid,
-  .plate-grid,
   .watch-grid,
   .trap-grid,
   .fp-grid,
   .lt33-grid,
   .nt-grid,
-  .port-visual-grid,
-  .mc-bento,
-  .r27-hero-grid,
-  .r27-etf-list,
-  .r27-sop-grid,
-  .r27-rules-grid {
+  .r27-etf-list {
     grid-template-columns: minmax(0, 1fr) !important;
   }
-  .bento-hero > .card,
-  .bento-3 > .card,
-  .bento-2 > .card,
-  .bento-75 > .card {
-    height: auto !important;
+
+  /* 修复实盘仓位条「上限15%」标签与上方「有效仓」文字重叠问题 */
+  .port-bar-wrap {
+    margin: 9px 0 22px;
+  }
+  .port-cap-tag {
+    top: 17px;
   }
 
   /* 清爽对比榜增强：支持适度换行的说明列与柔和状态高亮条 */
