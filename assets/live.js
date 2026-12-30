@@ -45,7 +45,7 @@ const STATE = {
   supplyMetric: 'total',
   supplyWin: 60,
   supplyDetail: 'ipo',
-  liqWin: '1y',
+  liqWin: 'intraday',
   liqVolMode: 'amt',
   earnWin: 20,
   earnScope: 'ex_fin_oil',
@@ -112,6 +112,7 @@ const STATE = {
   liveFetching: false,
   lastLiveOkTs: 0,
   lastNtLiveTs: 0,
+  lastIntradayVolTs: 0,
   lastBreadthTs: 0,
   lastConceptTs: 0,
   liveTimer: null,
@@ -1649,6 +1650,157 @@ function updateLiveStatusUI() {
   }
 }
 
+/* ================= 5b. 首页全市场今昨 242 分钟成交额实时对比 (腾讯 day/query JSONP 零 CORS) ================= */
+function _buildStd242Minutes() {
+  const out = [];
+  for (let k = 0; k < 121; k++) {
+    const m = 9 * 60 + 30 + k;
+    out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  }
+  for (let k = 0; k < 121; k++) {
+    const m = 13 * 60 + k;
+    out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+  }
+  return out;
+}
+
+async function refreshMarketIntradayTurnover(silent) {
+  const btn = $('ovIntradayRefreshBtn');
+  if (btn && !silent) { btn.textContent = '⟳ 拉取分时…'; btn.disabled = true; }
+  try {
+    const fetchIdx = async code => {
+      for (const host of ['https://ifzq.gtimg.cn', 'https://web.ifzq.gtimg.cn']) {
+        const j = await _fetchTencentVarJsonp(`${host}/appstock/app/day/query?code=${code}`, `__txDay_${code}`, 4500);
+        const days = j && j.data && j.data[code] && j.data[code].data;
+        if (Array.isArray(days) && days.length >= 2) {
+          const out = {};
+          days.forEach(dObj => {
+            const d8 = String((dObj && dObj.date) || '').replace(/-/g, '').trim();
+            if (!/^\d{8}$/.test(d8)) return;
+            const rows = (dObj && dObj.data) || [];
+            const tmap = {};
+            rows.forEach(row => {
+              const p = String(row).trim().split(/\s+/);
+              if (p.length < 4) return;
+              const tr = p[0];
+              const tm = /^\d{4}$/.test(tr) ? `${tr.slice(0, 2)}:${tr.slice(2, 4)}` : tr.slice(0, 5);
+              if (tm < '09:30' || tm > '15:00' || (tm > '11:30' && tm < '13:00')) return;
+              const amtYi = Number(p[3] || 0) / 1e8;
+              if (isFinite(amtYi) && amtYi >= 0) tmap[tm] = amtYi;
+            });
+            if (Object.keys(tmap).length >= 2) out[d8] = tmap;
+          });
+          if (Object.keys(out).length >= 2) return out;
+        }
+      }
+      return null;
+    };
+
+    const [shDays, szDays] = await Promise.all([fetchIdx('sh000001'), fetchIdx('sz399001')]);
+    if (!shDays || !szDays) {
+      if (!silent) toast('腾讯全市场分时接口暂不可达，继续展示最新缓存');
+      return false;
+    }
+    const common = Object.keys(shDays).filter(d => szDays[d]).sort();
+    if (common.length < 2) return false;
+
+    const todayD8 = common[common.length - 1];
+    const ydayD8 = common[common.length - 2];
+    const stdTimes = _buildStd242Minutes();
+
+    const buildCum = (d8, trunc) => {
+      const shm = shDays[d8], szm = szDays[d8];
+      const keys = Object.keys(shm).concat(Object.keys(szm)).sort();
+      const lastTm = keys[keys.length - 1] || '15:00';
+      let cSh = 0, cSz = 0;
+      const arr = [];
+      for (let i = 0; i < stdTimes.length; i++) {
+        const tm = stdTimes[i];
+        if (trunc && tm > lastTm) break;
+        if (shm[tm] != null) cSh = Math.max(cSh, shm[tm]);
+        if (szm[tm] != null) cSz = Math.max(cSz, szm[tm]);
+        arr.push(cSh + cSz);
+      }
+      return arr;
+    };
+
+    const ydayRaw = buildCum(ydayD8, false);
+    const todayRaw = buildCum(todayD8, true);
+    if (ydayRaw.length < 200 || todayRaw.length < 2) return false;
+
+    const nToday = todayRaw.length;
+    const lastTime = stdTimes[nToday - 1];
+    const isFull = nToday >= 240 || lastTime >= '14:58';
+
+    // 全A（含北交所）比例校准：优先用 liquidity_pulse 中对应昨日/今日的全A口径，或叠加北交所实时占比
+    const lpSeries = (STATE.data && STATE.data.market_cycle && STATE.data.market_cycle.liquidity_pulse && STATE.data.market_cycle.liquidity_pulse.series) || [];
+    const amtByD = {};
+    lpSeries.forEach(p => { if (p && p.d && p.amt != null) amtByD[String(p.d)] = Number(p.amt); });
+    let yScale = 1.0, tScale = 1.0, scope = '沪深两市';
+    if (amtByD[ydayD8] && ydayRaw[ydayRaw.length - 1] > 100) {
+      const r = amtByD[ydayD8] / ydayRaw[ydayRaw.length - 1];
+      if (r >= 0.98 && r <= 1.08) { yScale = r; scope = '沪深北全A'; }
+    }
+    if (isFull && amtByD[todayD8] && todayRaw[todayRaw.length - 1] > 100) {
+      const r = amtByD[todayD8] / todayRaw[todayRaw.length - 1];
+      if (r >= 0.98 && r <= 1.08) { tScale = r; scope = '沪深北全A'; }
+    } else if (yScale !== 1.0) {
+      tScale = yScale;
+    }
+
+    const ydayCum = ydayRaw.map(v => Math.round(v * yScale * 10) / 10);
+    const todayCum = todayRaw.map(v => Math.round(v * tScale * 10) / 10);
+    const diffCum = todayCum.map((v, i) => Math.round((v - ydayCum[i]) * 10) / 10);
+
+    const todayAmt = todayCum[nToday - 1];
+    const ydayAmt = ydayCum[ydayCum.length - 1];
+    const ydaySame = ydayCum[nToday - 1];
+    const progress = isFull ? 1.0 : Math.max(0.025, Math.min(1.0, ydaySame / Math.max(1, ydayAmt)));
+    const estFull = isFull ? todayAmt : Math.round((todayAmt / progress) * 10) / 10;
+    const estDiff = Math.round((estFull - ydayAmt) * 10) / 10;
+    const estDiffPct = ydayAmt > 0 ? Math.round((estDiff / ydayAmt) * 10000) / 100 : 0;
+    const sameDiff = Math.round((todayAmt - ydaySame) * 10) / 10;
+    const sameDiffPct = ydaySame > 0 ? Math.round((sameDiff / ydaySame) * 10000) / 100 : 0;
+
+    if (!STATE.data) STATE.data = {};
+    if (!STATE.data.market_cycle) STATE.data.market_cycle = {};
+    if (!STATE.data.market_cycle.liquidity_pulse) STATE.data.market_cycle.liquidity_pulse = { ok: true, summary: {}, series: [] };
+    STATE.data.market_cycle.liquidity_pulse.intraday_vs_yday = {
+      ok: true,
+      today_date: todayD8,
+      yday_date: ydayD8,
+      last_time: lastTime,
+      is_full: isFull,
+      scope,
+      today_amt_yi: todayAmt,
+      est_full_yi: estFull,
+      yday_amt_yi: ydayAmt,
+      yday_same_yi: ydaySame,
+      est_diff_yi: estDiff,
+      est_diff_pct: estDiffPct,
+      same_time_diff_yi: sameDiff,
+      same_time_diff_pct: sameDiffPct,
+      times: stdTimes,
+      today_cum: todayCum,
+      yday_cum: ydayCum,
+      diff_cum: diffCum
+    };
+    STATE.lastIntradayVolTs = Date.now();
+    // 同步精准回填全站实时成交额预测
+    STATE.marketLiveAmtYi = Math.round(todayAmt);
+    STATE.marketEstAmtYi = isFull ? null : Math.round(estFull);
+    if (typeof renderLiquidityPulse === 'function') renderLiquidityPulse();
+    if (!silent) toast(`🔥 已刷新全市场今昨分时成交额（截至 ${lastTime} · ${estDiff >= 0 ? '+' : ''}${estDiff.toFixed(0)}亿）`);
+    return true;
+  } catch (_) {
+    if (!silent) toast('刷新全市场分时成交额失败，保留当前快照');
+    return false;
+  } finally {
+    const b2 = $('ovIntradayRefreshBtn');
+    if (b2) { b2.textContent = '⟳ 刷新分时'; b2.disabled = false; }
+  }
+}
+
 async function refreshAllLive(opts) {
   const o = opts || {};
   const lockAge = Date.now() - (STATE.liveFetchStartedAt || 0);
@@ -1668,16 +1820,18 @@ async function refreshAllLive(opts) {
     const needNt = Boolean(o.includeNt || (Date.now() - STATE.lastNtLiveTs >= NT_POLL_MS));
     const needBreadth = Boolean(o.force || (Date.now() - STATE.lastBreadthTs >= BREADTH_POLL_MS));
     const needConcept = Boolean(o.force || (Date.now() - STATE.lastConceptTs >= NT_POLL_MS));
+    const needIntradayVol = Boolean(o.force || (Date.now() - (STATE.lastIntradayVolTs || 0) >= BREADTH_POLL_MS));
 
-    const [qMap, amtOk, ntOk, brOk, conOk] = await Promise.all([
+    const [qMap, amtOk, ntOk, brOk, conOk, ivOk] = await Promise.all([
       fetchTencentBatchQuotes(txCodes),
       fetchLiveTopAmount(),
       needNt ? refreshNationalTeamMinute(true) : Promise.resolve(false),
       needBreadth ? fetchLiveMarketBreadth() : Promise.resolve(false),
-      needConcept ? fetchLiveConceptPlates() : Promise.resolve(false)
+      needConcept ? fetchLiveConceptPlates() : Promise.resolve(false),
+      needIntradayVol ? refreshMarketIntradayTurnover(true) : Promise.resolve(false)
     ]);
     const qCnt = applyBatchQuotesToState(qMap);
-    if (qCnt > 0 || amtOk || ntOk || brOk || conOk) {
+    if (qCnt > 0 || amtOk || ntOk || brOk || conOk || ivOk) {
       STATE.liveUpdatedAt = getCNNow().hms;
       STATE.lastLiveOkTs = Date.now();
       STATE.liveMode = true;

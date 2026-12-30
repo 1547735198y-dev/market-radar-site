@@ -1,18 +1,19 @@
-/* A股复盘雷达 PWA Service Worker v34 — 8,508条语料完整全文恢复(解除220字截断) + 加密大包超时容错 */
-const CACHE_NAME = 'market-radar-pwa-v34';
+/* A股复盘雷达 PWA Service Worker v36 — 首页醒目合一「市场今昨实时成交额对比 × 融资余额历史量能区间」 */
+const CACHE_NAME = 'market-radar-pwa-v36';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=34',
-  './assets/live.js?v=34',
-  './assets/features.js?v=34',
-  './assets/vaults.js?v=34',
-  './assets/ring2027.js?v=34',
-  './assets/corpus_sy.js?v=34',
-  './assets/chart_eye_pro.js?v=34',
-  './assets/render.js?v=34',
+  './assets/styles.css?v=36',
+  './assets/live.js?v=36',
+  './assets/features.js?v=36',
+  './assets/vaults.js?v=36',
+  './assets/ring2027.js?v=36',
+  './assets/corpus_sy.js?v=36',
+  './assets/chart_eye_pro.js?v=36',
+  './assets/gjd_tracker.js?v=36',
+  './assets/render.js?v=36',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

@@ -1666,12 +1666,15 @@ function renderDiffusionQuick() {
 }
 
 function setOvMacroTab(tab) {
-  const valid = ['mainline', 'breadth', 'liquidity', 'cycle', 'charteye'];
+  if (tab === 'liquidity') {
+    if ($('ovLiquidityCard')) $('ovLiquidityCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const valid = ['mainline', 'breadth', 'cycle', 'charteye'];
   STATE.ovMacroTab = valid.includes(tab) ? tab : 'mainline';
   const mp = {
     mainline: 'ovMacroPanelMainline',
     breadth: 'ovMacroPanelBreadth',
-    liquidity: 'ovMacroPanelLiquidity',
     cycle: 'ovMacroPanelCycle',
     charteye: 'ovMacroPanelCharteye'
   };
@@ -1687,7 +1690,6 @@ function setOvMacroTab(tab) {
   // 切换面板后刷新当前激活图表以确保 SVG 十字准线尺寸准确
   if (STATE.ovMacroTab === 'mainline') renderDiffusionQuick();
   else if (STATE.ovMacroTab === 'breadth') { renderCycle30(); renderConceptPlates(); }
-  else if (STATE.ovMacroTab === 'liquidity') renderLiquidityPulse();
   else if (STATE.ovMacroTab === 'cycle') renderOverviewMarketCycle();
   else if (STATE.ovMacroTab === 'charteye') renderOverviewChartEyeStrip();
 }
@@ -1884,6 +1886,7 @@ function renderOverview() {
   renderOverviewFocusDeck();
   renderTaoMidHero();
   renderOverviewRightDeck();
+  renderLiquidityPulse();
   renderBreadthCard();
   renderDiffusionQuick();
   renderOverviewChartEyeStrip();
@@ -2085,10 +2088,17 @@ function renderOverviewMarketCycle() {
   renderLiquidityPulse();
 }
 
-/* ================= 融资余额 × 全市场成交量/成交额双曲线（支持 1个月 / 1年 / 5年 / 10年 切换） ================= */
+/* ================= 首页醒目全市场成交额与融资量能卡（支持 分时 / 近1月 / 近1年 / 近5年 / 近10年 无缝切换） ================= */
 function setLiqWin(win) {
-  STATE.liqWin = ['1m', '1y', '5y', '10y'].includes(win) ? win : '1y';
+  STATE.liqWin = ['intraday', '1m', '1y', '5y', '10y'].includes(win) ? win : 'intraday';
   renderLiquidityPulse();
+  if (STATE.liqWin === 'intraday' && !STATE.isArchiveView) {
+    const iv = STATE.data && STATE.data.market_cycle && STATE.data.market_cycle.liquidity_pulse && STATE.data.market_cycle.liquidity_pulse.intraday_vs_yday;
+    const stale = !iv || !iv.ok || (Date.now() - (STATE.lastIntradayVolTs || 0) > 45000);
+    if (stale && typeof refreshMarketIntradayTurnover === 'function') {
+      refreshMarketIntradayTurnover(true);
+    }
+  }
 }
 
 function setLiqVolMode(mode) {
@@ -2176,13 +2186,254 @@ function attachSvgCrosshair(hostEl, cfg) {
   overlay.addEventListener('touchend', () => { setTimeout(hide, 1200); }, { passive: true });
 }
 
-function _buildLiquidityPulseBundle(lp) {
+function _buildVolRegimeStripHtml(lp, win) {
+  const sm = (lp && lp.summary) || {};
+  const iv = lp && lp.intraday_vs_yday;
+  const pct1y = sm.amt_pct_1y != null ? Math.max(0, Math.min(100, Number(sm.amt_pct_1y))) : null;
+  const ratioMa = sm.amt_ratio_ma20 != null ? Number(sm.amt_ratio_ma20) : null;
+
+  let zoneTxt = '量能水位待同步', zoneCls = 'is-norm', activeZone = 2, pinCol = 'var(--sub)';
+  if (pct1y != null) {
+    if (pct1y <= 15) { zoneTxt = '🧊 历史地量区'; zoneCls = 'is-cold'; activeZone = 0; pinCol = 'var(--brand)'; }
+    else if (pct1y <= 35) { zoneTxt = '🌤️ 偏低缩量区'; zoneCls = 'is-low'; activeZone = 1; pinCol = 'var(--teal)'; }
+    else if (pct1y <= 70) { zoneTxt = '⚖️ 常态温和区'; zoneCls = 'is-norm'; activeZone = 2; pinCol = '#64748b'; }
+    else if (pct1y <= 90) { zoneTxt = '🔥 活跃放量区'; zoneCls = 'is-hot'; activeZone = 3; pinCol = 'var(--warn)'; }
+    else { zoneTxt = '🚨 天量过热区'; zoneCls = 'is-extreme'; activeZone = 4; pinCol = 'var(--up)'; }
+  }
+
+  const zones = [
+    { lbl: '地量', w: 15, cls: 'z-cold' },
+    { lbl: '缩量', w: 20, cls: 'z-low' },
+    { lbl: '常态', w: 35, cls: 'z-norm' },
+    { lbl: '放量', w: 20, cls: 'z-hot' },
+    { lbl: '天量', w: 10, cls: 'z-extreme' }
+  ];
+  const pinLeft = pct1y != null ? Math.max(2, Math.min(98, pct1y)) : 50;
+
+  let rightPill = '';
+  if (win === 'intraday') {
+    const rzTxt = sm.rzye_yi != null ? `融资 ${_fmtWanYi(sm.rzye_yi)} · 1年${Math.round(sm.rzye_pct_1y || 0)}%分位` : '查看历史量能曲线';
+    rightPill = `<button class="ov-zone-jump" type="button" onclick="setLiqWin('1y')" title="切换到近1年融资余额×全A成交量历史曲线">`
+      + `<span>${rzTxt}</span><b style="color:var(--brand);">近1年 ›</b></button>`;
+  } else if (iv && iv.ok) {
+    const dYi = Number(iv.est_diff_yi || 0);
+    const dPct = Number(iv.est_diff_pct || 0);
+    const cls = dYi > 0.05 ? 'up' : (dYi < -0.05 ? 'down' : 'sub');
+    rightPill = `<button class="ov-zone-jump" type="button" onclick="setLiqWin('intraday')" title="切换到今日与昨日逐分钟成交额分时对比">`
+      + `<span>⚡ 今日分时 <b class="mono">${Math.round(iv.today_amt_yi || 0)}亿</b></span>`
+      + `<b class="mono ${cls}">较昨 ${dYi >= 0 ? '+' : ''}${Math.round(dYi)}亿 (${dPct >= 0 ? '+' : ''}${dPct.toFixed(2)}%) ›</b></button>`;
+  }
+
+  return `<div class="ov-vol-zone-strip">`
+    + `<div class="ov-zone-left">`
+    + `<span class="ov-vol-regime-badge ${zoneCls}" id="ovVolRegimeBadge">${zoneTxt}</span>`
+    + `<div class="ov-zone-nums">`
+    + `<span>全A <b class="mono">${_fmtWanYi(sm.amt_yi)}</b></span>`
+    + (pct1y != null ? `<span class="mono">近1年 <b>${Math.round(pct1y)}%</b> 分位</span>` : '')
+    + (ratioMa != null ? `<span class="mono sub">MA20比 ${ratioMa.toFixed(2)}x · 年均 ${_fmtWanYi(sm.amt_avg_1y_yi)}</span>` : '')
+    + `</div></div>`
+    + `<div class="ov-zone-meter" title="当前全A成交额在近1年历史中的位置（0%=最低地量，100%=最高天量）">`
+    + `<div class="ov-zone-track">`
+    + zones.map(z => `<span class="ov-zone-seg ${z.cls}" style="width:${z.w}%;"></span>`).join('')
+    + (pct1y != null ? `<i class="ov-zone-pin" style="left:${pinLeft.toFixed(1)}%;border-color:${pinCol};"></i>` : '')
+    + `</div>`
+    + `<div class="ov-zone-labels">`
+    + zones.map((z, idx) => `<span class="${idx === activeZone && pct1y != null ? 'is-act ' + z.cls : ''}" style="width:${z.w}%;">${z.lbl}</span>`).join('')
+    + `</div></div>`
+    + rightPill
+    + `</div>`;
+}
+
+function _buildLiquidityToolbarHtml(win, hasIntraday, hasLong, isVol, isOverview) {
+  const titleHtml = win === 'intraday'
+    ? `<div class="card-title">🔥 市场成交额 · 今昨分时对比 <span class="card-meta">移动光标查看逐分钟明细</span></div>`
+    : `<div class="card-title">📈 融资余额 × 全市场成交量/成交额曲线 <span class="card-meta">移动光标查看${(win === '5y' || win === '10y') ? '每周' : '每日'}明细</span></div>`;
+
+  const winBtns = (hasIntraday ? `<button class="brief-mode-btn ${win === 'intraday' ? 'active' : ''}" onclick="setLiqWin('intraday')">分时</button>` : '')
+    + `<button class="brief-mode-btn ${win === '1m' ? 'active' : ''}" onclick="setLiqWin('1m')">近1月</button>`
+    + `<button class="brief-mode-btn ${win === '1y' ? 'active' : ''}" onclick="setLiqWin('1y')">近1年</button>`
+    + (hasLong ? `<button class="brief-mode-btn ${win === '5y' ? 'active' : ''}" onclick="setLiqWin('5y')">近5年</button>` : '')
+    + (hasLong ? `<button class="brief-mode-btn ${win === '10y' ? 'active' : ''}" onclick="setLiqWin('10y')">近10年</button>` : '');
+
+  const rightCtrl = win === 'intraday'
+    ? `<button class="mini-action-btn" ${isOverview ? 'id="ovIntradayRefreshBtn"' : ''} type="button" onclick="refreshMarketIntradayTurnover(false)" title="盘中直连腾讯财经刷新今昨全市场逐分钟成交额">⟳ 刷新分时</button>`
+    : `<div class="brief-mode-seg">`
+      + `<button class="brief-mode-btn ${!isVol ? 'active' : ''}" onclick="setLiqVolMode('amt')">成交额(亿)</button>`
+      + `<button class="brief-mode-btn ${isVol ? 'active' : ''}" onclick="setLiqVolMode('vol')">成交量(亿股)</button>`
+      + `</div>`;
+
+  return `<div class="card-hd" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">`
+    + titleHtml
+    + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+    + `<div class="brief-mode-seg">${winBtns}</div>`
+    + rightCtrl
+    + `</div></div>`;
+}
+
+function _buildIntradayTurnoverBundle(lp, opts) {
+  const isOverview = !!(opts && opts.isOverview);
+  const hasLong = Array.isArray(lp.weekly_series) && lp.weekly_series.length >= 30;
+  const iv = lp && lp.intraday_vs_yday;
+  const headerHtml = _buildLiquidityToolbarHtml('intraday', true, hasLong, false, isOverview)
+    + (isOverview ? _buildVolRegimeStripHtml(lp, 'intraday') : '');
+
+  if (!iv || !iv.ok || !Array.isArray(iv.today_cum) || iv.today_cum.length < 2 || !Array.isArray(iv.yday_cum)) {
+    return {
+      html: headerHtml + `<div class="empty" style="padding:36px 12px;">暂无今昨逐分钟成交额快照，点击右上角「⟳ 刷新分时」直连获取</div>`,
+      xhCfg: null
+    };
+  }
+
+  const times = iv.times || [];
+  const todayCum = iv.today_cum || [];
+  const ydayCum = iv.yday_cum || [];
+  const diffCum = iv.diff_cum || [];
+  const nTotal = Math.max(2, ydayCum.length);
+  const nCur = Math.min(todayCum.length, nTotal);
+  const todayAmt = Number(iv.today_amt_yi || todayCum[nCur - 1] || 0);
+  const estFull = Number(iv.est_full_yi || todayAmt);
+  const ydayAmt = Number(iv.yday_amt_yi || ydayCum[nTotal - 1] || 0);
+  const estDiff = Number(iv.est_diff_yi != null ? iv.est_diff_yi : (estFull - ydayAmt));
+  const estPct = Number(iv.est_diff_pct != null ? iv.est_diff_pct : (ydayAmt > 0 ? estDiff / ydayAmt * 100 : 0));
+  const curDiff = Number(diffCum[nCur - 1] != null ? diffCum[nCur - 1] : (todayAmt - (ydayCum[nCur - 1] || 0)));
+  const diffCls = estDiff > 0.05 ? 'up' : (estDiff < -0.05 ? 'down' : 'sub');
+  const fmtYiInt = v => `${Math.round(Number(v || 0))}亿`;
+  const fmtSignedYi = v => `${Number(v || 0) >= 0 ? '+' : ''}${Math.round(Number(v || 0))}亿`;
+
+  // 全宽双栏 SVG（与近1年历史曲线统一 680 宽画布，切换零跳动）
+  const W = 680, H = 276, padL = 54, padR = 16;
+  const topT = 14, topH = 136;
+  const botT = 186, botH = 66;
+  const plotW = W - padL - padR;
+  const xAt = i => padL + (nTotal > 1 ? (i / (nTotal - 1)) * plotW : 0);
+
+  const rawMaxY = Math.max(1000, todayAmt, ydayAmt, estFull);
+  const stepUnit = rawMaxY <= 12000 ? 3000 : (rawMaxY <= 16000 ? 3500 : (rawMaxY <= 24000 ? 5000 : (rawMaxY <= 36000 ? 8000 : 10000)));
+  const yMax = Math.ceil((rawMaxY * 1.08) / stepUnit) * stepUnit;
+  const yTop = v => topT + ((yMax - Math.max(0, v)) / Math.max(1, yMax)) * topH;
+
+  const yTicks = [yMax, Math.round(yMax * 0.75), Math.round(yMax * 0.5), Math.round(yMax * 0.25), 0];
+  const topGrid = yTicks.map(tv => {
+    const yy = yTop(tv);
+    return `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="var(--border)" stroke-width="${tv === 0 ? '1' : '0.75'}" />`
+      + `<text x="${padL - 6}" y="${(yy + 3.2).toFixed(1)}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--sub)">${tv === 0 ? '0' : tv + '亿'}</text>`;
+  }).join('');
+
+  const ydayPath = ydayCum.map((v, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yTop(v).toFixed(1)}`).join(' ');
+  const todayPath = todayCum.slice(0, nCur).map((v, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yTop(v).toFixed(1)}`).join(' ');
+  const todayArea = `${todayPath} L${xAt(nCur - 1).toFixed(1)},${(topT + topH).toFixed(1)} L${xAt(0).toFixed(1)},${(topT + topH).toFixed(1)} Z`;
+  const estY = yTop(estFull);
+  const noonX = xAt(120.5);
+
+  const dSlice = diffCum.slice(0, nCur);
+  let dMax = Math.max(10, ...dSlice, 0);
+  let dMin = Math.min(-10, ...dSlice, 0);
+  const allPos = dSlice.every(v => v >= -0.5);
+  const allNeg = dSlice.every(v => v <= 0.5);
+  if (allPos) { dMin = 0; dMax = Math.max(20, ...dSlice) * 1.12; }
+  else if (allNeg) { dMax = 0; dMin = Math.min(-20, ...dSlice) * 1.12; }
+  else {
+    const absM = Math.max(Math.abs(dMax), Math.abs(dMin)) * 1.12;
+    dMax = absM; dMin = -absM;
+  }
+  const yDiff = v => botT + ((dMax - v) / Math.max(1e-6, dMax - dMin)) * botH;
+  const yDiffZero = yDiff(0);
+  const bw = Math.max(1.4, (plotW / nTotal) * 0.92);
+  const diffBars = dSlice.map((v, i) => {
+    const x = xAt(i) - bw / 2;
+    const y1 = yDiff(v);
+    const y = Math.min(yDiffZero, y1);
+    const h = Math.max(0.8, Math.abs(y1 - yDiffZero));
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${v >= 0 ? 'var(--up)' : 'var(--down)'}" opacity="0.86" />`;
+  }).join('');
+
+  const xTimeTicks = [
+    { idx: 0, lbl: '09:30', a: 'start' },
+    { idx: 60, lbl: '10:30', a: 'middle' },
+    { idx: 120.5, lbl: '11:30/13:00', a: 'middle' },
+    { idx: 180, lbl: '14:00', a: 'middle' },
+    { idx: nTotal - 1, lbl: '15:00', a: 'end' }
+  ].map(tk => `<text x="${xAt(tk.idx).toFixed(1)}" y="${topT + topH + 13}" text-anchor="${tk.a}" font-size="9.4" font-family="var(--mono)" fill="var(--sub)">${tk.lbl}</text>`).join('');
+
+  const gradId = isOverview ? 'ovIntraTodayGrad' : 'supIntraTodayGrad';
+  const svg = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="今日与昨日市场成交额逐分钟对比">`
+    + `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--brand)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--brand)" stop-opacity="0.01"/></linearGradient></defs>`
+    + topGrid
+    + `<line x1="${noonX.toFixed(1)}" y1="${topT}" x2="${noonX.toFixed(1)}" y2="${topT + topH}" stroke="var(--border)" stroke-dasharray="3,3" />`
+    + `<line x1="${padL}" y1="${estY.toFixed(1)}" x2="${W - padR}" y2="${estY.toFixed(1)}" stroke="#ec4899" stroke-width="1.25" stroke-dasharray="4,3" opacity="0.9" />`
+    + `<path d="${todayArea}" fill="url(#${gradId})" />`
+    + `<path d="${ydayPath}" fill="none" stroke="#f59e0b" stroke-width="1.7" stroke-linejoin="round" opacity="0.92" />`
+    + `<path d="${todayPath}" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />`
+    + `<circle cx="${xAt(nCur - 1).toFixed(1)}" cy="${yTop(todayAmt).toFixed(1)}" r="3.6" fill="var(--brand)" stroke="var(--surface)" stroke-width="1.5" />`
+    + xTimeTicks
+    + `<text x="${padL}" y="${botT - 7}" font-size="9.8" font-weight="700" fill="var(--text)">▪ 较昨日累计增减 <tspan fill="${curDiff >= 0 ? 'var(--up)' : 'var(--down)'}" font-family="var(--mono)">${fmtSignedYi(curDiff)}</tspan></text>`
+    + `<text x="${W - padR}" y="${botT - 7}" text-anchor="end" font-size="9.3" font-family="var(--mono)" fill="var(--sub)">${esc(iv.scope || '沪深北全A')} · ${fDate(iv.today_date).slice(5)} vs ${fDate(iv.yday_date).slice(5)} (${iv.is_full ? '已收盘' : '盘中 ' + esc(iv.last_time || '')})</text>`
+    + `<line x1="${padL}" y1="${yDiffZero.toFixed(1)}" x2="${W - padR}" y2="${yDiffZero.toFixed(1)}" stroke="var(--border-strong)" stroke-width="0.9" />`
+    + `<text x="${padL - 6}" y="${(botT + 9).toFixed(1)}" text-anchor="end" font-size="9.0" font-family="var(--mono)" fill="${dMax > 0 ? 'var(--up)' : 'var(--sub)'}">${dMax > 0 ? '+' + Math.round(dMax) : '0'}</text>`
+    + `<text x="${padL - 6}" y="${(botT + botH).toFixed(1)}" text-anchor="end" font-size="9.0" font-family="var(--mono)" fill="${dMin < 0 ? 'var(--down)' : 'var(--sub)'}">${dMin < 0 ? Math.round(dMin) : '0'}</text>`
+    + diffBars
+    + `<line x1="${noonX.toFixed(1)}" y1="${botT}" x2="${noonX.toFixed(1)}" y2="${botT + botH}" stroke="var(--border)" stroke-dasharray="3,3" />`
+    + `<text x="${padL}" y="${H - 5}" font-size="9.6" font-weight="700" fill="var(--sub)">━ 预测全天成交额变化 <tspan fill="${estDiff >= 0 ? 'var(--up)' : 'var(--down)'}" font-family="var(--mono)">${fmtSignedYi(estDiff)} (${estPct >= 0 ? '+' : ''}${estPct.toFixed(2)}%)</tspan></text>`
+    + `<text x="${W - padR}" y="${H - 5}" text-anchor="end" font-size="9.2" font-family="var(--mono)" fill="var(--sub)">昨日同时点 ${Math.round(iv.yday_same_yi || ydayAmt)}亿</text>`
+    + `<g class="xh-layer" style="display:none;pointer-events:none;"></g>`
+    + `<rect class="xh-overlay" x="${padL}" y="${topT}" width="${plotW}" height="${botT + botH - topT}" fill="transparent" style="cursor:crosshair;" />`
+    + `</svg><div class="svg-float-tip hidden"></div></div>`;
+
+  const html = headerHtml
+    + `<div class="ov-intra-kpis">`
+    + `<div class="ov-ik-cell"><span>总成交额</span><b class="mono">${fmtYiInt(todayAmt)}</b></div>`
+    + `<div class="ov-ik-cell"><span>预测全天成交额</span><b class="mono" style="color:#ec4899;">${fmtYiInt(estFull)}</b></div>`
+    + `<div class="ov-ik-cell"><span>昨日总成交额</span><b class="mono">${fmtYiInt(ydayAmt)}</b></div>`
+    + `<div class="ov-ik-cell"><span>预测全天增减</span><b class="mono ${diffCls}">${fmtSignedYi(estDiff)}</b><small class="mono ${diffCls}">${estPct >= 0 ? '+' : ''}${estPct.toFixed(2)}%</small></div>`
+    + `</div>`
+    + `<div class="ov-intra-legend">`
+    + `<span><i class="gjd-lg-line is-brand"></i>总成交额</span>`
+    + `<span><i class="gjd-lg-line" style="background:#f59e0b;"></i>昨日总成交额</span>`
+    + `<span><i class="gjd-lg-line" style="background:repeating-linear-gradient(90deg,#ec4899 0 4px,transparent 4px 7px);"></i>预测全天成交额</span>`
+    + `<span class="ov-intra-tag ${diffCls}" style="margin-left:auto;">${estDiff >= 0 ? '📈 放量' : '📉 缩量'} ${estPct >= 0 ? '+' : ''}${estPct.toFixed(2)}%</span>`
+    + `</div>`
+    + svg;
+
+  const xhCfg = {
+    W, H, padL, padR, topY: topT, botY: botT + botH, count: nCur, xAt, bandW: 4,
+    markers: i => [
+      { y: yTop(todayCum[i]), color: 'var(--brand)' },
+      { y: yTop(ydayCum[i]), color: '#f59e0b' },
+      { y: yDiff(dSlice[i]), color: dSlice[i] >= 0 ? 'var(--up)' : 'var(--down)' }
+    ],
+    renderTip: i => {
+      const tm = times[i] || '';
+      const tV = todayCum[i], yV = ydayCum[i], dV = dSlice[i];
+      const dP = yV > 0 ? (dV / yV * 100) : 0;
+      const prog = Math.max(0.025, Math.min(1, yV / Math.max(1, ydayAmt)));
+      const estAt = i >= 239 ? tV : (tV / prog);
+      return `<div class="tip-hd"><b>${fDate(iv.today_date)} ${esc(tm)}</b><span>${iv.scope || '全A'}</span></div>`
+        + `<div class="tip-row"><span>今日累计成交</span><b class="brand">${tV.toFixed(1)} 亿</b></div>`
+        + `<div class="tip-row"><span>昨日同时点累计</span><b style="color:#f59e0b;">${yV.toFixed(1)} 亿</b></div>`
+        + `<div class="tip-row"><span>较昨累计增减</span><b class="${dV >= 0 ? 'up' : 'down'}">${dV >= 0 ? '+' : ''}${dV.toFixed(1)} 亿 (${dP >= 0 ? '+' : ''}${dP.toFixed(2)}%)</b></div>`
+        + `<div class="tip-row"><span>该时点预测全天</span><b style="color:#ec4899;">${estAt.toFixed(0)} 亿</b></div>`;
+    }
+  };
+  return { html, xhCfg };
+}
+
+function _buildLiquidityPulseBundle(lp, opts) {
+  const isOverview = !!(opts && opts.isOverview);
   const sm = lp.summary || {};
   const dailyAll = lp.series || [];
   const weeklyAll = Array.isArray(lp.weekly_series) ? lp.weekly_series : [];
   const hasLong = weeklyAll.length >= 30;
-  let win = ['1m', '1y', '5y', '10y'].includes(STATE.liqWin) ? STATE.liqWin : '1y';
+  const iv = lp.intraday_vs_yday;
+  const hasIntraday = !!(iv && iv.ok && Array.isArray(iv.today_cum) && iv.today_cum.length >= 2 && Array.isArray(iv.yday_cum));
+
+  let win = ['intraday', '1m', '1y', '5y', '10y'].includes(STATE.liqWin) ? STATE.liqWin : (hasIntraday ? 'intraday' : '1y');
+  if (win === 'intraday' && !hasIntraday) win = '1y';
   if ((win === '5y' || win === '10y') && !hasLong) win = '1y';
+
+  if (win === 'intraday') {
+    return _buildIntradayTurnoverBundle(lp, { isOverview });
+  }
+
   const isWeekly = (win === '5y' || win === '10y');
   const vMode = STATE.liqVolMode === 'vol' ? 'vol' : 'amt';
   const isVol = vMode === 'vol';
@@ -2318,6 +2569,15 @@ function _buildLiquidityPulseBundle(lp) {
     }).join('');
   }
 
+  const latestVal = pts[n - 1] && pts[n - 1][vKey] != null ? Number(pts[n - 1][vKey]) : null;
+  const yLatest = latestVal != null ? yVol(latestVal) : null;
+  const latestRefSvg = (yLatest != null && !isVol)
+    ? `<line x1="${padL}" y1="${yLatest.toFixed(1)}" x2="${W - padR}" y2="${yLatest.toFixed(1)}" stroke="var(--brand)" stroke-width="1" stroke-dasharray="2.5,3" opacity="0.65" />`
+      + (yLatest > botT + 15 && yLatest < botT + botH - 11
+        ? `<text x="${padL - 5}" y="${(yLatest + 3).toFixed(1)}" text-anchor="end" font-size="8.8" font-weight="700" fill="var(--brand)" font-family="var(--mono)">今${_fmtWanYi(latestVal)}</text>`
+        : '')
+    : '';
+
   const freqLbl = isWeekly ? `${n}周 · 周频` : `${n}交易日`;
   const svg = `<div class="svg-tip-host">`
     + `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="融资余额与市场成交量曲线">`
@@ -2330,6 +2590,7 @@ function _buildLiquidityPulseBundle(lp) {
     + `<text x="${padL - 5}" y="${botT + 8}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">${isVol ? vMax.toFixed(0) : _fmtWanYi(vMax)}</text>`
     + `<text x="${padL - 5}" y="${botT + botH}" text-anchor="end" font-size="9.2" fill="var(--sub)" font-family="var(--mono)">0</text>`
     + volBars
+    + latestRefSvg
     + (ma20Path ? `<path d="${ma20Path}" fill="none" stroke="var(--teal)" stroke-width="1.35" stroke-dasharray="4,3" />` : '')
     + (ma5Path ? `<path d="${ma5Path}" fill="none" stroke="var(--warn)" stroke-width="${n > 300 ? '1.45' : '1.85'}" stroke-linejoin="round" />` : '')
     + xTicks
@@ -2345,19 +2606,8 @@ function _buildLiquidityPulseBundle(lp) {
   const volWinAvg = win === '1m' ? sm.vol_avg_1m_yigu : (win === '1y' ? sm.vol_avg_1y_yigu : (win === '5y' ? sm.vol_avg_5y_yigu : sm.vol_avg_10y_yigu));
   const amtPctWin = win === '5y' ? sm.amt_pct_5y : (win === '10y' ? sm.amt_pct_10y : sm.amt_pct_1y);
 
-  const html = `<div class="card-hd" style="flex-wrap:wrap;gap:6px;margin-bottom:6px;">`
-    + `<div class="card-title">📈 融资余额 × 全市场成交量/成交额曲线 <span class="card-meta">移动光标查看${isWeekly ? '每周' : '每日'}明细</span></div>`
-    + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
-    + `<div class="brief-mode-seg">`
-    + `<button class="brief-mode-btn ${win === '1m' ? 'active' : ''}" onclick="setLiqWin('1m')">近1月</button>`
-    + `<button class="brief-mode-btn ${win === '1y' ? 'active' : ''}" onclick="setLiqWin('1y')">近1年</button>`
-    + (hasLong ? `<button class="brief-mode-btn ${win === '5y' ? 'active' : ''}" onclick="setLiqWin('5y')">近5年</button>` : '')
-    + (hasLong ? `<button class="brief-mode-btn ${win === '10y' ? 'active' : ''}" onclick="setLiqWin('10y')">近10年</button>` : '')
-    + `</div>`
-    + `<div class="brief-mode-seg">`
-    + `<button class="brief-mode-btn ${!isVol ? 'active' : ''}" onclick="setLiqVolMode('amt')">成交额(亿)</button>`
-    + `<button class="brief-mode-btn ${isVol ? 'active' : ''}" onclick="setLiqVolMode('vol')">成交量(亿股)</button>`
-    + `</div></div></div>`
+  const html = _buildLiquidityToolbarHtml(win, hasIntraday, hasLong, isVol, isOverview)
+    + (isOverview ? _buildVolRegimeStripHtml(lp, win) : '')
     + svg
     + `<div class="cycle-kv4" style="margin-top:8px;">`
     + `<div class="cycle-cell"><span>最新融资余额 (${fDate(sm.margin_date).slice(5)})</span><b style="color:var(--purple);">${_fmtWanYi(sm.rzye_yi)}</b><small>${chgWinLbl} ${chgWin != null ? (chgWin >= 0 ? '+' : '') + chgWin + '亿' : '—'} · ${rzPctLbl}${Math.round(rzPctWin || 0)}%分位</small></div>`
@@ -2395,6 +2645,10 @@ function _buildLiquidityPulseBundle(lp) {
   return { html, xhCfg };
 }
 
+function renderMarketIntradayTurnover() {
+  renderLiquidityPulse();
+}
+
 function renderLiquidityPulse() {
   const mc = STATE.data && STATE.data.market_cycle;
   const lp = mc && mc.liquidity_pulse;
@@ -2402,12 +2656,12 @@ function renderLiquidityPulse() {
     const el = $(id);
     if (!el) return;
     if (!lp || !lp.ok || !(lp.series || []).length) {
-      el.classList.add('hidden');
-      el.innerHTML = '';
+      if (id === 'supplyLiquidityCard') el.classList.add('hidden');
+      el.innerHTML = id === 'ovLiquidityCard' ? '<div class="empty">暂无融资余额与历史成交量数据</div>' : '';
       return;
     }
     el.classList.remove('hidden');
-    const built = _buildLiquidityPulseBundle(lp);
+    const built = _buildLiquidityPulseBundle(lp, { isOverview: id === 'ovLiquidityCard' });
     el.innerHTML = built.html;
     const host = el.querySelector('.svg-tip-host');
     if (host && built.xhCfg) attachSvgCrosshair(host, built.xhCfg);
@@ -3586,6 +3840,7 @@ function setNtAxisMode(mode) {
 }
 
 function renderNationalTeam() {
+  if (typeof renderGjdTracker === 'function') renderGjdTracker();
   const nt = STATE.data && STATE.data.national_team;
   if (!nt || !nt.ok) {
     if ($('ntPulseChart')) $('ntPulseChart').innerHTML = '<div class="empty">暂无宽基 ETF 当日分时数据，可点击右上角「盘中直连分时」刷新</div>';

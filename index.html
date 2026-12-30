@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
 <script>(function(){try{localStorage.removeItem('radar_font_scale_v1');document.documentElement.style.fontSize='16px';var rpx=parseInt(localStorage.getItem('radar_reader_px_v1'),10);if(rpx>=14&&rpx<=24){document.documentElement.style.setProperty('--reader-font-size',rpx+'px');}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=34" />
+<link rel="stylesheet" href="./assets/styles.css?v=36" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -84,6 +84,9 @@
       <div class="dual-deck" id="overviewRightDeck"></div>
     </div>
 
+    <!-- 首页醒目全市场成交额与融资量能卡（支持 分时 / 近1月 / 近1年 / 近5年 / 近10年 无缝切换） -->
+    <div class="card ov-vol-hub" id="ovLiquidityCard"></div>
+
     <div class="bento-3">
       <div class="card" id="breadthCard"></div>
       <div class="card">
@@ -113,7 +116,6 @@
       <div class="brief-mode-seg" id="ovMacroStageSeg">
         <button class="brief-mode-btn active" data-omtab="mainline" onclick="setOvMacroTab('mainline')">🔥 主线扩散 & 领涨ETF</button>
         <button class="brief-mode-btn" data-omtab="breadth" onclick="setOvMacroTab('breadth')">🧬 广度 & 热门概念</button>
-        <button class="brief-mode-btn" data-omtab="liquidity" onclick="setOvMacroTab('liquidity')">📈 融资 & 市场量能</button>
         <button class="brief-mode-btn" data-omtab="cycle" onclick="setOvMacroTab('cycle')">🩸 供给 & 盈利周期</button>
         <button class="brief-mode-btn" data-omtab="charteye" onclick="setOvMacroTab('charteye')">🖼️ 经典K线图鉴</button>
       </div>
@@ -165,10 +167,6 @@
         </div>
         <div class="clean-tbl-host" id="plateGrid"></div>
       </div>
-    </div>
-
-    <div id="ovMacroPanelLiquidity" class="hidden">
-      <div class="card hidden" id="ovLiquidityCard" style="margin-bottom:14px;"></div>
     </div>
 
     <div id="ovMacroPanelCycle" class="hidden">
@@ -461,17 +459,21 @@
       </div>
     </div>
 
-    <!-- 4.1 全宽基总盘(24只)分时脉冲 & ZSETF 份额申赎 -->
+    <!-- 4.1 GJD 国家队上班追踪(20只1年期) × 全宽基总盘(24只)分时脉冲 & ZSETF 份额申赎 -->
     <div id="fund-group-nt">
       <div class="pill-sub-bar" id="ntGroupSeg">
-        <button class="pill-sub-btn active" data-ntsub="nt" onclick="switchFundSub('nt')">🌊 全宽基总盘(24只)分时曲线</button>
+        <button class="pill-sub-btn active" data-ntsub="nt" onclick="switchFundSub('nt')">🏛️ GJD 份额/加仓指数 × 宽基脉冲</button>
         <button class="pill-sub-btn" data-ntsub="zsetf" onclick="switchFundSub('zsetf')">📊 全市场ETF净申购雷达</button>
       </div>
 
       <div id="fund-panel-nt">
+        <div id="gjdHeroBox"></div>
+        <div id="gjdChartsGrid"></div>
+        <div id="gjdIntradayGrid"></div>
+
         <div class="card">
           <div class="card-hd" style="flex-wrap:wrap;gap:8px;">
-            <div class="card-title">🌊 全宽基总盘（24只）当日分时曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
+            <div class="card-title">🌊 全宽基总盘（24只）当日 1 分钟脉冲曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <div class="brief-mode-seg" id="ntAxisSeg" title="切换放大已开盘时段或标准全天 09:30-15:00 分时坐标">
                 <button class="brief-mode-btn active" data-ntax="zoom" type="button" onclick="setNtAxisMode('zoom')">🔍 盘中放大</button>
@@ -493,11 +495,18 @@
         </div>
         <div class="card">
           <div class="card-hd">
-            <div class="card-title">🧱 全宽基总盘（24只）分时成交对比榜</div>
-            <span class="card-meta" id="ntEtfMeta">按当日成交额排序</span>
+            <div class="card-title">🏛️ GJD 核心宽基（20只）量价 · 主动净买 · 份额明细表</div>
+            <span class="card-meta" id="gjdTableMeta">点表头排序</span>
           </div>
-          <div class="clean-tbl-host" id="ntEtfGrid"></div>
+          <div class="clean-tbl-host" id="gjdTableHost"></div>
         </div>
+        <div id="gjdExtrasBox"></div>
+        <details class="clean-fold" data-fold-id="nt-24-etf-grid">
+          <summary><span>🧱 展开全宽基总盘（24只）盘中 1 分钟脉冲对比榜</span><span class="card-meta" id="ntEtfMeta">按当日成交额排序</span></summary>
+          <div class="clean-fold-body">
+            <div class="clean-tbl-host" id="ntEtfGrid"></div>
+          </div>
+        </details>
       </div>
 
       <div id="fund-panel-zsetf" class="hidden">
@@ -701,12 +710,13 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=34"></script>
-<script src="./assets/features.js?v=34"></script>
-<script src="./assets/vaults.js?v=34"></script>
-<script src="./assets/ring2027.js?v=34"></script>
-<script src="./assets/corpus_sy.js?v=34"></script>
-<script src="./assets/chart_eye_pro.js?v=34"></script>
-<script src="./assets/render.js?v=34"></script>
+<script src="./assets/live.js?v=36"></script>
+<script src="./assets/features.js?v=36"></script>
+<script src="./assets/vaults.js?v=36"></script>
+<script src="./assets/ring2027.js?v=36"></script>
+<script src="./assets/corpus_sy.js?v=36"></script>
+<script src="./assets/chart_eye_pro.js?v=36"></script>
+<script src="./assets/gjd_tracker.js?v=36"></script>
+<script src="./assets/render.js?v=36"></script>
 </body>
 </html>
