@@ -1835,21 +1835,21 @@ function renderOverviewChartEyeStrip() {
 
   const cards = isDef
     ? [
-        { id: 'CE_075_boshi', tag: '失败突破排雷', title: '科创50周线破位与失败突破', sub: '博士之路 · 弱市反抽勿追高', img: './assets/chart_eye/CE_075_boshi.webp' },
-        { id: 'CE_070_boshi', tag: '买前红灯拦截', title: '自检流程结构未过关案例', sub: '博士之路 · 均线压制期禁出手', img: './assets/chart_eye/CE_070_boshi.webp' },
-        { id: 'CE_073_boshi', tag: '三重滤网防守', title: '科创50周线背离与三重滤网', sub: '博士之路 · 周空头期耐心收水', img: './assets/chart_eye/CE_073_boshi.webp' },
-        { id: 'CE_001_stine', tag: '底部反转确认', title: '大底形成与10周均线右侧信号', sub: '杰西·斯泰恩 · 等站稳均线再动', img: './assets/chart_eye/CE_001_stine.webp' }
+        { id: 'CE_075_boshi', tag: '失败突破排雷', title: '科创50周线破位与失败突破', sub: '博士之路 · 弱市反抽勿追高', img: './assets/chart_eye/CE_075_boshi.webp?hd=228' },
+        { id: 'CE_070_boshi', tag: '买前红灯拦截', title: '自检流程结构未过关案例', sub: '博士之路 · 均线压制期禁出手', img: './assets/chart_eye/CE_070_boshi.webp?hd=228' },
+        { id: 'CE_073_boshi', tag: '三重滤网防守', title: '科创50周线背离与三重滤网', sub: '博士之路 · 周空头期耐心收水', img: './assets/chart_eye/CE_073_boshi.webp?hd=228' },
+        { id: 'CE_001_stine', tag: '底部反转确认', title: '大底形成与10周均线右侧信号', sub: '杰西·斯泰恩 · 等站稳均线再动', img: './assets/chart_eye/CE_001_stine.webp?hd=228' }
       ]
     : [
-        { id: 'CE_074_boshi', tag: '主线均线回踩', title: 'CPO概念主线回踩与中期启动', sub: '博士之路 · 领涨板块缩量买点', img: './assets/chart_eye/CE_074_boshi.webp' },
-        { id: 'CE_072_boshi', tag: 'VCP波动收缩', title: '有序收敛整理与放量起势脱离', sub: '博士之路 · 低乖离最优形态', img: './assets/chart_eye/CE_072_boshi.webp' },
-        { id: 'CE_071_boshi', tag: '标准杯柄突破', title: '杯柄基底与右沿最小阻力突破', sub: '博士之路 · 右侧标准建仓点', img: './assets/chart_eye/CE_071_boshi.webp' },
-        { id: 'CE_015_morales', tag: '口袋支点起势', title: '底部口袋支点放量突破案例', sub: '吉尔·莫拉雷斯 · 10日内试仓锚', img: './assets/chart_eye/CE_015_morales.webp' }
+        { id: 'CE_074_boshi', tag: '主线均线回踩', title: 'CPO概念主线回踩与中期启动', sub: '博士之路 · 领涨板块缩量买点', img: './assets/chart_eye/CE_074_boshi.webp?hd=228' },
+        { id: 'CE_072_boshi', tag: 'VCP波动收缩', title: '有序收敛整理与放量起势脱离', sub: '博士之路 · 低乖离最优形态', img: './assets/chart_eye/CE_072_boshi.webp?hd=228' },
+        { id: 'CE_071_boshi', tag: '标准杯柄突破', title: '杯柄基底与右沿最小阻力突破', sub: '博士之路 · 右侧标准建仓点', img: './assets/chart_eye/CE_071_boshi.webp?hd=228' },
+        { id: 'CE_015_morales', tag: '口袋支点起势', title: '底部口袋支点放量突破案例', sub: '吉尔·莫拉雷斯 · 10日内试仓锚', img: './assets/chart_eye/CE_015_morales.webp?hd=228' }
       ];
 
   el.innerHTML = `<div class="card-hd" style="margin-bottom:10px;flex-wrap:wrap;">`
     + `<div class="card-title">🖼️ 今日行情对照 · 大师经典标注 K 线图谱 <span class="badge ${isDef ? 'b-warn' : 'b-up'}">${isDef ? '当前匹配：弱市排雷与底部确认' : '当前匹配：主升回踩与VCP突破'}</span></div>`
-    + `<span class="card-meta" style="cursor:pointer;color:var(--brand);" onclick="if(typeof openChartEyeModal==='function')openChartEyeModal()">浏览全部 78 张经典图鉴 ›</span>`
+    + `<span class="card-meta" style="cursor:pointer;color:var(--brand);font-weight:700;" onclick="if(typeof openChartEyeModal==='function')openChartEyeModal()">浏览全部 228 张超清图鉴（含博士之路75幅付费原图） ›</span>`
     + `</div>`
     + `<div class="ce-strip-grid">`
     + cards.map(c =>
@@ -3919,13 +3919,17 @@ function renderZsetf() {
   $('zsetfBroadBars').innerHTML = groups.map(g => {
     const v = Number(g[key] || 0);
     const wPct = Math.min(48, Math.max(2, Math.round(Math.abs(v) / maxAbs * 48)));
-    return `<div class="flow-row">`
+    return `<div class="flow-row" style="cursor:pointer;" title="点击在下方展开 ${esc(g.name)} 阵营份额×净申赎三联曲线" onclick="if(typeof selectEtfShareTri==='function')selectEtfShareTri('CAMP_${_jsArg(g.name)}',true)">`
       + `<div class="flow-lbl">${esc(g.name)}</div>`
       + `<div class="flow-track"><div class="flow-mid"></div><div class="flow-fill ${v >= 0 ? 'pos' : 'neg'}" style="width:${wPct}%"></div></div>`
       + `<div class="flow-val ${pCls(v)}">${v >= 0 ? '+' : ''}${v.toFixed(1)}亿</div>`
       + `<div class="flow-aum">${Math.round(g.aum_yi || 0)}亿</div>`
       + `</div>`;
   }).join('');
+
+  if (typeof renderEtfShareTriPanel === 'function') {
+    renderEtfShareTriPanel();
+  }
 
   if ($('zsetfNote')) {
     $('zsetfNote').textContent = `数据日 ${fDate(z.trade_date)}（已剔除货币/纯债ETF；份数严格按 Tushare 万份量纲折算）`;
@@ -3958,7 +3962,7 @@ function renderZsetf() {
             + `<td class="mono ${pCls(nv)}"><b>${nv >= 0 ? '+' : ''}${nv.toFixed(2)}亿</b> <span class="sub">(${cv >= 0 ? '+' : ''}${cv.toFixed(2)}%)</span></td>`
             + `<td class="mono"><span class="${pCls(r.net_5d)}">${r.net_5d >= 0 ? '+' : ''}${r.net_5d}亿</span> / <span class="${pCls(r.net_20d)}">${r.net_20d >= 0 ? '+' : ''}${r.net_20d}亿</span></td>`
             + `<td class="mono sub">${r.aum_yi}亿</td>`
-            + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">📈K线</button></td>`
+            + `<td onclick="event.stopPropagation()" style="white-space:nowrap;"><button class="chart-btn" style="margin-right:4px;" onclick="if(typeof selectEtfShareTri==='function')selectEtfShareTri('${_jsArg(r.code6)}',true)">📊份额</button><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">📈K线</button></td>`
             + `</tr>`;
         }).join('')
         + `</tbody></table></div>`
@@ -4019,7 +4023,7 @@ function renderEtfRotation() {
             + `<td>${maB} <span class="mono sub">¥${r.ma20}</span></td>`
             + `<td class="mono ${pCls(r.mom_score)}"><b>${Number(r.mom_score) > 0 ? '+' : ''}${Number(r.mom_score || 0).toFixed(1)}</b></td>`
             + `<td class="mono"><b>${r.erc_weight_pct}%</b> <span class="sub">(波动${r.vol60_pct}%)</span></td>`
-            + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">📈K线</button></td>`
+            + `<td onclick="event.stopPropagation()" style="white-space:nowrap;"><button class="chart-btn" style="margin-right:4px;" onclick="if(typeof selectEtfShareTri==='function')selectEtfShareTri('${_jsArg(r.code6)}',true)">📊份额</button><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">📈K线</button></td>`
             + `</tr>`;
         }).join('')
         + `</tbody></table></div>`

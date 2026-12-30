@@ -1,17 +1,18 @@
-/* A股复盘雷达 PWA Service Worker v31 — 实盘持仓零横滚双行对比榜 + 首页单栏对比榜(仅首屏Hero双栏) */
-const CACHE_NAME = 'market-radar-pwa-v31';
+/* A股复盘雷达 PWA Service Worker v32 — 228幅超清K线无级缩放双栏/全屏灯箱 + 核心ETF份额三联图 + 8508语料合龙 */
+const CACHE_NAME = 'market-radar-pwa-v32';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=31',
-  './assets/live.js?v=31',
-  './assets/features.js?v=31',
-  './assets/vaults.js?v=31',
-  './assets/ring2027.js?v=31',
-  './assets/corpus_sy.js?v=31',
-  './assets/render.js?v=31',
+  './assets/styles.css?v=32',
+  './assets/live.js?v=32',
+  './assets/features.js?v=32',
+  './assets/vaults.js?v=32',
+  './assets/ring2027.js?v=32',
+  './assets/corpus_sy.js?v=32',
+  './assets/chart_eye_pro.js?v=32',
+  './assets/render.js?v=32',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

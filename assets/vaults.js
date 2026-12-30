@@ -153,7 +153,7 @@ function renderOverviewSentimentBar() {
       expandHtml = _renderSentimentSparkSVG(pts)
         + `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:0.78125rem;" class="sub">`
         + `<span>冰点买区(≤-1.25)：历史多周期显著正超额 · 沸点戒区(≥+1.25)或≥3博主扎堆看多：T+60胜率降至39.6%</span>`
-        + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 查看78张大师图表眼</button>`
+        + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 查看228张超清图表眼</button>`
         + `</div>`;
     }
   }
@@ -908,7 +908,7 @@ function renderCorpusCalibBox() {
     + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
     + `<button class="mini-action-btn" onclick="toggleCorpusCalib('bloggers')">${VAULT_CACHE.corpusOpen && VAULT_CACHE.corpusSub === 'bloggers' ? '收起权重 ▴' : '7大博主权重 ▾'}</button>`
     + `<button class="mini-action-btn" onclick="toggleCorpusCalib('themes')">${VAULT_CACHE.corpusOpen && VAULT_CACHE.corpusSub === 'themes' ? '收起周期 ▴' : '47轮题材周期 ▾'}</button>`
-    + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 78张经典K线</button>`
+    + `<button class="mini-action-btn" onclick="openChartEyeModal()">🖼️ 228张超清K线</button>`
     + `</div></div>`
     + (VAULT_CACHE.corpusOpen ? `<div class="pill-row" style="margin-top:10px;margin-bottom:4px;">${compactPills}</div>` + detailHtml : '')
     + `</div>`;

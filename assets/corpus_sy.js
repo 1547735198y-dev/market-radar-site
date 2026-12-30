@@ -309,14 +309,14 @@ async function renderMasterCorpusStage() {
     host.innerHTML = _buildLockCardHtml(
       'corpus',
       '全流派大师与公众号语料检索舱已启用 AES-256-GCM 保护',
-      '内含陶博士、博士之路、爱在冰川、三岁小怪兽、老党、重远、飞书五师、西方五宗师及八大赛道共 <b>8,291 条</b> 实战语料与 T+20 事后收益实证。<br/>输入一次个人口令即可在浏览器本地毫秒级解密秒搜。'
+      '内含陶博士、博士之路（含50篇付费原典）、爱在冰川、三岁小怪兽、老党、重远、飞书五师、西方五宗师及228幅超清图谱共 <b>8,508 条</b> 实战语料与 T+20 事后收益实证。<br/>输入一次个人口令即可在浏览器本地毫秒级解密秒搜。'
     );
     return;
   }
 
   let corpus = (typeof VAULT_CACHE !== 'undefined' && VAULT_CACHE.masterCorpus) || window.__MASTER_CORPUS__ || null;
   if (!corpus) {
-    host.innerHTML = `<div class="card"><div class="empty" style="padding:36px 14px;">📚 正在按需加载并解密 8,291 条全流派大师与公众号语料索引…</div></div>`;
+    host.innerHTML = `<div class="card"><div class="empty" style="padding:36px 14px;">📚 正在按需加载并解密 8,508 条全流派大师与公众号语料索引…</div></div>`;
     if (typeof ensureMasterCorpusVault === 'function') {
       corpus = await ensureMasterCorpusVault();
     }
@@ -592,7 +592,7 @@ function _renderMasterCorpusSlice(terms) {
   }
 
   const slice = hits.slice(0, MC_STATE.limit);
-  const tpMap = { article: '公众号原文', book: '原典拆书', sector: '赛道词典', catalyst: '催化事件', chart_theme: '图谱/题材周期' };
+  const tpMap = { article: '公众号原文', paid_article: '💎付费专享原典', book: '原典拆书', sector: '赛道词典', catalyst: '催化事件', chart: '🖼️大师批注K线', chart_theme: '题材周期/标定' };
 
   listEl.innerHTML = slice.map((r, idx) => {
     const m = r.m || {};
@@ -677,6 +677,7 @@ function openMasterCorpusDrawer(idx) {
     + (r.bc ? `<div class="sub" style="font-size:0.8125rem;margin-bottom:10px;">📂 来源章节：${esc(r.bc)}</div>` : '')
     + (metricsRow.length ? `<div style="padding:9px 12px;margin-bottom:12px;border-radius:8px;background:var(--bg-soft,rgba(16,185,129,0.08));font-size:0.875rem;display:flex;gap:14px;flex-wrap:wrap;">📊 事后市场真实验证 ｜ ${metricsRow.join(' · ')}</div>` : '')
     + (r.qt ? `<div style="padding:10px 14px;margin-bottom:14px;border-left:4px solid var(--brand);background:var(--bg-soft,rgba(37,99,235,0.06));border-radius:0 8px 8px 0;font-weight:600;line-height:1.7;">💡 ${_highlightCorpusHtml(r.qt, terms)}</div>` : '')
+    + (r.tp === 'chart' ? `<div style="margin-bottom:14px;"><button class="mini-action-btn" type="button" style="font-weight:700;color:var(--brand);border-color:var(--brand);" onclick="closeMasterCorpusDrawer();if(typeof openChartEyeCardDirect==='function')openChartEyeCardDirect('${_jsArg(r.card_id || String(r.id || '').replace(/^chart_/, ''))}')">🔍 打开 228 图鉴超清无级缩放看图台</button>` + (r.web_img ? `<div style="margin-top:8px;border:1px solid var(--border);border-radius:10px;padding:6px;background:var(--surface-2);text-align:center;"><img src="${esc(r.web_img)}" alt="${esc(r.ti || '')}" style="max-width:100%;height:auto;border-radius:6px;cursor:zoom-in;" onclick="closeMasterCorpusDrawer();if(typeof openChartEyeCardDirect==='function')openChartEyeCardDirect('${_jsArg(r.card_id || String(r.id || '').replace(/^chart_/, ''))}')"/></div>` : '') + `</div>` : '')
     + (r.cd && r.cd.length ? `<div style="margin-bottom:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="sub" style="font-size:0.8125rem;">关联标的：</span>${r.cd.map(c6 => `<button class="chart-btn" type="button" onclick="closeMasterCorpusDrawer();openChartDrawer('${_jsArg(c6)}','${_jsArg(c6)}','',null)">📈 ${esc(c6)} 看K线</button>`).join('')}</div>` : '')
     + `<div>${paras || '<div class="sub">（无额外扩展正文）</div>'}</div>`
     + `</div>`;

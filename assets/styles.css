@@ -5224,6 +5224,396 @@
     box-shadow: inset 3px 0 0 #10b981;
   }
 
+  /* ================= V12: 228幅超清图表眼宽屏影院分栏 & 全屏无级缩放灯箱 + ETF份额三联图 ================= */
+  .chart-drawer.ce-pro-modal {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    max-height: 94vh;
+    z-index: 102;
+  }
+  @media (min-width: 920px) {
+    .chart-drawer.ce-pro-modal {
+      top: 50%;
+      left: 50%;
+      right: auto;
+      bottom: auto;
+      transform: translate(-50%, -50%);
+      width: min(96vw, 1660px) !important;
+      height: min(93vh, 1020px);
+      max-height: 93vh;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 64px rgba(9, 14, 26, 0.45);
+    }
+  }
+  .ce-pro-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .ce-pro-hd-left { min-width: 0; flex: 1; }
+  .ce-pro-hd-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ce-plate-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  [data-theme="dark"] .ce-plate-pill { background: var(--brand); color: #fff; }
+  .ce-zoom-title { font-size: 1.0625rem; font-weight: 800; color: var(--text); }
+  .ce-pro-filters {
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+  .ce-pro-grid-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 18px 24px;
+  }
+  .ce-pro-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+    gap: 12px;
+  }
+  .ce-pro-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s;
+  }
+  .ce-pro-card:hover {
+    border-color: var(--brand);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+  .ce-pro-thumb-box {
+    position: relative;
+    width: 100%;
+    height: 166px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  [data-theme="dark"] .ce-pro-thumb-box { background: #0f172a; }
+  .ce-pro-thumb {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+  }
+  .ce-pro-plate {
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    background: rgba(15, 23, 42, 0.84);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1.5px 6px;
+    border-radius: 5px;
+  }
+  .ce-pro-paid {
+    position: absolute;
+    right: 7px;
+    top: 7px;
+    background: rgba(225, 29, 72, 0.92);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 1.5px 6px;
+    border-radius: 5px;
+  }
+  .ce-pro-res {
+    position: absolute;
+    right: 7px;
+    bottom: 6px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #e2e8f0;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .ce-pro-card-body { padding: 9px 11px 10px; display: flex; flex-direction: column; gap: 5px; }
+  .ce-pro-card-title { font-size: 0.84375rem; font-weight: 700; line-height: 1.38; color: var(--text); }
+  .ce-pro-card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.75rem; color: var(--sub); }
+
+  /* 单图宽屏分栏与无级缩放舞台 */
+  .ce-pro-detail-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  @media (min-width: 960px) {
+    .ce-pro-detail-body.is-split {
+      display: grid;
+      grid-template-columns: minmax(0, 71fr) minmax(350px, 29fr);
+      overflow: hidden;
+    }
+  }
+  .ce-stage-pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 360px;
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 960px) {
+    .ce-pro-detail-body.is-split .ce-stage-pane {
+      border-bottom: none;
+      border-right: 1px solid var(--border);
+      min-height: 0;
+      height: 100%;
+    }
+    .ce-pro-detail-body.is-stack .ce-stage-pane {
+      min-height: 68vh;
+    }
+  }
+  .ce-stage-pane.is-light { background: #f8fafc; }
+  .ce-stage-pane.is-dark { background: #0b1220; }
+  .ce-stage-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .ce-stage-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 3.5px 9px;
+    font-size: 0.78125rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .ce-stage-btn:hover, .ce-stage-btn.active {
+    background: var(--brand);
+    color: #fff;
+    border-color: var(--brand);
+  }
+  .ce-fs-cta-btn {
+    border: 1px solid var(--brand);
+    background: var(--brand);
+    color: #fff;
+    border-radius: 8px;
+    padding: 4.5px 12px;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+  .ce-fs-cta-btn:hover { filter: brightness(1.08); }
+  .ce-zoom-viewport {
+    flex: 1;
+    min-height: 320px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    cursor: zoom-in;
+    user-select: none;
+    touch-action: none;
+  }
+  .ce-zoom-viewport.is-zoomed { cursor: grab; }
+  .ce-zoom-viewport.is-dragging { cursor: grabbing !important; }
+  .ce-zoom-viewport img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transform-origin: center center;
+    transition: transform 0.05s linear;
+    will-change: transform;
+    border-radius: 6px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+  }
+  .ce-zoom-viewport.is-dragging img { transition: none; }
+  .ce-stage-hint {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    color: var(--sub);
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .ce-notes-pane {
+    padding: 14px 16px 26px;
+    overflow-y: auto;
+    min-height: 0;
+    background: var(--surface);
+  }
+
+  /* 100vw × 100vh 独占全屏超清灯箱 */
+  .ce-fs-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    background: rgba(11, 18, 32, 0.97);
+    color: #f8fafc;
+  }
+  .ce-fs-lightbox.is-light {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+  .ce-fs-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 16px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #f8fafc;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    flex-shrink: 0;
+  }
+  .ce-fs-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.9375rem; }
+  .ce-fs-sub { font-size: 0.78125rem; color: #cbd5e1; }
+  .ce-fs-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .ce-tool-btn {
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: rgba(30, 41, 59, 0.85);
+    color: #f8fafc;
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 0.78125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ce-tool-btn:hover, .ce-tool-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+  .ce-tool-btn.danger { background: #e11d48; border-color: #f43f5e; color: #fff; }
+  .ce-tool-sep { width: 1px; height: 18px; background: rgba(148, 163, 184, 0.3); margin: 0 3px; }
+  .ce-zoom-readout, .ce-nav-pos { font-size: 0.8125rem; color: #e2e8f0; min-width: 44px; text-align: center; }
+  .ce-fs-viewport {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    cursor: zoom-in;
+    user-select: none;
+    touch-action: none;
+  }
+  .ce-fs-viewport.is-zoomed { cursor: grab; }
+  .ce-fs-viewport.is-dragging { cursor: grabbing !important; }
+  .ce-fs-viewport img {
+    max-width: 98vw;
+    max-height: calc(100vh - 96px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transform-origin: center center;
+    will-change: transform;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 12px 42px rgba(0, 0, 0, 0.42);
+  }
+  .ce-fs-foot {
+    padding: 6px 14px;
+    font-size: 0.75rem;
+    text-align: center;
+    color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.9);
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+    flex-shrink: 0;
+  }
+
+  /* 核心 ETF 份额与机构净申赎三联交互图 */
+  .etf-tri-readout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 12px;
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 0.8125rem;
+  }
+  @media (min-width: 780px) {
+    .etf-tri-readout { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  }
+  .etf-tri-kv { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .etf-tri-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 820px) {
+    .etf-tri-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .etf-tri-box.is-top { grid-column: 1 / -1; }
+  }
+  .etf-tri-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 11px 6px;
+  }
+  .etf-tri-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.8125rem;
+    margin-bottom: 4px;
+  }
+  .etf-tri-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    cursor: crosshair;
+  }
+  #zsetfShareTriCard .chip.active .up,
+  #zsetfShareTriCard .chip.active .down {
+    color: #fff !important;
+    opacity: 0.96;
+  }
+
 
 
 

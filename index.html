@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
 <script>(function(){try{localStorage.removeItem('radar_font_scale_v1');document.documentElement.style.fontSize='16px';var rpx=parseInt(localStorage.getItem('radar_reader_px_v1'),10);if(rpx>=14&&rpx<=24){document.documentElement.style.setProperty('--reader-font-size',rpx+'px');}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=31" />
+<link rel="stylesheet" href="./assets/styles.css?v=32" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -512,8 +512,9 @@
             </div>
           </div>
           <div class="flow-list" id="zsetfBroadBars"></div>
-          <div class="sub" style="font-size:0.8125rem;margin-top:8px;" id="zsetfNote">已自动剔除货币/纯债类 ETF 干扰；份额严格按 Tushare 万份量纲折算。</div>
+          <div class="sub" style="font-size:0.8125rem;margin-top:8px;" id="zsetfNote">已自动剔除货币/纯债类 ETF 干扰；份额严格按 Tushare 万份量纲折算（点击任一阵营条可在下方切换份额三联图）。</div>
         </div>
+        <div class="card" id="zsetfShareTriCard"></div>
         <div class="chips" id="zsetfChips">
           <button class="chip active" data-zf="in1d">🔥 1日净申购 Top15</button>
           <button class="chip" data-zf="contra">🎯 越跌越买·逆势吸筹</button>
@@ -635,7 +636,7 @@
   <section id="tab-briefs" class="hidden">
     <div class="sub-nav cols-2" id="briefWorkspaceSeg" style="margin-bottom:12px;">
       <button class="sub-tab active" data-bws="daily" type="button" onclick="switchBriefWorkspace('daily')">📰 每日投研简报 (早报 / 公众号 / 尾盘)</button>
-      <button class="sub-tab" data-bws="corpus" type="button" onclick="switchBriefWorkspace('corpus')">📚 全流派大师与公众号语料检索 (8,291条 · 含T+20事后验证)</button>
+      <button class="sub-tab" data-bws="corpus" type="button" onclick="switchBriefWorkspace('corpus')">📚 全流派大师与公众号语料检索 (8,508条 · 含50篇付费原典 &amp; 228图鉴)</button>
     </div>
 
     <div class="reader-toolbar" id="readerToolbar">
@@ -694,17 +695,18 @@
 <div class="rt-backdrop hidden" id="chartBackdrop" onclick="closeChartDrawer()"></div>
 <aside class="chart-drawer hidden" id="chartDrawer" aria-label="全景分时K线与法医尽调工作台"></aside>
 <div class="rt-backdrop hidden" id="ceBackdrop" onclick="closeChartEyeModal()"></div>
-<aside class="chart-drawer reader-scope hidden" id="ceDrawer" aria-label="大师图表眼78张K线图鉴"></aside>
+<aside class="chart-drawer reader-scope hidden" id="ceDrawer" aria-label="大师图表眼228张超清K线图鉴"></aside>
 <div class="rt-backdrop hidden" id="mcBackdrop" onclick="closeMasterCorpusDrawer()"></div>
 <aside class="rt-drawer reader-scope hidden" id="mcDrawer" aria-label="全流派大师与公众号语料全文精读"></aside>
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=31"></script>
-<script src="./assets/features.js?v=31"></script>
-<script src="./assets/vaults.js?v=31"></script>
-<script src="./assets/ring2027.js?v=31"></script>
-<script src="./assets/corpus_sy.js?v=31"></script>
-<script src="./assets/render.js?v=31"></script>
+<script src="./assets/live.js?v=32"></script>
+<script src="./assets/features.js?v=32"></script>
+<script src="./assets/vaults.js?v=32"></script>
+<script src="./assets/ring2027.js?v=32"></script>
+<script src="./assets/corpus_sy.js?v=32"></script>
+<script src="./assets/chart_eye_pro.js?v=32"></script>
+<script src="./assets/render.js?v=32"></script>
 </body>
 </html>
