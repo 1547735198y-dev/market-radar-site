@@ -378,7 +378,58 @@ function buildStaticStockMeta(data) {
   STATE.nameToCode = n2c;
 }
 
-/* ================= 1. 腾讯批量实时行情 (ACAO=*) ================= */
+/* ================= 1. 腾讯批量实时行情 (ACAO=* + 超时防挂死 + 跨源JSONP兜底) ================= */
+async function _liveFetchWithTimeout(url, timeoutMs) {
+  const ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 4200;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, ms) : null;
+  try {
+    return await fetch(url, {
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function _liveFetchJson(url, timeoutMs) {
+  try {
+    const r = await _liveFetchWithTimeout(url, timeoutMs);
+    if (!r || !r.ok) return null;
+    const txt = await r.text();
+    if (!txt) return null;
+    const clean = txt.replace(/^[a-zA-Z0-9_$]+\s*=\s*/, '').replace(/;\s*$/, '');
+    return JSON.parse(clean);
+  } catch (_) {
+    return null;
+  }
+}
+
+function _fetchTencentVarJsonp(baseUrl, varPrefix, timeoutMs) {
+  return new Promise(resolve => {
+    const varName = `${varPrefix}_${Date.now()}_${Math.floor(Math.random() * 1e5)}`;
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    const s = document.createElement('script');
+    let done = false;
+    const finish = val => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { delete window[varName]; } catch (_) { window[varName] = undefined; }
+      try { if (s.parentNode) s.parentNode.removeChild(s); } catch (_) {}
+      resolve(val || null);
+    };
+    const timer = setTimeout(() => finish(null), Number(timeoutMs) > 0 ? Number(timeoutMs) : 4200);
+    s.async = true;
+    s.charset = 'utf-8';
+    s.src = `${baseUrl}${sep}_var=${varName}&_=${Date.now()}`;
+    s.onload = () => finish(window[varName] || null);
+    s.onerror = () => finish(null);
+    (document.head || document.documentElement).appendChild(s);
+  });
+}
+
 async function fetchTencentBatchQuotes(txCodes) {
   const uniq = Array.from(new Set((txCodes || []).filter(Boolean)));
   const result = new Map();
@@ -389,8 +440,8 @@ async function fetchTencentBatchQuotes(txCodes) {
 
   await Promise.all(chunks.map(async batch => {
     try {
-      const r = await fetch(`https://qt.gtimg.cn/q=${batch.join(',')}&_=${Date.now()}`);
-      if (!r.ok) return;
+      const r = await _liveFetchWithTimeout(`https://qt.gtimg.cn/q=${batch.join(',')}&_=${Date.now()}`, 4500);
+      if (!r || !r.ok) return;
       const buf = await r.arrayBuffer();
       let txt = '';
       try { txt = new TextDecoder('gb18030').decode(buf); }
@@ -404,6 +455,8 @@ async function fetchTencentBatchQuotes(txCodes) {
         const px = Number(parts[3]);
         const pre = Number(parts[4]);
         const pct = Number(parts[32]);
+        const high = Number(parts[33] || 0);
+        const low = Number(parts[34] || 0);
         const volShou = Number(parts[6] || 0);
         const amtWan = Number(parts[37] || 0);
         const turn = parts[38] !== '' ? Number(parts[38]) : null;
@@ -417,6 +470,8 @@ async function fetchTencentBatchQuotes(txCodes) {
             name: parts[1] || '',
             price: px,
             preClose: pre,
+            high: high > 0 ? high : null,
+            low: low > 0 ? low : null,
             pct: isNaN(pct) ? 0 : Math.round(pct * 100) / 100,
             amount_yi: Math.round((amtWan / 10000) * 100) / 100,
             vol_shou: isNaN(volShou) ? 0 : volShou,
@@ -437,8 +492,8 @@ async function fetchLiveTopAmount() {
   let rawRows = null;
   let tickAt = '';
   try {
-    const r = await fetch(`https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=30&sort=amount&asc=0&node=hs_a&_=${Date.now()}`);
-    if (r.ok) {
+    const r = await _liveFetchWithTimeout(`https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData?page=1&num=30&sort=amount&asc=0&node=hs_a&_=${Date.now()}`, 3800);
+    if (r && r.ok) {
       const arr = await r.json();
       if (Array.isArray(arr) && arr.length >= 10) {
         rawRows = arr.map((it, idx) => {
@@ -465,8 +520,8 @@ async function fetchLiveTopAmount() {
 
   if (!rawRows) {
     try {
-      const r = await fetch(`https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=30&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f6&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048&fields=f12,f13,f14,f2,f3,f5,f6,f8,f9,f100&_=${Date.now()}`);
-      if (r.ok) {
+      const r = await _liveFetchWithTimeout(`https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=30&po=1&np=1&ut=bd1d9ddb04089700cf9c27f6f7426281&fltt=2&invt=2&fid=f6&fs=m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23,m:0+t:81+s:2048&fields=f12,f13,f14,f2,f3,f5,f6,f8,f9,f100&_=${Date.now()}`, 3200);
+      if (r && r.ok) {
         const j = await r.json();
         const diff = (j && j.data && j.data.diff) || [];
         if (diff.length >= 10) {
@@ -532,11 +587,11 @@ async function fetchLiveMarketBreadth() {
     const ts = Date.now();
     const d8 = STATE.liveTradeDate || getCNNow().ymd;
     const [rSh, rSz, rZt, rDt, rZb] = await Promise.all([
-      fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=sh000001&_=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=sz399106&_=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(`https://push2ex.eastmoney.com/getTopicZTPool?ut=${EM_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1&sort=fbt:asc&date=${d8}&_=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(`https://push2ex.eastmoney.com/getTopicDTPool?ut=${EM_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1&sort=fund:asc&date=${d8}&_=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(`https://push2ex.eastmoney.com/getTopicZBPool?ut=${EM_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1&sort=zdp:desc&date=${d8}&_=${ts}`).then(r => r.ok ? r.json() : null).catch(() => null)
+      _liveFetchJson(`https://ifzq.gtimg.cn/appstock/app/minute/query?code=sh000001&_=${ts}`, 3600),
+      _liveFetchJson(`https://ifzq.gtimg.cn/appstock/app/minute/query?code=sz399106&_=${ts}`, 3600),
+      _liveFetchJson(`https://push2ex.eastmoney.com/getTopicZTPool?ut=${EM_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1&sort=fbt:asc&date=${d8}&_=${ts}`, 2800),
+      _liveFetchJson(`https://push2ex.eastmoney.com/getTopicDTPool?ut=${EM_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1&sort=fund:asc&date=${d8}&_=${ts}`, 2800),
+      _liveFetchJson(`https://push2ex.eastmoney.com/getTopicZBPool?ut=${EM_UT}&dpt=wz.ztzt&Pageindex=0&pagesize=1&sort=zdp:desc&date=${d8}&_=${ts}`, 2800)
     ]);
     const shZ = (rSh && rSh.data && rSh.data.sh000001 && rSh.data.sh000001.qt && rSh.data.sh000001.qt.zhishu) || [];
     const szZ = (rSz && rSz.data && rSz.data.sz399106 && rSz.data.sz399106.qt && rSz.data.sz399106.qt.zhishu) || [];
@@ -627,11 +682,11 @@ async function refreshNationalTeamMinute(silent) {
   const btn = $('ntRefreshBtn');
   if (btn && !silent) { btn.textContent = '⟳ 直连拉取中…'; btn.disabled = true; }
   try {
-    const fetched = await Promise.all(NT_LIVE_ETFS.map(async m => {
-      try {
-        const r = await fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${m.tx}&_=${Date.now()}`);
-        if (r.ok) {
-          const j = await r.json();
+    const fetchOneNt = async m => {
+      // 优先走独立子域 ifzq.gtimg.cn，避免挤占个股看图抽屉 web.ifzq.gtimg.cn 的浏览器 6 连接池
+      for (const host of ['https://ifzq.gtimg.cn', 'https://web.ifzq.gtimg.cn']) {
+        try {
+          const j = await _liveFetchJson(`${host}/appstock/app/minute/query?code=${m.tx}&_=${Date.now()}`, 3500);
           const node = j && j.data && j.data[m.tx];
           const rows = (node && node.data && node.data.data) || [];
           const td = String((node && node.data && node.data.date) || '');
@@ -656,18 +711,18 @@ async function refreshNationalTeamMinute(silent) {
               pcts.push(pre > 0 && px > 0 ? Math.round(((px - pre) / pre) * 10000) / 100 : 0);
               amts.push(delta / 1e8);
             });
-            if (!times.length) throw new Error('empty_today_minutes');
-            const lastP = prices[prices.length - 1] || 0;
-            const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
-            return { ...m, trade_date: td, preClose: pre, close: lastP, pct, times, amts, pcts };
+            if (times.length) {
+              const lastP = prices[prices.length - 1] || 0;
+              const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
+              return { ...m, trade_date: td, preClose: pre, close: lastP, pct, times, amts, pcts };
+            }
           }
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
       try {
         const url = `https://push2.eastmoney.com/api/qt/stock/trends2/get?fields1=f1,f2,f3,f4,f5,f6,f7,f8,f9,f10,f11,f12,f13&fields2=f51,f52,f53,f54,f55,f56,f57,f58&ndays=1&iscr=0&secid=${m.em}&_=${Date.now()}`;
-        const r = await fetch(url);
-        const j = await r.json();
+        const j = await _liveFetchJson(url, 2600);
         const d = (j && j.data) || {};
         const tr = d.trends || [];
         if (tr.length < 2) return null;
@@ -692,7 +747,14 @@ async function refreshNationalTeamMinute(silent) {
         const pct = pre > 0 ? Math.round((lastP - pre) / pre * 10000) / 100 : 0;
         return { ...m, trade_date: td, preClose: pre, close: lastP, pct, times, amts, pcts };
       } catch (_) { return null; }
-    }));
+    };
+
+    // 分 4 组每组 6 只温和并发，彻底根除 24 路瞬时并发轰炸导致的连接重置与个股分时饿死
+    const fetched = [];
+    for (let i = 0; i < NT_LIVE_ETFS.length; i += 6) {
+      const part = await Promise.all(NT_LIVE_ETFS.slice(i, i + 6).map(fetchOneNt));
+      fetched.push(...part);
+    }
 
     const rawValid = fetched.filter(Boolean);
     if (rawValid.length < 3) return false;
@@ -985,35 +1047,92 @@ async function fetchSectorChartData(industry) {
   return packed;
 }
 
-async function fetchStockChartData(code6, tsCode) {
-  const isIdx = /^(399001|399006|399106|399300|899050)$/.test(code6)
-    || (tsCode && /^(000001|000016|000300|000510|000688|000852|000905|000985)\.SH$/i.test(tsCode));
-  const tx = _txCodeOf(code6, tsCode, isIdx);
-  const cached = STATE.chart.cache[tx];
-  if (cached && (Date.now() - cached.ts < 15000)) return cached;
+function _extractMinutePayloadNode(j, tx) {
+  const mNode = j && j.data && j.data[tx];
+  if (!mNode) return null;
+  // 标准当日 1 分钟接口: mNode.data.data = ["0930 ...", ...]
+  if (mNode.data && Array.isArray(mNode.data.data) && mNode.data.data.length >= 2) {
+    return { rows: mNode.data.data, date: String(mNode.data.date || ''), qt: (mNode.qt && mNode.qt[tx]) || [] };
+  }
+  // 5日分时独立备用网关 (/appstock/app/day/query): mNode.data = [{ date: "20261230", data: [...] }, ...]
+  if (Array.isArray(mNode.data) && mNode.data.length && mNode.data[0] && Array.isArray(mNode.data[0].data) && mNode.data[0].data.length >= 2) {
+    return { rows: mNode.data[0].data, date: String(mNode.data[0].date || ''), qt: (mNode.qt && mNode.qt[tx]) || [] };
+  }
+  return null;
+}
 
+async function _fetchMinuteMultiSource(tx) {
   const t = Date.now();
-  const [rMin, rK, rW] = await Promise.all([
-    fetch(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${tx}&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},day,,,240,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${tx},week,,,90,qfq&_=${t}`).then(r => r.ok ? r.json() : null).catch(() => null)
+  // 通道 1: web.ifzq 主网关
+  let j = await _liveFetchJson(`https://web.ifzq.gtimg.cn/appstock/app/minute/query?code=${tx}&_=${t}`, 3200);
+  let hit = _extractMinutePayloadNode(j, tx);
+  if (hit) return { ...hit, source: '腾讯主源直连' };
+
+  // 通道 2: ifzq 独立子域连接池
+  j = await _liveFetchJson(`https://ifzq.gtimg.cn/appstock/app/minute/query?code=${tx}&_=${t + 1}`, 3200);
+  hit = _extractMinutePayloadNode(j, tx);
+  if (hit) return { ...hit, source: '腾讯备域直连' };
+
+  // 通道 3: 5日分时独立后端服务 (/appstock/app/day/query，彻底绕开 /minute/query 路径限流)
+  j = await _liveFetchJson(`https://web.ifzq.gtimg.cn/appstock/app/day/query?code=${tx}&_=${t + 2}`, 3800);
+  hit = _extractMinutePayloadNode(j, tx);
+  if (hit) return { ...hit, source: '腾讯5日分时备源' };
+
+  // 通道 4: 零跨域 <script> JSONP 兜底（绕过浏览器 fetch 拦截插件或代理 CORS 异常）
+  j = await _fetchTencentVarJsonp(`https://ifzq.gtimg.cn/appstock/app/minute/query?code=${tx}`, '_radar_min', 4200);
+  hit = _extractMinutePayloadNode(j, tx);
+  if (hit) return { ...hit, source: '腾讯JSONP应急通道' };
+
+  return null;
+}
+
+async function _fetchKlineMultiSource(tx, period, count) {
+  const t = Date.now();
+  const q = `param=${tx},${period},,,${count},qfq`;
+  let j = await _liveFetchJson(`https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?${q}&_=${t}`, 3600);
+  if (j && j.data && j.data[tx]) return j;
+  j = await _liveFetchJson(`https://ifzq.gtimg.cn/appstock/app/fqkline/get?${q}&_=${t + 1}`, 3600);
+  if (j && j.data && j.data[tx]) return j;
+  return await _fetchTencentVarJsonp(`https://ifzq.gtimg.cn/appstock/app/fqkline/get?${q}`, `_radar_k_${period}`, 4200);
+}
+
+async function fetchStockChartData(code6, tsCode) {
+  const c6 = String(code6 || '').padStart(6, '0');
+  const isIdx = /^(399001|399006|399106|399300|899050)$/.test(c6)
+    || (tsCode && /^(000001|000016|000300|000510|000688|000852|000905|000985)\.SH$/i.test(tsCode));
+  const tx = _txCodeOf(c6, tsCode, isIdx);
+  const cached = STATE.chart.cache[tx];
+  // 仅当分时与日K均完整有效时才命中缓存，绝不缓存半残空结果！
+  if (cached && cached.minData && cached.klineData && (Date.now() - cached.ts < 15000)) {
+    return cached;
+  }
+
+  const [minHit, rK, rW, qSnapMap] = await Promise.all([
+    _fetchMinuteMultiSource(tx),
+    _fetchKlineMultiSource(tx, 'day', 240),
+    _fetchKlineMultiSource(tx, 'week', 90),
+    fetchTencentBatchQuotes([tx])
   ]);
 
+  const snap = qSnapMap && qSnapMap.get(tx);
+  if (snap) {
+    applyBatchQuotesToState(qSnapMap);
+  }
+
   let minData = null;
-  const mNode = rMin && rMin.data && rMin.data[tx];
-  if (mNode && mNode.data && Array.isArray(mNode.data.data) && mNode.data.data.length) {
-    const qt = (mNode.qt && mNode.qt[tx]) || [];
-    const preClose = Number(qt[4] || 0);
-    const name = qt[1] || '';
-    const lastPx = Number(qt[3] || 0);
-    const pct = Number(qt[32] || 0);
-    const high = Number(qt[33] || 0);
-    const low = Number(qt[34] || 0);
+  if (minHit && Array.isArray(minHit.rows) && minHit.rows.length) {
+    const qt = minHit.qt || [];
+    const preClose = Number(qt[4] || (snap && snap.preClose) || 0);
+    const name = qt[1] || (snap && snap.name) || '';
+    const lastPx = Number(qt[3] || (snap && snap.price) || 0);
+    const pct = qt[32] != null && qt[32] !== '' ? Number(qt[32]) : (snap ? snap.pct : 0);
+    const high = Number(qt[33] || (snap && snap.high) || 0);
+    const low = Number(qt[34] || (snap && snap.low) || 0);
     const amtWan = Number(qt[37] || 0);
-    const turn = qt[38] !== '' ? Number(qt[38]) : null;
+    const turn = (qt[38] !== undefined && qt[38] !== '') ? Number(qt[38]) : (snap ? snap.turnover_rate : null);
     const rawPts = [];
     let prevVol = 0, prevAmt = 0;
-    mNode.data.data.forEach(row => {
+    minHit.rows.forEach(row => {
       const p = String(row).trim().split(/\s+/);
       if (p.length < 3) return; // 兼容北交所3列格式(无成交额列)
       const tRaw = p[0];
@@ -1061,7 +1180,6 @@ async function fetchStockChartData(code6, tsCode) {
           const v = r.cumAmt / (r.cumVol * vwapDiv);
           if (isFinite(v) && v >= runMinPx * 0.94 && v <= runMaxPx * 1.06) vwap = v;
         } else if (!vwapDiv && r.cumAmt === 0 && runVol > 0) {
-          // 北交所无成交额列：以每分钟成交量加权估算均价
           const v = runPxVol / runVol;
           if (isFinite(v) && v >= runMinPx * 0.98 && v <= runMaxPx * 1.02) vwap = v;
         }
@@ -1069,11 +1187,20 @@ async function fetchStockChartData(code6, tsCode) {
       return { tm: r.tm, px: r.px, dVol: r.dVol, dAmt: r.dAmt, vwap };
     });
 
+    const calcAmtYi = amtWan > 0 ? (Math.round((amtWan / 10000) * 100) / 100) : (snap ? snap.amount_yi : (prevAmt > 0 ? Math.round((prevAmt / 1e8) * 100) / 100 : null));
     minData = {
-      date: String(mNode.data.date || ''),
-      name, preClose, lastPx, pct, high, low,
-      amount_yi: Math.round((amtWan / 10000) * 100) / 100,
-      turn, pts, isIdx
+      date: String(minHit.date || (snap && snap.tradeDate) || ''),
+      source: minHit.source || '腾讯直连',
+      name,
+      preClose,
+      lastPx: lastPx || (pts.length ? pts[pts.length - 1].px : 0),
+      pct,
+      high: high > 0 ? high : (isFinite(runMaxPx) ? runMaxPx : 0),
+      low: low > 0 ? low : (isFinite(runMinPx) ? runMinPx : 0),
+      amount_yi: calcAmtYi,
+      turn,
+      pts,
+      isIdx
     };
   }
 
@@ -1127,7 +1254,11 @@ async function fetchStockChartData(code6, tsCode) {
   }
 
   const packed = { ts: Date.now(), tx, minData, klineData, weeklyData };
-  STATE.chart.cache[tx] = packed;
+  if (minData && minData.pts && minData.pts.length >= 2 && klineData && klineData.length >= 5) {
+    STATE.chart.cache[tx] = packed;
+  } else {
+    delete STATE.chart.cache[tx];
+  }
   return packed;
 }
 
@@ -1207,9 +1338,12 @@ function applyBatchQuotesToState(qMap) {
       name: q.name,
       price: q.price,
       preClose: q.preClose,
+      high: q.high != null ? q.high : (STATE.liveQuotes[q.code6] && STATE.liveQuotes[q.code6].high),
+      low: q.low != null ? q.low : (STATE.liveQuotes[q.code6] && STATE.liveQuotes[q.code6].low),
       pct: q.pct,
       amount_yi: q.amount_yi,
       turnover_rate: q.turnover_rate,
+      tradeDate: q.tradeDate,
       tickTime: q.tickTime
     };
     updated++;
@@ -1517,9 +1651,15 @@ function updateLiveStatusUI() {
 
 async function refreshAllLive(opts) {
   const o = opts || {};
-  if (STATE.liveFetching) return 0;
+  const lockAge = Date.now() - (STATE.liveFetchStartedAt || 0);
+  if (STATE.liveFetching) {
+    // 防止慢接口死锁阻塞手动点击刷新：静默轮询 7 秒超时解锁，用户手动点击 2 秒即可抢占解锁！
+    if (o.silent && lockAge < 7000) return 0;
+    if (!o.silent && lockAge < 2000) return 0;
+  }
   if (STATE.isArchiveView && !o.force) return 0;
   STATE.liveFetching = true;
+  STATE.liveFetchStartedAt = Date.now();
 
   const topBtn = $('liveBtn');
   if (topBtn && !o.silent) { topBtn.textContent = '⟳ 刷新中'; topBtn.disabled = true; }
@@ -1603,7 +1743,11 @@ function toggleAutoLive() {
 function startLiveScheduler() {
   if (STATE.liveTimer) clearInterval(STATE.liveTimer);
   if (STATE.autoLive && !STATE.isArchiveView) {
-    refreshAllLive({ silent: true, includeNt: true, force: true });
+    // 首屏先秒刷批量报价与市场广度，24只宽基分时延后 3.5 秒温和拉取，避免首屏抢占个股看图连接池
+    refreshAllLive({ silent: true, includeNt: false, force: true });
+    setTimeout(() => {
+      if (STATE.autoLive && !STATE.isArchiveView) refreshNationalTeamMinute(true);
+    }, 3500);
   }
   STATE.liveTimer = setInterval(() => {
     updateLiveStatusUI();

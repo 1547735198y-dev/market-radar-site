@@ -377,7 +377,10 @@ function renderWeeklyStageSVG(wbars, stopPrice, pivotPrice) {
 
 function renderMinuteSVG(minData, stopPrice) {
   if (!minData || !minData.pts || minData.pts.length < 2) {
-    return '<div class="empty">暂无当日分时数据</div>';
+    return `<div class="empty" style="padding:36px 14px;">`
+      + `<div style="margin-bottom:8px;">暂未获取到当日分时曲线（可能受网络代理波动或瞬时限流影响）</div>`
+      + `<button class="mini-action-btn" type="button" style="font-weight:700;color:var(--brand);border-color:var(--brand);" onclick="retryActiveChartDrawer()">⟳ 立即切换多源通道重试拉取</button>`
+      + `</div>`;
   }
   const pts = minData.pts;
   const pre = Number(minData.preClose || pts[0].px || 0);
@@ -901,10 +904,18 @@ function renderChartDrawer() {
   const wd = cs.weeklyData;
   const lq = STATE.liveQuotes[cs.code6];
   const dispName = cs.name || (md && md.name) || (lq && lq.name) || cs.code6;
-  const lastPx = (md && md.lastPx) || (lq && lq.price) || (kd && kd.length ? kd[kd.length - 1].close : null);
-  const pct = (md && md.pct != null) ? md.pct : (lq ? lq.pct : null);
-  const dec = (lastPx != null && lastPx < 5) ? 3 : 2;
   const lastBar = (kd && kd.length) ? kd[kd.length - 1] : null;
+  const prevBar = (kd && kd.length >= 2) ? kd[kd.length - 2] : null;
+  const lastPx = (md && md.lastPx) || (lq && lq.price) || (lastBar ? lastBar.close : null);
+  const effPreClose = (md && md.preClose > 0) ? md.preClose : ((lq && lq.preClose > 0) ? lq.preClose : (prevBar ? prevBar.close : null));
+  const pct = (md && md.pct != null) ? md.pct : (lq && lq.pct != null ? lq.pct : (lastPx != null && effPreClose > 0 ? ((lastPx / effPreClose - 1) * 100) : null));
+  const dec = (lastPx != null && lastPx < 5) ? 3 : 2;
+  const effHigh = (md && md.high > 0) ? md.high : ((lq && lq.high > 0) ? lq.high : (lastBar ? lastBar.high : null));
+  const effLow = (md && md.low > 0) ? md.low : ((lq && lq.low > 0) ? lq.low : (lastBar ? lastBar.low : null));
+  const effAmtYi = (md && md.amount_yi != null && md.amount_yi > 0) ? md.amount_yi : ((lq && lq.amount_yi != null && lq.amount_yi > 0) ? lq.amount_yi : null);
+  const effTurn = (md && md.turn != null) ? md.turn : ((lq && lq.turnover_rate != null) ? lq.turnover_rate : null);
+  const effDate = (md && md.date) || (lq && lq.tradeDate) || (lastBar && lastBar.date ? String(lastBar.date).replace(/-/g, '') : '');
+  const effSource = (md && md.source) || '腾讯多源直连';
   const watched = isWatched(cs.code6);
 
   const lastVwap = (md && md.pts && md.pts.length)
@@ -923,7 +934,7 @@ function renderChartDrawer() {
     ? `<div class="chart-legend-items">`
         + `<span><b style="color:var(--brand);">━</b> 分时价</span>`
         + (lastVwap != null ? `<span><b style="color:var(--warn);">━</b> 均价 ${Number(lastVwap).toFixed(dec)}</span>` : '')
-        + `<span><b style="color:var(--muted);">┅</b> 昨收 ${md && md.preClose ? Number(md.preClose).toFixed(dec) : '—'}</span>`
+        + `<span><b style="color:var(--muted);">┅</b> 昨收 ${effPreClose ? Number(effPreClose).toFixed(dec) : '—'}</span>`
       + `</div>`
       + `<div class="chart-scale-seg" title="切换分时纵轴缩放比例">`
         + `<button class="chart-scale-btn ${scaleMode === 'auto' ? 'active' : ''}" onclick="switchChartScale('auto')">智能满屏</button>`
@@ -998,9 +1009,9 @@ function renderChartDrawer() {
       + stageBanner
       + `<div class="chart-svg-box">${svgHtml}</div>`
       + `<div class="chart-kpis">`
-      + `<div class="stat-pill"><span>最高 / 最低</span><b class="mono">${md && md.high ? md.high.toFixed(dec) : '—'} / ${md && md.low ? md.low.toFixed(dec) : '—'}</b></div>`
-      + `<div class="stat-pill"><span>成交额</span><b class="mono">${md && md.amount_yi != null ? md.amount_yi.toFixed(2) + '亿' : '—'}</b></div>`
-      + `<div class="stat-pill"><span>换手率</span><b class="mono">${md && md.turn != null ? md.turn.toFixed(2) + '%' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>最高 / 最低</span><b class="mono">${effHigh ? Number(effHigh).toFixed(dec) : '—'} / ${effLow ? Number(effLow).toFixed(dec) : '—'}</b></div>`
+      + `<div class="stat-pill"><span>成交额</span><b class="mono">${effAmtYi != null ? Number(effAmtYi).toFixed(2) + '亿' : '—'}</b></div>`
+      + `<div class="stat-pill"><span>换手率</span><b class="mono">${effTurn != null ? Number(effTurn).toFixed(2) + '%' : '—'}</b></div>`
       + `<div class="stat-pill"><span>20日均线</span><b class="mono">${lastBar && lastBar.ma20 ? lastBar.ma20.toFixed(dec) : '—'}</b></div>`
       + `</div>`;
   }
@@ -1011,7 +1022,7 @@ function renderChartDrawer() {
     + `<span>${esc(dispName)}</span><span class="mono sub" style="font-size:0.875rem;">${esc(cs.code6)}</span>`
     + (lastPx != null ? `<span class="mono ${pCls(pct)}" style="font-size:1.0625rem;">¥${Number(lastPx).toFixed(dec)} (${fPct(pct)})</span>` : '')
     + `</div>`
-    + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${md && md.date ? '行情日 ' + fDate(md.date) : '腾讯实时行情直连'}${cs.stopPrice != null ? ` · 参考止损 <b class="up">¥${Number(cs.stopPrice).toFixed(dec)}</b>` : ''} · 移动鼠标查看十字准线</div>`
+    + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${effDate ? '行情日 ' + fDate(effDate) + ' · ' + esc(effSource) : esc(effSource)}${cs.stopPrice != null ? ` · 参考止损 <b class="up">¥${Number(cs.stopPrice).toFixed(dec)}</b>` : ''} · 移动鼠标查看十字准线</div>`
     + `</div>`
     + _drawerHdrActionsHtml(isForensicTab)
     + `</div>`
@@ -1086,9 +1097,22 @@ async function openChartDrawer(code6, name, tsCode, stopPrice, forceRefresh, ini
   }
 }
 
+function retryActiveChartDrawer() {
+  const cs = STATE.chart;
+  if (!cs || !cs.open || !cs.code6) return;
+  openChartDrawer(cs.code6, cs.name, cs.tsCode, cs.stopPrice, true, cs.tab);
+}
+
 function switchChartTab(tab) {
   const valid = ['min', 'kline', 'cpa', 'twin', 'redteam'];
   STATE.chart.tab = valid.includes(tab) ? tab : 'min';
+  if (STATE.chart.tab === 'min' && STATE.chart.open && STATE.chart.code6 && !STATE.chart.sector && !STATE.chart.replay && !STATE.chart.loading) {
+    const md = STATE.chart.minData;
+    if (!md || !md.pts || md.pts.length < 2) {
+      retryActiveChartDrawer();
+      return;
+    }
+  }
   renderChartDrawer();
 }
 

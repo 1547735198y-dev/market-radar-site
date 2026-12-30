@@ -1,18 +1,18 @@
-/* A股复盘雷达 PWA Service Worker v32 — 228幅超清K线无级缩放双栏/全屏灯箱 + 核心ETF份额三联图 + 8508语料合龙 */
-const CACHE_NAME = 'market-radar-pwa-v32';
+/* A股复盘雷达 PWA Service Worker v33 — 分时/K线4级多源自动故障转移 + 防挂死超时锁 + 指标交叉回填 */
+const CACHE_NAME = 'market-radar-pwa-v33';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=32',
-  './assets/live.js?v=32',
-  './assets/features.js?v=32',
-  './assets/vaults.js?v=32',
-  './assets/ring2027.js?v=32',
-  './assets/corpus_sy.js?v=32',
-  './assets/chart_eye_pro.js?v=32',
-  './assets/render.js?v=32',
+  './assets/styles.css?v=33',
+  './assets/live.js?v=33',
+  './assets/features.js?v=33',
+  './assets/vaults.js?v=33',
+  './assets/ring2027.js?v=33',
+  './assets/corpus_sy.js?v=33',
+  './assets/chart_eye_pro.js?v=33',
+  './assets/render.js?v=33',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
