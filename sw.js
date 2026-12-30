@@ -1,18 +1,18 @@
-/* A股复盘雷达 PWA Service Worker v33 — 分时/K线4级多源自动故障转移 + 防挂死超时锁 + 指标交叉回填 */
-const CACHE_NAME = 'market-radar-pwa-v33';
+/* A股复盘雷达 PWA Service Worker v34 — 8,508条语料完整全文恢复(解除220字截断) + 加密大包超时容错 */
+const CACHE_NAME = 'market-radar-pwa-v34';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=33',
-  './assets/live.js?v=33',
-  './assets/features.js?v=33',
-  './assets/vaults.js?v=33',
-  './assets/ring2027.js?v=33',
-  './assets/corpus_sy.js?v=33',
-  './assets/chart_eye_pro.js?v=33',
-  './assets/render.js?v=33',
+  './assets/styles.css?v=34',
+  './assets/live.js?v=34',
+  './assets/features.js?v=34',
+  './assets/vaults.js?v=34',
+  './assets/ring2027.js?v=34',
+  './assets/corpus_sy.js?v=34',
+  './assets/chart_eye_pro.js?v=34',
+  './assets/render.js?v=34',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -41,7 +41,8 @@ async function networkWithTimeoutFallback(req) {
     return res;
   });
 
-  const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS));
+  const timeoutMs = req.url.includes('/vault_') ? 15000 : NETWORK_TIMEOUT_MS;
+  const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), timeoutMs));
   try {
     const winner = await Promise.race([netPromise.catch(() => null), timeoutPromise]);
     if (winner && winner.ok) return winner;

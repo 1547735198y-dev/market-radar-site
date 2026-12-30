@@ -48,7 +48,7 @@ async function _fetchVaultJson(key, relPath, encryptedPrivate) {
   if (VAULT_CACHE.inflight[key]) return VAULT_CACHE.inflight[key];
   const p = (async () => {
     try {
-      const res = await fetch(relPath + '?v=28');
+      const res = await fetch(relPath + '?v=34', { cache: 'no-cache' });
       if (!res || !res.ok) return null;
       const raw = await res.json();
       if (encryptedPrivate && raw && raw.encrypted) {

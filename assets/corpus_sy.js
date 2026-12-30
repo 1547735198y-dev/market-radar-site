@@ -653,9 +653,11 @@ function openMasterCorpusDrawer(idx) {
   if (m.e20 != null) metricsRow.push(`T+20 ${esc(m.sw || '行业')}超额: <b class="mono ${pCls(m.e20)}">${fPct(m.e20)}</b>`);
   if (m.h60 != null || m.e60 != null) metricsRow.push(`T+60: <b class="mono">${fPct(m.e60 ?? m.h60)}</b>`);
 
-  const paras = String(r.bd || '').split(/\n+/).filter(Boolean).map(p =>
-    `<p style="margin:0 0 12px;line-height:1.82;">${_highlightCorpusHtml(p, terms)}</p>`
-  ).join('');
+  const paras = String(r.bd || '').split(/\n+/).filter(Boolean).map(p => {
+    const cleanP = p.replace(/\*\*(.+?)\*\*/g, '$1');
+    return `<p style="margin:0 0 12px;line-height:1.82;">${_highlightCorpusHtml(cleanP, terms)}</p>`;
+  }).join('');
+  const charCount = String(r.bd || '').replace(/\s+/g, '').length;
 
   dr.innerHTML = `<div class="rt-hd" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line);">`
     + `<div>`
@@ -663,6 +665,7 @@ function openMasterCorpusDrawer(idx) {
     + `<span class="badge b-brand" style="margin:0;">${esc(r.sc || '')}</span>`
     + (r.au ? `<span class="sub" style="font-size:0.8125rem;">${esc(r.au)}</span>` : '')
     + (r.dt ? `<span class="mono sub" style="font-size:0.8125rem;">· ${esc(r.dt)}</span>` : '')
+    + (charCount ? `<span class="mono sub" style="font-size:0.78rem;">· 全文 ${charCount} 字</span>` : '')
     + `</div>`
     + `<div style="font-weight:700;font-size:1.08rem;">${_highlightCorpusHtml(r.ti || '', terms)}</div>`
     + `</div>`
