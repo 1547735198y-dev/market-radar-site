@@ -604,7 +604,7 @@ function renderRing2027L2(s27) {
   const bodyHtml = !rows.length
     ? '<div class="empty">当前筛选条件下无匹配白名单 ETF（弱市破 MA20 期 L2 自动空仓保护）</div>'
     : (useTable
-      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>ETF名称 / 代码</th><th>赛道集群</th><th>买点 / 滤网信号</th><th>现价</th><th>当日</th><th>20日涨跌</th><th>偏离MA20</th><th>RPS50 / 趋势分</th><th>止损锚</th><th>操作</th></tr></thead><tbody>`
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>ETF名称 / 代码</th><th>集群 / 滤网信号</th><th>现价 / 当日</th><th>20日涨跌</th><th>偏离MA20</th><th>RPS50 / 趋势分</th><th>止损锚</th><th>操作</th></tr></thead><tbody>`
         + rows.map(r => {
           const isVeto = !r.filter_passed;
           const isBuy = r.signal === 'E1_TRIAL' || r.signal === 'E2_ADD';
@@ -615,10 +615,8 @@ function renderRing2027L2(s27) {
           return `<tr class="${isVeto ? 'row-danger' : (isBuy ? 'row-ok' : '')}" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
             + `<td class="mono sub">${r.rank}</td>`
             + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span>${premTxt}</td>`
-            + `<td class="sub">${esc(r.cluster)}</td>`
-            + `<td><span class="badge ${sigCls}" style="margin-left:0;">${esc(r.signal_label)}</span></td>`
-            + `<td class="mono"><b>¥${Number(r.close).toFixed(3)}</b></td>`
-            + `<td class="mono ${pCls(r.pct_chg)}"><b>${fPct(r.pct_chg)}</b></td>`
+            + `<td><span class="badge ${sigCls}" style="margin-left:0;">${esc(r.signal_label)}</span> <span class="sub">${esc(r.cluster)}</span></td>`
+            + `<td class="mono"><b>¥${Number(r.close).toFixed(3)}</b> <span class="${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</span></td>`
             + `<td class="mono ${pCls(r.ret20_pct)}"><b>${fPct(r.ret20_pct)}</b></td>`
             + `<td class="mono ${pCls(r.dist_ma20_pct)}">${r.dist_ma20_pct >= 0 ? '+' : ''}${r.dist_ma20_pct}%</td>`
             + `<td class="mono"><b class="${(r.rps50 || 0) >= 85 ? 'up' : ''}">${r.rps50}</b> / ${r.trend_score}</td>`
@@ -695,17 +693,15 @@ function renderRing2027L3(s27) {
   const bodyHtml = !rows.length
     ? '<div class="empty">当日无满足该筛选条件的五维真领头羊候选股（A股医药个股黑名单与双负现金流伪成长已自动一票否决）</div>'
     : (useTable
-      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>标的 / 代码</th><th>所属行业</th><th>买点形态</th><th>五维档位</th><th>现价 / 当日</th><th>市值</th><th>RPS 50/120</th><th>单季扣非 / 净现比</th><th>初始硬止损</th><th>操作</th></tr></thead><tbody>`
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>标的 / 代码</th><th>行业 / 五维档</th><th>买点形态</th><th>现价 / 当日</th><th>RPS 50/120</th><th>单季扣非 / 净现比</th><th>初始硬止损</th><th>操作</th></tr></thead><tbody>`
         + rows.map(r => {
           const stars = '★'.repeat(Math.max(1, Number(r.five_dim_score || 4)));
           return `<tr onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
             + `<td class="mono sub">${r.rank}</td>`
-            + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span></td>`
-            + `<td class="sub">${esc(r.industry)}</td>`
+            + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)} · ${r.mkt_cap_yi}亿</span></td>`
+            + `<td><span class="sub">${esc(r.industry)}</span> <span class="badge ${r.five_dim_tier === 'elite' ? 'b-purple' : 'b-green'}">${stars}${r.five_dim_tier === 'elite' ? '精锐' : '宽档'}</span></td>`
             + `<td><span class="badge ${r.has_strict_abcd ? 'b-up' : 'b-brand'}" style="margin-left:0;">${esc(r.primary_setup)}</span></td>`
-            + `<td><span class="badge ${r.five_dim_tier === 'elite' ? 'b-purple' : 'b-green'}" style="margin-left:0;">${stars} ${r.five_dim_tier === 'elite' ? '精锐' : '宽档'}</span></td>`
             + `<td class="mono"><b>¥${Number(r.close).toFixed(2)}</b> <span class="${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</span></td>`
-            + `<td class="mono sub">${r.mkt_cap_yi}亿</td>`
             + `<td class="mono"><b class="${(r.rps50 || 0) >= 90 ? 'up' : ''}">${Math.round(r.rps50)}</b> / ${Math.round(r.rps120)}</td>`
             + `<td class="mono"><span class="up">+${r.sq_dedt_yoy}%</span> / ${r.ocf_np_ratio ?? '—'}</td>`
             + `<td class="mono down"><b>¥${Number(r.stop_price).toFixed(2)}</b> (-${r.stop_dist_pct}%)</td>`

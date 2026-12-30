@@ -5142,8 +5142,14 @@
     text-decoration: line-through;
   }
 
-  /* ================= V11 全站清爽单行对比榜优先 & 严禁两只股票并排规范 ================= */
-  /* 仅将所有标的/列表卡片容器锁定为单列（保留总览 Bento 仪表盘与持仓环形图/瀑布图双栏比例，避免过空） */
+  /* ================= V11 全站清爽单行对比榜优先 & 精准布局规范 ================= */
+  /* 仅保留首页首屏 .bento-hero (图四) 与实盘 .port-visual-grid (环形图×瀑布条) 为左右双栏；
+     首页其余区块 (.bento-3 / .bento-2 / .bento-75) 与所有标的列表一律采用清爽全宽单栏 */
+  .bento-3,
+  .bento-2,
+  .bento-75,
+  .grid-2,
+  .plate-grid,
   .card-grid-2,
   .diff-grid,
   .watch-grid,
@@ -5154,6 +5160,16 @@
   .r27-etf-list {
     grid-template-columns: minmax(0, 1fr) !important;
   }
+  .bento-3 > .card,
+  .bento-2 > .card,
+  .bento-75 > .card {
+    height: auto !important;
+  }
+  @media (min-width: 720px) {
+    .bento-3 .mini-kpi-2x2 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
 
   /* 修复实盘仓位条「上限15%」标签与上方「有效仓」文字重叠问题 */
   .port-bar-wrap {
@@ -5163,12 +5179,37 @@
     top: 17px;
   }
 
-  /* 清爽对比榜增强：支持适度换行的说明列与柔和状态高亮条 */
+  /* 清爽对比榜增强：零横向溢出 + 实盘持仓主数据行与全宽指令副行一体联动 */
   .clean-list-tbl td.wrap-cell {
     white-space: normal;
-    min-width: 12rem;
+    min-width: 11rem;
     max-width: 28rem;
     line-height: 1.48;
+  }
+  .clean-list-tbl tbody tr.hold-main-row td {
+    border-bottom: none;
+    padding-bottom: 6px;
+  }
+  .clean-list-tbl tbody tr.hold-cmd-row td {
+    padding-top: 2px;
+    padding-bottom: 12px;
+    white-space: normal;
+    font-size: 0.84375rem;
+    line-height: 1.52;
+    color: var(--text);
+  }
+  .hold-cmd-inline {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 11px;
+  }
+  .clean-list-tbl tbody tr.row-danger.hold-cmd-row .hold-cmd-inline {
+    background: rgba(225, 29, 72, 0.05);
+    border-color: rgba(225, 29, 72, 0.22);
+  }
+  .clean-list-tbl tbody tr.is-linked-hover {
+    background: var(--brand-bg) !important;
   }
   .clean-list-tbl tbody tr.row-danger {
     background: rgba(225, 29, 72, 0.035);

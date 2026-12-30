@@ -1,17 +1,17 @@
-/* A股复盘雷达 PWA Service Worker v30 — 恢复总览Bento与持仓环形图双栏 + 全站标的对比榜 */
-const CACHE_NAME = 'market-radar-pwa-v30';
+/* A股复盘雷达 PWA Service Worker v31 — 实盘持仓零横滚双行对比榜 + 首页单栏对比榜(仅首屏Hero双栏) */
+const CACHE_NAME = 'market-radar-pwa-v31';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=30',
-  './assets/live.js?v=30',
-  './assets/features.js?v=30',
-  './assets/vaults.js?v=30',
-  './assets/ring2027.js?v=30',
-  './assets/corpus_sy.js?v=30',
-  './assets/render.js?v=30',
+  './assets/styles.css?v=31',
+  './assets/live.js?v=31',
+  './assets/features.js?v=31',
+  './assets/vaults.js?v=31',
+  './assets/ring2027.js?v=31',
+  './assets/corpus_sy.js?v=31',
+  './assets/render.js?v=31',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
