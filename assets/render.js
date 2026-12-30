@@ -97,6 +97,11 @@ async function decryptBriefPayload(cryptoObj, password, baseKeyOverride) {
     aesKey,
     b64ToBytes(cryptoObj.ct)
   );
+  if (cryptoObj.encoding === 'gzip' && typeof DecompressionStream === 'function') {
+    const ds = new DecompressionStream('gzip');
+    const stream = new Blob([plainBuf]).stream().pipeThrough(ds);
+    return await new Response(stream).json();
+  }
   return JSON.parse(new TextDecoder().decode(plainBuf));
 }
 
