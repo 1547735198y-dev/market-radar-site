@@ -5142,5 +5142,55 @@
     text-decoration: line-through;
   }
 
+  /* ================= V11 全站清爽单行对比榜优先 & 严禁并排堆叠单列规范 ================= */
+  .card-grid-2,
+  .bento-hero,
+  .bento-3,
+  .bento-2,
+  .bento-75,
+  .grid-2,
+  .diff-grid,
+  .plate-grid,
+  .watch-grid,
+  .trap-grid,
+  .fp-grid,
+  .lt33-grid,
+  .nt-grid,
+  .port-visual-grid,
+  .mc-bento,
+  .r27-hero-grid,
+  .r27-etf-list,
+  .r27-sop-grid,
+  .r27-rules-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .bento-hero > .card,
+  .bento-3 > .card,
+  .bento-2 > .card,
+  .bento-75 > .card {
+    height: auto !important;
+  }
+
+  /* 清爽对比榜增强：支持适度换行的说明列与柔和状态高亮条 */
+  .clean-list-tbl td.wrap-cell {
+    white-space: normal;
+    min-width: 12rem;
+    max-width: 28rem;
+    line-height: 1.48;
+  }
+  .clean-list-tbl tbody tr.row-danger {
+    background: rgba(225, 29, 72, 0.035);
+  }
+  .clean-list-tbl tbody tr.row-danger td:first-child {
+    box-shadow: inset 3px 0 0 var(--up);
+  }
+  .clean-list-tbl tbody tr.row-warn td:first-child {
+    box-shadow: inset 3px 0 0 var(--warn);
+  }
+  .clean-list-tbl tbody tr.row-ok td:first-child {
+    box-shadow: inset 3px 0 0 #10b981;
+  }
+
+
 
 

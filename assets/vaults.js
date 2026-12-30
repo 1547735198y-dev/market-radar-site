@@ -610,37 +610,38 @@ function renderForensicsLabBox() {
       + _renderCounterfactualNavSVG(curves)
       + `<div class="md-tbl-wrap" style="margin-top:8px;"><table class="cf-tbl"><thead><tr><th>反事实纪律情景</th><th>扣费净盈亏(元)</th><th>Δ增厚(元)</th><th>盈利因子</th><th>最大回撤</th><th>≤-8%左尾</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
   } else if (tab === 'fp') {
-    bodyHtml = `<div class="fp-grid">`
+    bodyHtml = `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>指纹编号</th><th>错题规则名称</th><th>历史命中 / 左尾</th><th>历史胜率 / 净盈亏</th><th>可挽回估算</th><th>硬拦截铁律</th></tr></thead><tbody>`
       + fps.map(fp => {
         const sevCls = fp.severity === 'P0_CRITICAL' ? 'b-red-solid' : (fp.severity === 'P1_HIGH' ? 'b-warn' : 'b-brand');
-        return `<div class="fp-card">`
-          + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">`
-          + `<b><span class="badge ${sevCls}" style="margin:0 4px 0 0;">${esc(fp.fingerprint_id)}</span>${esc(fp.rule_name)}</b>`
-          + `<span class="mono up" style="font-size:0.78125rem;font-weight:700;white-space:nowrap;">可挽回 ¥${Math.round(fp.avoidable_loss_est_yuan || 0).toLocaleString()}</span>`
-          + `</div>`
-          + `<div class="sub mono" style="font-size:0.75rem;margin-bottom:4px;">命中个股 ${fp.hist_hit_stock_count}笔 · 含左尾 ${fp.hist_hit_lt33_count}/33笔 · 胜率 ${fp.hist_hit_win_rate_pct}% · 净盈亏 ${Math.round(fp.hist_hit_net_pnl_yuan || 0)}元</div>`
-          + `<div style="font-size:0.78125rem;line-height:1.45;"><b>⚡ 硬拦截：</b>${esc(fp.action_directive || fp.one_line_mantra || '')}</div>`
-          + `</div>`;
+        return `<tr style="cursor:default;">`
+          + `<td><span class="badge ${sevCls}" style="margin-left:0;">${esc(fp.fingerprint_id)}</span></td>`
+          + `<td><b class="tbl-nm">${esc(fp.rule_name)}</b></td>`
+          + `<td class="mono">${fp.hist_hit_stock_count}笔 <span class="sub">(左尾${fp.hist_hit_lt33_count}/33)</span></td>`
+          + `<td class="mono">${fp.hist_hit_win_rate_pct}% / <span class="${pCls(fp.hist_hit_net_pnl_yuan)}">${Math.round(fp.hist_hit_net_pnl_yuan || 0)}元</span></td>`
+          + `<td class="mono up"><b>+¥${Math.round(fp.avoidable_loss_est_yuan || 0).toLocaleString()}</b></td>`
+          + `<td class="wrap-cell">${esc(fp.action_directive || fp.one_line_mantra || '')}</td>`
+          + `</tr>`;
       }).join('')
-      + `</div>`;
+      + `</tbody></table></div>`;
   } else {
-    // 33 左尾解剖 + 62 笔 K 线回放入口
+    // 33 左尾解剖 + 62 笔 K 线回放入口（清爽单行对比榜）
     const repById = {};
     reps.forEach(r => { if (r && r.trade_id) repById[r.trade_id] = r; });
-    bodyHtml = `<div class="sub" style="font-size:0.78125rem;margin-bottom:7px;">仅 <b>33 笔</b>（11.4%）≤-8% 股票左尾亏掉 <b>-95,259 元（59.2%总亏）</b>，其中 <b>22/33 笔</b> 发生浮亏摊平！点击任意卡片打开完整 K 线 B/S 打点与法医解剖回放：</div>`
-      + `<div class="lt33-grid">`
+    bodyHtml = `<div class="sub" style="font-size:0.8125rem;margin-bottom:8px;">仅 <b>33 笔</b>（11.4%）≤-8% 股票左尾亏掉 <b>-95,259 元（59.2%总亏）</b>，其中 <b>22/33 笔</b> 发生浮亏摊平！点击任意行打开 K 线 B/S 打点回放：</div>`
+      + `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>标的 / 代码</th><th>真实亏损</th><th>持仓区间(天数)</th><th>补仓 / S6b可省</th><th>亏损根因与教训</th><th>回放</th></tr></thead><tbody>`
       + lt33.map(t => {
         const hasRep = !!repById[t.trade_id];
-        return `<div class="lt33-card" ${hasRep ? `onclick="openVaultReplay('${_jsArg(t.trade_id)}')"` : ''}>`
-          + `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">`
-          + `<b>#${t.rank_loss} ${esc(t.stock_name)} <span class="mono sub">${esc(t.code6)}</span></b>`
-          + `<span class="mono down" style="font-weight:800;">${t.true_rate_pct}% (${Math.round(t.true_profit)}元)</span>`
-          + `</div>`
-          + `<div class="sub mono" style="font-size:0.75rem;margin:2px 0;">${esc(t.open_date)}→${esc(t.close_date)} (${t.hold_days}天) · 补仓${t.n_loss_averaging_adds || 0}次 · S6b可省+¥${Math.round(t.cf_s6_saved_yuan || 0)}</div>`
-          + `<div style="font-size:0.78125rem;line-height:1.4;"><span class="badge b-red-solid" style="margin:0 4px 0 0;">${esc(t.failure_root_cause || '—')}</span>${esc(t.lesson_one_liner || '')}</div>`
-          + `</div>`;
+        return `<tr class="row-danger" ${hasRep ? `onclick="openVaultReplay('${_jsArg(t.trade_id)}')"` : 'style="cursor:default;"'}>`
+          + `<td class="mono sub">#${t.rank_loss}</td>`
+          + `<td><b class="tbl-nm">${esc(t.stock_name)}</b> <span class="mono sub">${esc(t.code6)}</span></td>`
+          + `<td class="mono down"><b>${t.true_rate_pct}%</b> (${Math.round(t.true_profit)}元)</td>`
+          + `<td class="mono sub">${esc(t.open_date)}→${esc(t.close_date)} (${t.hold_days}天)</td>`
+          + `<td class="mono">补${t.n_loss_averaging_adds || 0}次 / <b class="up">+¥${Math.round(t.cf_s6_saved_yuan || 0)}</b></td>`
+          + `<td class="wrap-cell"><span class="badge b-red-solid" style="margin:0 5px 0 0;">${esc(t.failure_root_cause || '—')}</span>${esc(t.lesson_one_liner || '')}</td>`
+          + `<td onclick="event.stopPropagation()">${hasRep ? `<button class="chart-btn" onclick="openVaultReplay('${_jsArg(t.trade_id)}')">🔬回放</button>` : '<span class="sub">—</span>'}</td>`
+          + `</tr>`;
       }).join('')
-      + `</div>`;
+      + `</tbody></table></div>`;
   }
 
   el.innerHTML = `<div class="card" style="margin-bottom:11px;border-left:4px solid var(--purple);">`
@@ -792,15 +793,27 @@ function renderRedteam200QuickBar() {
   const cntVeto = baseItems.filter(x => x.audit_gate === 'Veto').length;
   const showRows = rows.slice(0, kw || flt !== 'all' ? 60 : 32);
 
-  const chips = showRows.map(it => {
-    const cls = it.audit_gate === 'Veto' || it.total_score < 45 ? 'up' : (it.total_score >= 70 ? 'brand' : '');
-    const ico = (it.is_holding || String(it.source_group || '').includes('实盘')) ? '⭐' : (it.audit_gate === 'Veto' ? '⛔' : (it.audit_gate === 'Pass' ? '🟢' : '🟡'));
-    return `<span class="pill ${cls}" style="cursor:pointer;" onclick="openRedteamDrawer('${esc(it.code6)}')">${ico}${esc(it.name)} <b>${it.total_score}</b></span>`;
-  }).join('');
+  const tblHtml = showRows.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>标的 / 代码</th><th>行业 / 分组</th><th>审计闸门</th><th>红队综合分</th><th>壁垒 / 催化</th><th>操作</th></tr></thead><tbody>`
+      + showRows.map((it, idx) => {
+        const gCls = it.audit_gate === 'Veto' ? 'b-red-solid' : (it.audit_gate === 'Pass' ? 'b-green' : 'b-warn');
+        const isHold = it.is_holding || String(it.source_group || '').includes('实盘');
+        return `<tr class="${it.audit_gate === 'Veto' ? 'row-danger' : (it.audit_gate === 'Pass' ? 'row-ok' : '')}" onclick="openRedteamDrawer('${esc(it.code6)}')">`
+          + `<td class="mono sub">${idx + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(it.name)}</b> <span class="mono sub">${esc(it.code6)}</span>${isHold ? ' <span class="badge b-brand">⭐实盘</span>' : ''}</td>`
+          + `<td class="sub">${esc(it.industry || it.track || it.source_group || '—')}</td>`
+          + `<td><span class="badge ${gCls}" style="margin-left:0;">${esc(it.audit_gate || '—')}</span></td>`
+          + `<td class="mono"><b class="${it.total_score >= 70 ? 'up' : (it.total_score < 50 ? 'down' : '')}">${it.total_score}</b> / 100</td>`
+          + `<td class="mono sub">${it.score_biz ?? '—'} / ${it.score_cat ?? '—'}</td>`
+          + `<td onclick="event.stopPropagation()"><div class="tbl-acts"><button class="chart-btn" onclick="openRedteamDrawer('${esc(it.code6)}')">🛡️尽调</button><button class="chart-btn" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name || '')}','',null)">📈K线</button></div></td>`
+          + `</tr>`;
+      }).join('')
+      + `</tbody></table></div>`
+    : '<div class="empty">无匹配红队尽调标的</div>';
 
   el.innerHTML = `<div class="card" style="margin-bottom:10px;">`
     + `<div class="card-hd" style="margin-bottom:7px;flex-wrap:wrap;gap:6px;">`
-    + `<div class="card-title">🛡️ 全站 ${loadedFull ? baseItems.length : totalHint} 股四智能体红队尽调速查（含核心五问）</div>`
+    + `<div class="card-title">🛡️ 全站 ${loadedFull ? baseItems.length : totalHint} 股四智能体红队尽调对比榜（含核心五问）</div>`
     + `<div style="display:flex;align-items:center;gap:6px;">`
     + (!loadedFull ? `<button class="mini-action-btn" onclick="loadFullRedteam200()">🔓 解密展开全部 ${totalHint} 股</button>` : `<span class="card-meta">🔒 AES-GCM 已解密 · 202/202</span>`)
     + `</div></div>`
@@ -812,9 +825,9 @@ function renderRedteam200QuickBar() {
     + `<button class="brief-mode-btn ${flt === 'Watch' ? 'active' : ''}" onclick="VAULT_CACHE.rtFilter='Watch';renderRedteam200QuickBar()">🟡Watch(${cntWatch})</button>`
     + `<button class="brief-mode-btn ${flt === 'Veto' ? 'active' : ''}" onclick="VAULT_CACHE.rtFilter='Veto';renderRedteam200QuickBar()">⛔Veto(${cntVeto})</button>`
     + `</div>`
-    + `<input type="text" class="search-inp" style="max-width:190px;padding:4px 9px;font-size:0.8125rem;" placeholder="搜代码/名称/行业…" value="${esc(VAULT_CACHE.rtKw)}" oninput="VAULT_CACHE.rtKw=this.value.trim();renderRedteam200QuickBar()"/>`
+    + `<input type="text" class="search-inp" style="max-width:220px;padding:4px 9px;font-size:0.8125rem;" placeholder="搜代码/名称/行业…" value="${esc(VAULT_CACHE.rtKw)}" oninput="VAULT_CACHE.rtKw=this.value.trim();renderRedteam200QuickBar()"/>`
     + `</div>`
-    + `<div class="pill-row" style="margin-bottom:0;">${chips || '<span class="sub">无匹配标的</span>'}</div>`
+    + tblHtml
     + (rows.length > showRows.length ? `<div class="sub" style="font-size:0.78125rem;margin-top:6px;">当前展示前 ${showRows.length} 只 / 匹配 ${rows.length} 只（输入代码或名称精准检索）</div>` : '')
     + `</div>`;
 }

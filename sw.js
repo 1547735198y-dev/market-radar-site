@@ -1,17 +1,17 @@
-/* A股复盘雷达 PWA Service Worker v28 — V10 五大工作区 + 真股东回报排雷舱 + 8291条大师语料全文检索舱 */
-const CACHE_NAME = 'market-radar-pwa-v28';
+/* A股复盘雷达 PWA Service Worker v29 — 全宽基总盘24只 + 全站清爽单行对比榜 & 零并排单列流 */
+const CACHE_NAME = 'market-radar-pwa-v29';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=28',
-  './assets/live.js?v=28',
-  './assets/features.js?v=28',
-  './assets/vaults.js?v=28',
-  './assets/ring2027.js?v=28',
-  './assets/corpus_sy.js?v=28',
-  './assets/render.js?v=28',
+  './assets/styles.css?v=29',
+  './assets/live.js?v=29',
+  './assets/features.js?v=29',
+  './assets/vaults.js?v=29',
+  './assets/ring2027.js?v=29',
+  './assets/corpus_sy.js?v=29',
+  './assets/render.js?v=29',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

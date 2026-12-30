@@ -5,7 +5,8 @@ const FONT_SCALE_KEY = 'radar_font_scale_v1';
 const READER_PX_KEY = 'radar_reader_px_v1';
 const READER_WIDE_KEY = 'radar_reader_wide_v1';
 const BRIEF_MODE_KEY = 'radar_brief_rmode_v1';
-const LIST_VIEW_KEY = 'radar_list_view_v1';
+const LIST_VIEW_KEY = 'radar_list_view_v2';
+const PORT_HOLD_VIEW_KEY = 'radar_port_hold_view_v1';
 const DRAWER_WIDE_KEY = 'radar_drawer_wide_v1';
 const PASS_KEY = 'radar_brief_pass_v1';
 const AUTO_LIVE_KEY = 'radar_auto_live_v1';
@@ -39,7 +40,8 @@ const STATE = {
   defTier: 'all',
   defKw: '',
   fundSub: 'nt',
-  listViewMode: 'card',
+  listViewMode: 'table',
+  portHoldView: 'table',
   supplyMetric: 'total',
   supplyWin: 60,
   supplyDetail: 'ipo',
@@ -149,16 +151,30 @@ const STATE = {
 };
 
 const NT_LIVE_ETFS = [
-  { code: '510300', tx: 'sh510300', em: '1.510300', short: '华泰300', full: '华泰沪深300ETF', group: '沪深300' },
-  { code: '510310', tx: 'sh510310', em: '1.510310', short: '易方达300', full: '易方达300ETF', group: '沪深300' },
-  { code: '159919', tx: 'sz159919', em: '0.159919', short: '嘉实300', full: '嘉实沪深300ETF', group: '沪深300' },
+  { code: '510300', tx: 'sh510300', em: '1.510300', short: '华泰300', full: '华泰柏瑞沪深300ETF', group: '沪深300' },
+  { code: '510310', tx: 'sh510310', em: '1.510310', short: '易方达300', full: '易方达沪深300ETF', group: '沪深300' },
   { code: '510330', tx: 'sh510330', em: '1.510330', short: '华夏300', full: '华夏沪深300ETF', group: '沪深300' },
-  { code: '510500', tx: 'sh510500', em: '1.510500', short: '中证500', full: '南方中证500ETF', group: '中证500' },
-  { code: '512100', tx: 'sh512100', em: '1.512100', short: '中证1000', full: '南方中证1000ETF', group: '中证1000' },
-  { code: '588000', tx: 'sh588000', em: '1.588000', short: '科创50', full: '华夏科创50ETF', group: '科创50' },
-  { code: '512050', tx: 'sh512050', em: '1.512050', short: '中证A500', full: '华夏A500ETF', group: '中证A500' },
-  { code: '159915', tx: 'sz159915', em: '0.159915', short: '创业板', full: '易方达创业板ETF', group: '创业板' },
-  { code: '510050', tx: 'sh510050', em: '1.510050', short: '上证50', full: '华夏上证50ETF', group: '上证50' }
+  { code: '159919', tx: 'sz159919', em: '0.159919', short: '嘉实300', full: '嘉实沪深300ETF', group: '沪深300' },
+  { code: '510050', tx: 'sh510050', em: '1.510050', short: '上证50', full: '华夏上证50ETF', group: '上证50' },
+  { code: '510180', tx: 'sh510180', em: '1.510180', short: '上证180', full: '华安上证180ETF', group: '上证180' },
+  { code: '563360', tx: 'sh563360', em: '1.563360', short: '华泰A500', full: '华泰柏瑞中证A500ETF', group: '中证A500' },
+  { code: '159352', tx: 'sz159352', em: '0.159352', short: '南方A500', full: '南方中证A500ETF', group: '中证A500' },
+  { code: '159338', tx: 'sz159338', em: '0.159338', short: '国泰A500', full: '国泰中证A500ETF', group: '中证A500' },
+  { code: '159361', tx: 'sz159361', em: '0.159361', short: '易方达A500', full: '易方达中证A500ETF', group: '中证A500' },
+  { code: '512050', tx: 'sh512050', em: '1.512050', short: '华夏A500', full: '华夏中证A500ETF', group: '中证A500' },
+  { code: '588000', tx: 'sh588000', em: '1.588000', short: '华夏科创50', full: '华夏科创50ETF', group: '科创50' },
+  { code: '588080', tx: 'sh588080', em: '1.588080', short: '易方达科创50', full: '易方达科创50ETF', group: '科创50' },
+  { code: '588060', tx: 'sh588060', em: '1.588060', short: '广发科创50', full: '广发科创50ETF', group: '科创50' },
+  { code: '159915', tx: 'sz159915', em: '0.159915', short: '易方达创业板', full: '易方达创业板ETF', group: '创业板' },
+  { code: '159949', tx: 'sz159949', em: '0.159949', short: '创业板50', full: '华安创业板50ETF', group: '创业板' },
+  { code: '159952', tx: 'sz159952', em: '0.159952', short: '广发创业板', full: '广发创业板ETF', group: '创业板' },
+  { code: '510500', tx: 'sh510500', em: '1.510500', short: '南方500', full: '南方中证500ETF', group: '中证500' },
+  { code: '159922', tx: 'sz159922', em: '0.159922', short: '嘉实500', full: '嘉实中证500ETF', group: '中证500' },
+  { code: '512500', tx: 'sh512500', em: '1.512500', short: '华夏500', full: '华夏中证500ETF', group: '中证500' },
+  { code: '512100', tx: 'sh512100', em: '1.512100', short: '南方1000', full: '南方中证1000ETF', group: '中证1000' },
+  { code: '560010', tx: 'sh560010', em: '1.560010', short: '广发1000', full: '广发中证1000ETF', group: '中证1000' },
+  { code: '159845', tx: 'sz159845', em: '0.159845', short: '华夏1000', full: '华夏中证1000ETF', group: '中证1000' },
+  { code: '563300', tx: 'sh563300', em: '1.563300', short: '中证2000', full: '华泰柏瑞中证2000ETF', group: '中证2000' }
 ];
 
 const $ = id => document.getElementById(id);
@@ -755,7 +771,7 @@ async function refreshNationalTeamMinute(silent) {
     const flags = agg.map((v, i) => {
       if (i < 3) return 0;
       const singleExt = mats.some(m => m.arr[i] >= Math.max(m.med * 8.0, 1.5));
-      return (v >= Math.max(aggMed * 3.2, 1.8) || singleExt) ? 1 : 0;
+      return (v >= Math.max(aggMed * 3.2, 2.5) || singleExt) ? 1 : 0;
     });
 
     const groups = [];
@@ -1551,7 +1567,7 @@ async function refreshNationalTeamLive() {
   const ok = await refreshNationalTeamMinute(false);
   if (ok && typeof renderNationalTeam === 'function') renderNationalTeam();
   await refreshAllLive({ silent: true, includeNt: false, force: true });
-  if (ok) toast(`🏛️ 已直连刷新 10 大宽基当日分时曲线 (${STATE.liveUpdatedAt || getCNNow().hms})`);
+  if (ok) toast(`🌊 已直连刷新 24 只全宽基总盘当日分时曲线 (${STATE.liveUpdatedAt || getCNNow().hms})`);
 }
 
 async function refreshHoldingsAndResonanceLive(silent) {

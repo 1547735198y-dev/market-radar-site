@@ -509,16 +509,20 @@ function renderRing2027L1(s27) {
     + `<div class="sub" style="font-size:0.78125rem;">核心代码：${esc((sp.codes || []).join(' / '))}</div>`
     + `</div>`).join('');
 
-  const rowsHtml = items.map(it => `<div class="r27-etf-row clickable-title" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">`
-    + `<div class="r27-etf-main">`
-    + `<div><b>${esc(it.name)}</b> <span class="mono sub">${esc(it.code6)}</span> <span class="r27-mini-tag">${esc(it.pool_label)}</span></div>`
-    + `<div class="sub" style="font-size:0.78125rem;">${esc(it.role_note)} · 年费率 ${Number(it.fee_pct || 0).toFixed(2)}%</div>`
-    + `</div>`
-    + `<div class="r27-etf-nums">`
-    + `<div class="mono">现价 <b>${Number(it.close || 0).toFixed(3)}</b> <span class="${pCls(it.pct_chg)}">(${fPct(it.pct_chg)})</span></div>`
-    + `<div class="mono sub" style="font-size:0.78125rem;">标准配额 <b style="color:var(--text)">¥${_r27Money(it.target_rmb)}</b> (${(it.weight_in_l1 * 100).toFixed(0)}%L1 · 约${Number(it.target_shares_est || 0).toLocaleString()}份)</div>`
-    + `</div>`
-    + `</div>`).join('');
+  const rowsHtml = items.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>子池归属</th><th>ETF名称 / 代码</th><th>压舱定位</th><th>年费率</th><th>现价 / 当日</th><th>L1占比</th><th>标准配额 (预估份额)</th><th>操作</th></tr></thead><tbody>`
+      + items.map(it => `<tr onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">`
+        + `<td><span class="badge b-brand" style="margin-left:0;">${esc(it.pool_label)}</span></td>`
+        + `<td><b class="tbl-nm">${esc(it.name)}</b> <span class="mono sub">${esc(it.code6)}</span></td>`
+        + `<td class="sub">${esc(it.role_note)}</td>`
+        + `<td class="mono sub">${Number(it.fee_pct || 0).toFixed(2)}%</td>`
+        + `<td class="mono"><b>¥${Number(it.close || 0).toFixed(3)}</b> <span class="${pCls(it.pct_chg)}">(${fPct(it.pct_chg)})</span></td>`
+        + `<td class="mono"><b>${(it.weight_in_l1 * 100).toFixed(0)}%</b></td>`
+        + `<td class="mono"><b>¥${_r27Money(it.target_rmb)}</b> <span class="sub">(${Number(it.target_shares_est || 0).toLocaleString()}份)</span></td>`
+        + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">📈K线</button></td>`
+        + `</tr>`).join('')
+      + `</tbody></table></div>`
+    : '<div class="empty">暂无 L1 压舱底仓明细</div>';
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
     + `<div class="card-title">🛡️ 老党 L1 天阶永久压舱铁三角（35% = ¥55,152 元 · 物理隔离不设止损）</div>`
@@ -529,7 +533,7 @@ function renderRing2027L1(s27) {
     + `<div class="sub" style="margin-top:3px;">💡 ${esc(reb.action_hint || '')}</div>`
     + `</div>`
     + `<div class="r27-pool-grid">${poolHtml}</div>`
-    + `<div class="r27-etf-list">${rowsHtml}</div>`;
+    + `<div class="clean-tbl-host">${rowsHtml}</div>`;
 }
 
 /* 8. 兼职博士「晚 20 分钟 + 尾盘 14:40 3 分钟」交互式打勾 SOP Checklist */
@@ -596,43 +600,70 @@ function renderRing2027L2(s27) {
     { k: '港股与海外QDII', lbl: '港股/海外QDII' }
   ].map(c => `<button class="chip ${f === c.k ? 'active' : ''}" type="button" onclick="setRing2027L2Filter('${c.k}')">${esc(c.lbl)}</button>`).join('');
 
-  const cardsHtml = rows.length ? rows.map(r => {
-    const isVeto = !r.filter_passed;
-    const isBuy = r.signal === 'E1_TRIAL' || r.signal === 'E2_ADD';
-    const sigCls = isVeto ? 'b-up' : (isBuy ? 'b-green' : (r.above_ma20 ? 'b-brand' : ''));
-    const premBadge = (r.is_qdii || Math.abs(Number(r.qdii_premium_pct || 0)) > 0.5)
-      ? `<span class="chip-pill ${Number(r.qdii_premium_pct) > 3.0 ? 'bad' : 'ok'}">溢价 ${Number(r.qdii_premium_pct) >= 0 ? '+' : ''}${Number(r.qdii_premium_pct).toFixed(2)}%</span>`
-      : '';
-    return `<div class="r27-cand-card ${isVeto ? 'is-veto' : (r.above_ma20 ? 'is-bull' : '')}" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
-      + `<div class="r27-cand-top">`
-      + `<div><span class="sc-rank ${r.rank <= 3 && r.filter_passed ? 'top3' : ''}">${r.rank}</span><b>${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span> <span class="r27-mini-tag">${esc(r.cluster)}</span></div>`
-      + `<span class="badge ${sigCls}" style="margin:0;">${esc(r.signal_label)}</span>`
-      + `</div>`
-      + `<div class="r27-cand-mid">`
-      + `<span>现价 <b class="mono">${Number(r.close).toFixed(3)}</b> <b class="mono ${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</b></span>`
-      + `<span class="mono">MA20 <b>${Number(r.ma20).toFixed(3)}</b> (${r.dist_ma20_pct >= 0 ? '+' : ''}${r.dist_ma20_pct}%)</span>`
-      + `<span class="mono">20日 <b class="${pCls(r.ret20_pct)}">${fPct(r.ret20_pct)}</b></span>`
-      + `</div>`
-      + `<div class="chip-tag-row">`
-      + `<span class="chip-pill">趋势分 ${r.trend_score}</span>`
-      + `<span class="chip-pill">15d均额 ${r.daily_amount_15d_yi}亿</span>`
-      + `<span class="chip-pill">RPS50 ${r.rps50}</span>`
-      + premBadge
-      + `<span class="chip-pill warn">止损锚 ${Number(r.stop_price).toFixed(3)} (-${r.stop_dist_pct}%)</span>`
-      + `</div>`
-      + `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">`
-      + `<span class="sub" style="font-size:0.78125rem;">${esc(r.filter_reason)}</span>`
-      + qLinks(r.code6, '', r.name, r.stop_price)
-      + `</div>`
-      + `</div>`;
-  }).join('') : '<div class="empty">当前筛选条件下无匹配白名单 ETF（弱市破 MA20 期 L2 自动空仓保护）</div>';
+  const useTable = STATE.listViewMode !== 'card';
+  const bodyHtml = !rows.length
+    ? '<div class="empty">当前筛选条件下无匹配白名单 ETF（弱市破 MA20 期 L2 自动空仓保护）</div>'
+    : (useTable
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>ETF名称 / 代码</th><th>赛道集群</th><th>买点 / 滤网信号</th><th>现价</th><th>当日</th><th>20日涨跌</th><th>偏离MA20</th><th>RPS50 / 趋势分</th><th>止损锚</th><th>操作</th></tr></thead><tbody>`
+        + rows.map(r => {
+          const isVeto = !r.filter_passed;
+          const isBuy = r.signal === 'E1_TRIAL' || r.signal === 'E2_ADD';
+          const sigCls = isVeto ? 'b-up' : (isBuy ? 'b-green' : (r.above_ma20 ? 'b-brand' : 'b-neu'));
+          const premTxt = (r.is_qdii || Math.abs(Number(r.qdii_premium_pct || 0)) > 0.5)
+            ? ` · <span class="${Number(r.qdii_premium_pct) > 3.0 ? 'up' : 'sub'}">溢${Number(r.qdii_premium_pct) >= 0 ? '+' : ''}${Number(r.qdii_premium_pct).toFixed(1)}%</span>`
+            : '';
+          return `<tr class="${isVeto ? 'row-danger' : (isBuy ? 'row-ok' : '')}" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
+            + `<td class="mono sub">${r.rank}</td>`
+            + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span>${premTxt}</td>`
+            + `<td class="sub">${esc(r.cluster)}</td>`
+            + `<td><span class="badge ${sigCls}" style="margin-left:0;">${esc(r.signal_label)}</span></td>`
+            + `<td class="mono"><b>¥${Number(r.close).toFixed(3)}</b></td>`
+            + `<td class="mono ${pCls(r.pct_chg)}"><b>${fPct(r.pct_chg)}</b></td>`
+            + `<td class="mono ${pCls(r.ret20_pct)}"><b>${fPct(r.ret20_pct)}</b></td>`
+            + `<td class="mono ${pCls(r.dist_ma20_pct)}">${r.dist_ma20_pct >= 0 ? '+' : ''}${r.dist_ma20_pct}%</td>`
+            + `<td class="mono"><b class="${(r.rps50 || 0) >= 85 ? 'up' : ''}">${r.rps50}</b> / ${r.trend_score}</td>`
+            + `<td class="mono down">¥${Number(r.stop_price).toFixed(3)} (-${r.stop_dist_pct}%)</td>`
+            + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">📈K线</button></td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`
+      : `<div class="card-grid-2">` + rows.map(r => {
+          const isVeto = !r.filter_passed;
+          const isBuy = r.signal === 'E1_TRIAL' || r.signal === 'E2_ADD';
+          const sigCls = isVeto ? 'b-up' : (isBuy ? 'b-green' : (r.above_ma20 ? 'b-brand' : ''));
+          const premBadge = (r.is_qdii || Math.abs(Number(r.qdii_premium_pct || 0)) > 0.5)
+            ? `<span class="chip-pill ${Number(r.qdii_premium_pct) > 3.0 ? 'bad' : 'ok'}">溢价 ${Number(r.qdii_premium_pct) >= 0 ? '+' : ''}${Number(r.qdii_premium_pct).toFixed(2)}%</span>`
+            : '';
+          return `<div class="r27-cand-card ${isVeto ? 'is-veto' : (r.above_ma20 ? 'is-bull' : '')}" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
+            + `<div class="r27-cand-top">`
+            + `<div><span class="sc-rank ${r.rank <= 3 && r.filter_passed ? 'top3' : ''}">${r.rank}</span><b>${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span> <span class="r27-mini-tag">${esc(r.cluster)}</span></div>`
+            + `<span class="badge ${sigCls}" style="margin:0;">${esc(r.signal_label)}</span>`
+            + `</div>`
+            + `<div class="r27-cand-mid">`
+            + `<span>现价 <b class="mono">${Number(r.close).toFixed(3)}</b> <b class="mono ${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</b></span>`
+            + `<span class="mono">MA20 <b>${Number(r.ma20).toFixed(3)}</b> (${r.dist_ma20_pct >= 0 ? '+' : ''}${r.dist_ma20_pct}%)</span>`
+            + `<span class="mono">20日 <b class="${pCls(r.ret20_pct)}">${fPct(r.ret20_pct)}</b></span>`
+            + `</div>`
+            + `<div class="chip-tag-row">`
+            + `<span class="chip-pill">趋势分 ${r.trend_score}</span>`
+            + `<span class="chip-pill">15d均额 ${r.daily_amount_15d_yi}亿</span>`
+            + `<span class="chip-pill">RPS50 ${r.rps50}</span>`
+            + premBadge
+            + `<span class="chip-pill warn">止损锚 ${Number(r.stop_price).toFixed(3)} (-${r.stop_dist_pct}%)</span>`
+            + `</div>`
+            + `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">`
+            + `<span class="sub" style="font-size:0.78125rem;">${esc(r.filter_reason)}</span>`
+            + qLinks(r.code6, '', r.name, r.stop_price)
+            + `</div>`
+            + `</div>`;
+        }).join('') + `</div>`);
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
     + `<div class="card-title">🏇 Ring 2 & 4 · L2 核心白名单 ETF 赛马榜（E1 站稳MA20试仓 / E2 箱体突破加仓）</div>`
     + `<span class="card-meta">本档 L2 上限 ≤¥${_r27Money(l2.l2_cap_rmb)} · 单 ETF ≤¥${_r27Money(l2.single_etf_cap_rmb)} · QDII高溢价拦截 ${sum.qdii_veto_count || 0} 只</span>`
     + `</div>`
     + `<div class="chips" style="margin-bottom:10px;">${chips}</div>`
-    + `<div class="card-grid-2">${cardsHtml}</div>`;
+    + bodyHtml;
 }
 
 /* 10. 当日 L3 五维真领头羊 × A/B/C/D 四大买点候选池 */
@@ -660,32 +691,54 @@ function renderRing2027L3(s27) {
     ? `<div class="r27-lock-banner">🔒 当前大盘档位已物理锁死 L3 新开仓权限（上限 ¥0.00）！以下五维真龙仅纳入晚间静态跟踪观察池，严禁盘中抢跑买入。</div>`
     : '';
 
-  const cardsHtml = rows.length ? rows.map(r => {
-    const stars = '★'.repeat(Math.max(1, Number(r.five_dim_score || 4)));
-    return `<div class="r27-cand-card is-bull" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
-      + `<div class="r27-cand-top">`
-      + `<div><span class="sc-rank ${r.rank <= 3 ? 'top3' : ''}">${r.rank}</span><b>${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span> <span class="r27-mini-tag">${esc(r.industry)}</span></div>`
-      + `<span class="badge ${r.has_strict_abcd ? 'b-up' : 'b-brand'}" style="margin:0;">${esc(r.primary_setup)}</span>`
-      + `</div>`
-      + `<div class="r27-cand-mid">`
-      + `<span>收盘 <b class="mono">${Number(r.close).toFixed(2)}</b> <b class="mono ${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</b></span>`
-      + `<span class="mono">市值 <b>${r.mkt_cap_yi}亿</b></span>`
-      + `<span class="mono">RPS <b>${Math.round(r.rps50)}/${Math.round(r.rps120)}</b></span>`
-      + `</div>`
-      + `<div class="chip-tag-row">`
-      + `<span class="chip-pill ok">${stars} ${r.five_dim_tier === 'elite' ? '精锐档' : '宽档'}</span>`
-      + `<span class="chip-pill">净现比 ${r.ocf_np_ratio ?? '—'}</span>`
-      + `<span class="chip-pill">公募 ${r.fund_hold_pct}%</span>`
-      + `<span class="chip-pill">单季扣非 +${r.sq_dedt_yoy}%</span>`
-      + `<span class="chip-pill">15d换手 ${r.avg_turnover_15d}%</span>`
-      + `<span class="chip-pill">群狼 ${r.peer_rps_count}只</span>`
-      + `</div>`
-      + `<div class="r27-stop-bar">`
-      + `<span>🛑 <b>唯一初始硬止损锚：<span class="mono up">${Number(r.stop_price).toFixed(2)}</span></b> (-${r.stop_dist_pct}%) ｜ ${esc(r.entry_window)}</span>`
-      + qLinks(r.code6, '', r.name, r.stop_price)
-      + `</div>`
-      + `</div>`;
-  }).join('') : '<div class="empty">当日无满足该筛选条件的五维真领头羊候选股（A股医药个股黑名单与双负现金流伪成长已自动一票否决）</div>';
+  const useTable = STATE.listViewMode !== 'card';
+  const bodyHtml = !rows.length
+    ? '<div class="empty">当日无满足该筛选条件的五维真领头羊候选股（A股医药个股黑名单与双负现金流伪成长已自动一票否决）</div>'
+    : (useTable
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>标的 / 代码</th><th>所属行业</th><th>买点形态</th><th>五维档位</th><th>现价 / 当日</th><th>市值</th><th>RPS 50/120</th><th>单季扣非 / 净现比</th><th>初始硬止损</th><th>操作</th></tr></thead><tbody>`
+        + rows.map(r => {
+          const stars = '★'.repeat(Math.max(1, Number(r.five_dim_score || 4)));
+          return `<tr onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
+            + `<td class="mono sub">${r.rank}</td>`
+            + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span></td>`
+            + `<td class="sub">${esc(r.industry)}</td>`
+            + `<td><span class="badge ${r.has_strict_abcd ? 'b-up' : 'b-brand'}" style="margin-left:0;">${esc(r.primary_setup)}</span></td>`
+            + `<td><span class="badge ${r.five_dim_tier === 'elite' ? 'b-purple' : 'b-green'}" style="margin-left:0;">${stars} ${r.five_dim_tier === 'elite' ? '精锐' : '宽档'}</span></td>`
+            + `<td class="mono"><b>¥${Number(r.close).toFixed(2)}</b> <span class="${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</span></td>`
+            + `<td class="mono sub">${r.mkt_cap_yi}亿</td>`
+            + `<td class="mono"><b class="${(r.rps50 || 0) >= 90 ? 'up' : ''}">${Math.round(r.rps50)}</b> / ${Math.round(r.rps120)}</td>`
+            + `<td class="mono"><span class="up">+${r.sq_dedt_yoy}%</span> / ${r.ocf_np_ratio ?? '—'}</td>`
+            + `<td class="mono down"><b>¥${Number(r.stop_price).toFixed(2)}</b> (-${r.stop_dist_pct}%)</td>`
+            + `<td onclick="event.stopPropagation()"><div class="tbl-acts"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">📈K线</button>${typeof _rtBtn === 'function' ? _rtBtn(r.code6) : ''}</div></td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`
+      : `<div class="card-grid-2">` + rows.map(r => {
+          const stars = '★'.repeat(Math.max(1, Number(r.five_dim_score || 4)));
+          return `<div class="r27-cand-card is-bull" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code)}',${r.stop_price || 'null'})">`
+            + `<div class="r27-cand-top">`
+            + `<div><span class="sc-rank ${r.rank <= 3 ? 'top3' : ''}">${r.rank}</span><b>${esc(r.name)}</b> <span class="mono sub">${esc(r.code6)}</span> <span class="r27-mini-tag">${esc(r.industry)}</span></div>`
+            + `<span class="badge ${r.has_strict_abcd ? 'b-up' : 'b-brand'}" style="margin:0;">${esc(r.primary_setup)}</span>`
+            + `</div>`
+            + `<div class="r27-cand-mid">`
+            + `<span>收盘 <b class="mono">${Number(r.close).toFixed(2)}</b> <b class="mono ${pCls(r.pct_chg)}">(${fPct(r.pct_chg)})</b></span>`
+            + `<span class="mono">市值 <b>${r.mkt_cap_yi}亿</b></span>`
+            + `<span class="mono">RPS <b>${Math.round(r.rps50)}/${Math.round(r.rps120)}</b></span>`
+            + `</div>`
+            + `<div class="chip-tag-row">`
+            + `<span class="chip-pill ok">${stars} ${r.five_dim_tier === 'elite' ? '精锐档' : '宽档'}</span>`
+            + `<span class="chip-pill">净现比 ${r.ocf_np_ratio ?? '—'}</span>`
+            + `<span class="chip-pill">公募 ${r.fund_hold_pct}%</span>`
+            + `<span class="chip-pill">单季扣非 +${r.sq_dedt_yoy}%</span>`
+            + `<span class="chip-pill">15d换手 ${r.avg_turnover_15d}%</span>`
+            + `<span class="chip-pill">群狼 ${r.peer_rps_count}只</span>`
+            + `</div>`
+            + `<div class="r27-stop-bar">`
+            + `<span>🛑 <b>唯一初始硬止损锚：<span class="mono up">${Number(r.stop_price).toFixed(2)}</span></b> (-${r.stop_dist_pct}%) ｜ ${esc(r.entry_window)}</span>`
+            + qLinks(r.code6, '', r.name, r.stop_price)
+            + `</div>`
+            + `</div>`;
+        }).join('') + `</div>`);
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
     + `<div class="card-title">🐉 Ring 3–5 · L3 五维真领头羊硬过滤 × A/B/C/D 四大买点候选池</div>`
@@ -693,7 +746,7 @@ function renderRing2027L3(s27) {
     + `</div>`
     + lockNotice
     + `<div class="chips" style="margin-bottom:10px;">${chips}</div>`
-    + `<div class="card-grid-2">${cardsHtml}</div>`;
+    + bodyHtml;
 }
 
 /* 11. 十环宪法盘后体检器 v3.0（AES-256-GCM 自动加密上云 + 网页纯前端实时重算 & 下单前违纪预演器） */

@@ -376,7 +376,7 @@ function toggleDrawerWide() {
 }
 
 function setListViewMode(mode, silent) {
-  STATE.listViewMode = mode === 'table' ? 'table' : 'card';
+  STATE.listViewMode = mode === 'card' ? 'card' : 'table';
   if (typeof LIST_VIEW_KEY !== 'undefined') safeSet(LIST_VIEW_KEY, STATE.listViewMode);
   ['listViewSeg', 'amtViewSeg'].forEach(id => {
     const el = $(id);
@@ -386,7 +386,18 @@ function setListViewMode(mode, silent) {
     renderSectorEtfRadar();
     renderBoshi();
     renderAmount();
+    renderZsetf();
+    renderSupplyCycle();
+    renderEtfRotation();
+    renderSmartMoney();
+    if (typeof renderRing2027 === 'function') renderRing2027();
   }
+}
+
+function setPortHoldView(mode) {
+  STATE.portHoldView = mode === 'card' ? 'card' : 'table';
+  if (typeof PORT_HOLD_VIEW_KEY !== 'undefined') safeSet(PORT_HOLD_VIEW_KEY, STATE.portHoldView);
+  renderPortfolioCockpit();
 }
 
 function foldAttr(foldId, defaultOpen) {
@@ -423,8 +434,10 @@ function initReaderPrefs() {
   if (savedChk) {
     try { STATE.briefCheckMap = JSON.parse(savedChk) || {}; } catch (_) { STATE.briefCheckMap = {}; }
   }
-  const savedLv = typeof LIST_VIEW_KEY !== 'undefined' ? safeGet(LIST_VIEW_KEY) : 'card';
-  setListViewMode(savedLv === 'table' ? 'table' : 'card', true);
+  const savedLv = typeof LIST_VIEW_KEY !== 'undefined' ? safeGet(LIST_VIEW_KEY) : 'table';
+  setListViewMode(savedLv === 'card' ? 'card' : 'table', true);
+  const savedPhv = typeof PORT_HOLD_VIEW_KEY !== 'undefined' ? safeGet(PORT_HOLD_VIEW_KEY) : 'table';
+  STATE.portHoldView = savedPhv === 'card' ? 'card' : 'table';
 }
 
 function _flushDirtyTab(tab) {
@@ -614,7 +627,7 @@ function switchFundSub(sub) {
     $('supplyGroupSeg').querySelectorAll('[data-supsub]').forEach(b => b.classList.toggle('active', b.dataset.supsub === STATE.fundSub));
   }
   if ($('amtViewSeg')) {
-    $('amtViewSeg').classList.toggle('hidden', STATE.fundSub !== 'topamt');
+    $('amtViewSeg').classList.toggle('hidden', !['topamt', 'zsetf', 'supply', 'rot'].includes(STATE.fundSub));
   }
   if (STATE.fundSub === 'r27time' && typeof renderRing2027 === 'function') {
     renderRing2027();
@@ -1629,29 +1642,27 @@ function renderDiffusionQuick() {
   const list = (STATE.data && STATE.data.dual_engine && STATE.data.dual_engine.sector_diffusion_top) || [];
   if (!list.length) { card.classList.add('hidden'); return; }
   card.classList.remove('hidden');
-  grid.innerHTML = list.slice(0, 5).map(it => {
-    const cnts = it.daily_counts_5d || [];
-    const mx = Math.max(1, ...cnts);
-    const spark = cnts.map(c => `<span class="spark-b" style="height:${Math.max(3, Math.round(c / mx * 18))}px;" title="${c}只"></span>`).join('');
-    const etfSpan = it.etf_code ? ` · <span style="color:var(--brand);cursor:pointer;font-weight:700;" onclick="openEtfRadar('etf','all','${esc(it.etf_code)}')">${esc(it.etf_name)}›</span>` : '';
-    const ldCode = String(it.first_leader_code || '').split('.')[0];
-    const zjCode = String(it.zhongjun_code || '').split('.')[0];
-    const ldHtml = (/^\d{6}$/.test(ldCode) && it.first_leader_name)
-      ? `<b class="clickable-title" style="color:var(--text);text-decoration:underline dotted var(--muted);" onclick="openChartDrawer('${_jsArg(ldCode)}','${_jsArg(it.first_leader_name)}','${_jsArg(it.first_leader_code)}',null)">${esc(it.first_leader_name)}</b>`
-      : `<b>${esc(it.first_leader_name || '—')}</b>`;
-    const zjHtml = (/^\d{6}$/.test(zjCode) && it.zhongjun_name)
-      ? `<b class="clickable-title" style="color:var(--text);text-decoration:underline dotted var(--muted);" onclick="openChartDrawer('${_jsArg(zjCode)}','${_jsArg(it.zhongjun_name)}','${_jsArg(it.zhongjun_code)}',null)">${esc(it.zhongjun_name)}</b>`
-      : `<b>${esc(it.zhongjun_name || '—')}</b>`;
-    return `<div class="diff-card">`
-      + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">`
-      + `<div><b>${esc(it.industry)}</b> ${it.ind_three_red ? '<span class="badge b-up">三线红</span>' : `<span class="sub mono" style="font-size:0.78125rem;">R50:${Math.round(it.ind_rps50 || 0)}</span>`}${etfSpan}</div>`
-      + `<div class="mono up" style="font-weight:800;">${Number(it.slope_5d) >= 0 ? '+' : ''}${Number(it.slope_5d || 0).toFixed(2)}/日 <span class="spark-bars">${spark}</span></div>`
-      + `</div>`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:4px;display:flex;justify-content:space-between;gap:6px;">`
-      + `<span>领头羊 ${ldHtml} → 中军 ${zjHtml}(${it.zhongjun_amt_yi ?? '—'}亿)</span>`
-      + `<span class="mono">5日${it.unique_5d ?? 0}只</span>`
-      + `</div></div>`;
-  }).join('');
+  grid.className = 'clean-tbl-host';
+  grid.innerHTML = `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>扩散行业 / 状态</th><th>5日梯度斜率</th><th>5日触发家数</th><th>领头羊 → 容量中军</th><th>关联ETF</th></tr></thead><tbody>`
+    + list.slice(0, 6).map((it, idx) => {
+      const ldCode = String(it.first_leader_code || '').split('.')[0];
+      const zjCode = String(it.zhongjun_code || '').split('.')[0];
+      const ldHtml = (/^\d{6}$/.test(ldCode) && it.first_leader_name)
+        ? `<b class="clickable-title" onclick="event.stopPropagation();openChartDrawer('${_jsArg(ldCode)}','${_jsArg(it.first_leader_name)}','${_jsArg(it.first_leader_code)}',null)">${esc(it.first_leader_name)}</b>`
+        : `<b>${esc(it.first_leader_name || '—')}</b>`;
+      const zjHtml = (/^\d{6}$/.test(zjCode) && it.zhongjun_name)
+        ? `<b class="clickable-title" onclick="event.stopPropagation();openChartDrawer('${_jsArg(zjCode)}','${_jsArg(it.zhongjun_name)}','${_jsArg(it.zhongjun_code)}',null)">${esc(it.zhongjun_name)}</b>`
+        : `<b>${esc(it.zhongjun_name || '—')}</b>`;
+      return `<tr onclick="openSectorChartDrawer('${_jsArg(it.industry)}')">`
+        + `<td class="mono sub">${idx + 1}</td>`
+        + `<td><b class="tbl-nm">${esc(it.industry)}</b> ${it.ind_three_red ? '<span class="badge b-up">三线红</span>' : `<span class="sub mono">R50:${Math.round(it.ind_rps50 || 0)}</span>`}</td>`
+        + `<td class="mono up"><b>${Number(it.slope_5d) >= 0 ? '+' : ''}${Number(it.slope_5d || 0).toFixed(2)}/日</b></td>`
+        + `<td class="mono">${it.unique_5d ?? 0}只</td>`
+        + `<td>${ldHtml} <span class="sub">→</span> ${zjHtml} <span class="mono sub">(${it.zhongjun_amt_yi ?? '—'}亿)</span></td>`
+        + `<td onclick="event.stopPropagation()">${it.etf_code ? `<button class="chart-btn" onclick="openEtfRadar('etf','all','${esc(it.etf_code)}')">${esc(it.etf_name)} ›</button>` : '<span class="sub">—</span>'}</td>`
+        + `</tr>`;
+    }).join('')
+    + `</tbody></table></div>`;
 }
 
 function setOvMacroTab(tab) {
@@ -1899,34 +1910,48 @@ function renderOverview() {
     ].map(k => `<div class="mkpi" onclick="${k.go}"><div class="mkpi-l"><span>${k.l}</span><span>›</span></div><div class="mkpi-v">${k.v}</div><div class="mkpi-s">${k.s}</div></div>`).join('');
   }
 
-  // 强势行业小黄人 & 行业ETF实战速览
-  const etfTop = (etfRps.rows || []).filter(e => e.three_red || e.first_one_red || e.first_early20 || e.dip_buy).slice(0, 4);
-  const etfFallback = etfTop.length ? etfTop : (etfRps.rows || []).slice(0, 4);
-  const secTop = (secRadar.rows || []).filter(s => s.three_red || s.first_one_red || s.first_early20 || s.one_red_90).slice(0, 4);
-  const secFallback = secTop.length ? secTop : (secRadar.rows || []).slice(0, 4);
+  // 强势行业小黄人 & 行业ETF实战速览（统一清爽对比榜）
+  const etfTop = (etfRps.rows || []).filter(e => e.three_red || e.first_one_red || e.first_early20 || e.dip_buy).slice(0, 5);
+  const etfFallback = etfTop.length ? etfTop : (etfRps.rows || []).slice(0, 5);
+  const secTop = (secRadar.rows || []).filter(s => s.three_red || s.first_one_red || s.first_early20 || s.one_red_90).slice(0, 5);
+  const secFallback = secTop.length ? secTop : (secRadar.rows || []).slice(0, 5);
 
-  const etfQuickHtml = etfFallback.map(e => {
-    const tag0 = (e.tags && e.tags[0]) ? `<span class="badge ${e.three_red ? 'b-up' : (e.first_one_red || e.first_early20 ? 'b-warn' : 'b-brand')}">${esc(e.tags[0])}</span>` : '';
-    const daySpan = e.pct != null ? `<b class="${pCls(e.pct)}" style="margin-right:6px;">${fPct(e.pct)}</b>` : '';
-    return `<div class="mini-row" style="cursor:pointer;" onclick="openEtfRadar('etf','all','${esc(e.code6)}')">`
-      + `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_impulseDot(e)}<b>${esc(e.name)}</b> <span class="sub mono">${e.code6}</span>${tag0}</span>`
-      + `<span class="mono" style="flex-shrink:0;">${daySpan}<span class="sub" style="font-size:0.78125rem;margin-right:5px;">R50:${Math.round(e.rps50 || 0)}</span><span class="${pCls(e.ret20_pct)}" style="font-size:0.78125rem;">20日${fPct(e.ret20_pct)}</span></span>`
-      + `</div>`;
-  }).join('') || '<div class="sub">暂无行业ETF数据</div>';
+  const etfQuickTbl = etfFallback.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>行业ETF / 代码</th><th>信号</th><th>当日</th><th>20日涨跌</th><th>RPS50</th><th>操作</th></tr></thead><tbody>`
+      + etfFallback.map((e, idx) => {
+        const tag0 = (e.tags && e.tags[0]) ? _tagBadge(e.tags[0]) : `<span class="sub">${esc(e.group || 'ETF')}</span>`;
+        return `<tr onclick="openChartDrawer('${_jsArg(e.code6)}','${_jsArg(e.name)}','${_jsArg(e.ts_code || '')}',null)">`
+          + `<td class="mono sub">${idx + 1}</td>`
+          + `<td>${_impulseDot(e)}<b class="tbl-nm">${esc(e.name)}</b> <span class="mono sub">${e.code6}</span></td>`
+          + `<td>${tag0}</td>`
+          + `<td class="mono ${pCls(e.pct)}"><b>${e.pct != null ? fPct(e.pct) : '—'}</b></td>`
+          + `<td class="mono ${pCls(e.ret20_pct)}"><b>${fPct(e.ret20_pct)}</b></td>`
+          + `<td class="mono"><b class="${(e.rps50 || 0) >= 85 ? 'up' : ''}">${Math.round(e.rps50 || 0)}</b></td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openEtfRadar('etf','all','${esc(e.code6)}')">定位 ›</button></td>`
+          + `</tr>`;
+      }).join('') + `</tbody></table></div>`
+    : '<div class="sub">暂无行业ETF数据</div>';
 
-  const secQuickHtml = secFallback.map(s => {
-    const tag0 = (s.tags && s.tags[0]) ? `<span class="badge ${s.three_red ? 'b-up' : (s.first_one_red || s.first_early20 ? 'b-warn' : 'b-brand')}">${esc(s.tags[0])}</span>` : '';
-    const etfSpan = s.etf_name ? `<span class="sub" style="font-size:0.78125rem;">→${esc(s.etf_name)}</span>` : '';
-    return `<div class="mini-row" style="cursor:pointer;" onclick="openEtfRadar('sector','all','${esc(s.industry)}')">`
-      + `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>${esc(s.industry)}</b> ${etfSpan}${tag0}</span>`
-      + `<span class="mono" style="flex-shrink:0;"><b class="${(s.rps50 || 0) >= 90 ? 'up' : ''}">R50:${Math.round(s.rps50 || 0)}</b> <span class="sub" style="font-size:0.78125rem;">/120:${Math.round(s.rps120 || 0)}</span></span>`
-      + `</div>`;
-  }).join('') || '<div class="sub">暂无行业RPS数据</div>';
+  const secQuickTbl = secFallback.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>细分行业</th><th>主信号</th><th>20日涨跌</th><th>RPS 50/120</th><th>关联ETF</th><th>操作</th></tr></thead><tbody>`
+      + secFallback.map((s, idx) => {
+        const tag0 = (s.tags && s.tags[0]) ? _tagBadge(s.tags[0]) : '<span class="sub">观察</span>';
+        return `<tr onclick="openSectorChartDrawer('${_jsArg(s.industry)}')">`
+          + `<td class="mono sub">${idx + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(s.industry)}</b></td>`
+          + `<td>${tag0}</td>`
+          + `<td class="mono ${pCls(s.ret20_pct)}"><b>${fPct(s.ret20_pct)}</b></td>`
+          + `<td class="mono"><b class="${(s.rps50 || 0) >= 90 ? 'up' : ''}">${Math.round(s.rps50 || 0)}</b> / ${Math.round(s.rps120 || 0)}</td>`
+          + `<td class="sub">${s.etf_name ? esc(s.etf_name) : '—'}</td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openEtfRadar('sector','all','${esc(s.industry)}')">定位 ›</button></td>`
+          + `</tr>`;
+      }).join('') + `</tbody></table></div>`
+    : '<div class="sub">暂无行业RPS数据</div>';
 
   if ($('etfQuickCols')) {
     $('etfQuickCols').innerHTML =
-      `<div><div class="eyebrow" style="margin-bottom:6px;">52大行业 ETF 领涨速览（20日涨幅）</div><div class="mini-list">${etfQuickHtml}</div></div>`
-      + `<div><div class="eyebrow" style="margin-bottom:6px;">陶博士行业板块小黄人 / 一线红</div><div class="mini-list">${secQuickHtml}</div></div>`;
+      `<div><div class="eyebrow" style="margin-bottom:6px;">52大行业 ETF 领涨对比榜（20日涨幅）</div>${etfQuickTbl}</div>`
+      + `<div><div class="eyebrow" style="margin-bottom:6px;">陶博士行业板块小黄人 / 一线红对比榜</div>${secQuickTbl}</div>`;
   }
 
   const em = d.elder_market || {};
@@ -1939,45 +1964,49 @@ function renderOverview() {
     $('idxMeta').title = `周潮汐按最近已完整收盘周(${fDate(em.weekly_confirmed_date)})确认防未来函数${formNote}；独立于原6指数(${reg.bull_count ?? '—'}/${reg.valid_indices ?? 6})仓位上限模型`;
     $('idxChart').innerHTML = renderIndexSVG(emIdx);
     const pillsEl = $('idxPills');
-    pillsEl.classList.add('is-elder8');
-    pillsEl.innerHTML = emIdx.map(x => {
-      const c6 = x.code6 || String(x.ts_code || '').split('.')[0];
-      const shortNm = _shortIdxName(x.name, false);
-      const tideCls = x.weekly_tide === 'BULL' ? 'tide-bull' : (x.weekly_tide === 'BEAR' ? 'tide-bear' : 'tide-turn');
-      const cardCls = (x.red_cleared_today || (x.in_value_zone && x.daily_impulse !== 'RED' && x.weekly_tide !== 'BEAR'))
-        ? 'is-vz'
-        : (x.channel_zone === 'OVERBOUGHT' ? 'is-hot' : '');
-      const formDot = (x.has_forming_week && x.weekly_forming_impulse && x.weekly_forming_impulse !== x.weekly_impulse)
-        ? ` <span title="本周盘中/周中预览动力: ${x.weekly_forming_impulse}" style="opacity:0.75;">⇢${x.weekly_forming_impulse === 'GREEN' ? '🟢' : (x.weekly_forming_impulse === 'RED' ? '🔴' : '🔵')}</span>`
-        : '';
-      const subRight = x.red_cleared_today
-        ? '<b style="color:#059669;">双红解除</b>'
-        : (x.fi13_state && x.fi13_state !== 'NEUTRAL' && x.fi13_state !== 'BULL_SYNC' && x.fi13_state !== 'BEAR_SYNC'
-          ? `<span>${esc(String(x.fi13_label || '').replace(/^[^\s]+\s*/, ''))}</span>`
-          : `<span class="mono">${x.atr_pos >= 0 ? '+' : ''}${Number(x.atr_pos || 0).toFixed(1)}ATR</span>`);
-      const tip = `${x.name} (${x.ts_code}) | 已确认周(${fDate(x.weekly_confirmed_date)}): ${x.weekly_tide_label}(${x.weekly_impulse})${x.has_forming_week ? ' / 本周形成中:' + x.weekly_forming_impulse : ''} | 日线动力:${x.daily_impulse} | ${x.fi13_label} | ${x.channel_label} | ${x.action_tag}`;
-      return `<div class="eidx-card ${cardCls} clickable-title" title="${esc(tip)}" onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(x.name || '')}','${_jsArg(x.ts_code || '')}',null)">`
-        + `<div class="eidx-top">`
-        + `<span class="eidx-nm">${_impulseDot({ impulse: x.daily_impulse, triple_screen_buy: x.in_value_zone && x.weekly_tide !== 'BEAR' })}${esc(shortNm)}</span>`
-        + `<span class="eidx-px ${pCls(x.pct_chg)}">${fPct(x.pct_chg)}</span>`
-        + `</div>`
-        + `<div class="eidx-sub">`
-        + `<span class="tide-pill ${tideCls}">周:${esc(x.weekly_tide_label || '—')}${formDot}</span>`
-        + subRight
-        + `</div></div>`;
-    }).join('');
+    pillsEl.className = 'clean-tbl-host';
+    pillsEl.style.marginTop = '10px';
+    pillsEl.innerHTML = `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>宽基指数</th><th>现价 / 当日涨跌</th><th>周线潮汐</th><th>日线动力 & 通道位置</th><th>操作</th></tr></thead><tbody>`
+      + emIdx.map(x => {
+        const c6 = x.code6 || String(x.ts_code || '').split('.')[0];
+        const shortNm = _shortIdxName(x.name, false);
+        const tideCls = x.weekly_tide === 'BULL' ? 'b-up' : (x.weekly_tide === 'BEAR' ? 'b-neu' : 'b-warn');
+        const formDot = (x.has_forming_week && x.weekly_forming_impulse && x.weekly_forming_impulse !== x.weekly_impulse)
+          ? ` ⇢${x.weekly_forming_impulse === 'GREEN' ? '🟢' : (x.weekly_forming_impulse === 'RED' ? '🔴' : '🔵')}`
+          : '';
+        const subRight = x.red_cleared_today
+          ? '<b style="color:#059669;">双红解除</b>'
+          : (x.fi13_state && x.fi13_state !== 'NEUTRAL' && x.fi13_state !== 'BULL_SYNC' && x.fi13_state !== 'BEAR_SYNC'
+            ? `<span>${esc(String(x.fi13_label || '').replace(/^[^\s]+\s*/, ''))}</span>`
+            : `<span class="mono">${x.atr_pos >= 0 ? '+' : ''}${Number(x.atr_pos || 0).toFixed(1)}ATR</span>`);
+        return `<tr onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(x.name || '')}','${_jsArg(x.ts_code || '')}',null)">`
+          + `<td>${_impulseDot({ impulse: x.daily_impulse, triple_screen_buy: x.in_value_zone && x.weekly_tide !== 'BEAR' })}<b class="tbl-nm">${esc(shortNm)}</b> <span class="mono sub">${esc(c6)}</span></td>`
+          + `<td class="mono">${x.close != null ? `<b>${x.close}</b> · ` : ''}<b class="${pCls(x.pct_chg)}">${fPct(x.pct_chg)}</b></td>`
+          + `<td><span class="badge ${tideCls}" style="margin-left:0;">周:${esc(x.weekly_tide_label || '—')}${formDot}</span></td>`
+          + `<td>${subRight} <span class="sub">· ${esc(x.action_tag || x.channel_label || '')}</span></td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(x.name || '')}','${_jsArg(x.ts_code || '')}',null)">📈K线</button></td>`
+          + `</tr>`;
+      }).join('')
+      + `</tbody></table></div>`;
   } else {
     if ($('idxCardTitle')) $('idxCardTitle').textContent = '六大指数 · 涨跌快览';
     $('idxMeta').textContent = `${reg.bull_count ?? '—'}/${reg.valid_indices ?? 6} 多头`;
     $('idxChart').innerHTML = renderIndexSVG(reg.indices || []);
-    $('idxPills').classList.remove('is-elder8');
-    $('idxPills').innerHTML = (reg.indices || []).map(x => {
-      const sc = x.state === '右侧多头' ? 's-bull' : (x.state === '左侧空头' ? 's-bear' : 's-neu');
-      const c6 = String(x.ts_code || '').split('.')[0];
-      return `<div class="idx-chip clickable-title" title="点击查看指数分时与60日K线" onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(x.name || '')}','${_jsArg(x.ts_code || '')}',null)"><span class="n">${esc(String(x.name || '').replace('指数','').replace('指',''))}</span>`
-        + `<span class="p ${pCls(x.pct_chg)}">${x.close ?? '—'}</span>`
-        + `<span class="s ${sc}">${esc(x.state || '—')}</span></div>`;
-    }).join('');
+    $('idxPills').className = 'clean-tbl-host';
+    $('idxPills').style.marginTop = '10px';
+    $('idxPills').innerHTML = `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>指数名称</th><th>最新点位</th><th>当日涨跌</th><th>均线状态</th><th>操作</th></tr></thead><tbody>`
+      + (reg.indices || []).map(x => {
+        const sc = x.state === '右侧多头' ? 'b-up' : (x.state === '左侧空头' ? 'b-neu' : 'b-brand');
+        const c6 = String(x.ts_code || '').split('.')[0];
+        return `<tr onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(x.name || '')}','${_jsArg(x.ts_code || '')}',null)">`
+          + `<td><b class="tbl-nm">${esc(x.name || '')}</b> <span class="mono sub">${esc(c6)}</span></td>`
+          + `<td class="mono"><b>${x.close ?? '—'}</b></td>`
+          + `<td class="mono ${pCls(x.pct_chg)}"><b>${fPct(x.pct_chg)}</b></td>`
+          + `<td><span class="badge ${sc}" style="margin-left:0;">${esc(x.state || '—')}</span></td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(c6)}','${_jsArg(x.name || '')}','${_jsArg(x.ts_code || '')}',null)">📈K线</button></td>`
+          + `</tr>`;
+      }).join('')
+      + `</tbody></table></div>`;
   }
 
   renderCycle30();
@@ -2610,63 +2639,109 @@ function renderSupplyCycle() {
     $('supplyAnnualWrap').innerHTML = `<table class="bt-tbl"><thead><tr><th>年份</th><th>IPO募资(家数)</th><th>现金定增(+资产重组)</th><th>股东净减持</th><th>年度总净供给</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
   }
 
-  // 近期明细切换
+  // 近期明细切换（支持清爽单行对比榜 & 单列详单卡）
   const det = STATE.supplyDetail || 'ipo';
   const detEl = $('supplyDetailList');
   if (!detEl) return;
+  const useTable = STATE.listViewMode !== 'card';
+  detEl.className = useTable ? 'clean-tbl-host' : 'card-grid-2';
   if (det === 'ipo') {
     const list = es.recent_ipos || [];
     if ($('supplyDetailMeta')) $('supplyDetailMeta').textContent = `最新 ${list.length} 只申购/上市新股`;
-    detEl.innerHTML = list.map((x, i) =>
-      `<div class="scard"><div class="scard-body">`
-      + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
-      + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
-      + `<span class="badge b-brand">${esc(x.board)}</span>${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">申购 ${fDate(x.ipo_date)}${x.issue_date ? ' · 上市 ' + fDate(x.issue_date) : ''} · 发行价 ¥${x.price ?? '—'}${x.pe ? ' · PE ' + x.pe + 'x' : ''}</div></div>`
-      + `<div class="sc-right"><div class="sc-amt">${x.funds_yi}亿</div><div class="sub" style="font-size:0.78125rem;">首发募资</div></div></div>`
-      + `<div class="sc-row2"><span class="sub">Tushare 首发数据</span>${qLinks(x.code6, '', x.name)}</div>`
-      + `</div></div>`
-    ).join('') || '<div class="empty">暂无近期IPO记录</div>';
+    detEl.innerHTML = !list.length ? '<div class="empty">暂无近期IPO记录</div>' : (useTable
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>新股名称 / 代码</th><th>板块 / 行业</th><th>申购 / 上市日</th><th>发行价(PE)</th><th>首发募资</th><th>操作</th></tr></thead><tbody>`
+        + list.map((x, i) => `<tr onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">`
+          + `<td class="mono sub">${i + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(x.name)}</b> <span class="mono sub">${x.code6}</span></td>`
+          + `<td><span class="badge b-brand" style="margin-left:0;">${esc(x.board)}</span> <span class="sub">${esc(x.industry || '')}</span></td>`
+          + `<td class="mono sub">${fDate(x.ipo_date)}${x.issue_date ? ' / ' + fDate(x.issue_date) : ''}</td>`
+          + `<td class="mono">¥${x.price ?? '—'}${x.pe ? ` (${x.pe}x)` : ''}</td>`
+          + `<td class="mono"><b>${x.funds_yi}亿</b></td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">📈K线</button></td>`
+          + `</tr>`).join('') + `</tbody></table></div>`
+      : list.map((x, i) =>
+          `<div class="scard"><div class="scard-body">`
+          + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
+          + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
+          + `<span class="badge b-brand">${esc(x.board)}</span>${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
+          + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">申购 ${fDate(x.ipo_date)}${x.issue_date ? ' · 上市 ' + fDate(x.issue_date) : ''} · 发行价 ¥${x.price ?? '—'}${x.pe ? ' · PE ' + x.pe + 'x' : ''}</div></div>`
+          + `<div class="sc-right"><div class="sc-amt">${x.funds_yi}亿</div><div class="sub" style="font-size:0.78125rem;">首发募资</div></div></div>`
+          + `<div class="sc-row2"><span class="sub">Tushare 首发数据</span>${qLinks(x.code6, '', x.name)}</div>`
+          + `</div></div>`
+        ).join(''));
   } else if (det === 'seo') {
     const list = es.recent_seos || [];
     if ($('supplyDetailMeta')) $('supplyDetailMeta').textContent = `最新 ${list.length} 笔定增实施`;
-    detEl.innerHTML = list.map((x, i) =>
-      `<div class="scard"><div class="scard-body">`
-      + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
-      + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
-      + `<span class="badge ${x.is_asset_deal ? 'b-warn' : 'b-purple'}">${esc(x.kind)}</span>${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">发行 ${fDate(x.issue_date)}${x.listing_date ? ' · 上市 ' + fDate(x.listing_date) : ''} · 增发价 ¥${x.price ?? '—'} · ${esc(x.issue_way || '')}</div></div>`
-      + `<div class="sc-right"><div class="sc-amt">${x.funds_yi}亿</div><div class="sub" style="font-size:0.78125rem;">实际募资</div></div></div>`
-      + `<div class="sc-row2"><span class="sub">${x.is_asset_deal ? '非现金换股/购买资产（不计入抽血）' : '现金认购（计入股权供给）'}</span>${qLinks(x.code6, '', x.name)}</div>`
-      + `</div></div>`
-    ).join('') || '<div class="empty">暂无近期定增实施记录</div>';
+    detEl.innerHTML = !list.length ? '<div class="empty">暂无近期定增实施记录</div>' : (useTable
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>公司名称 / 代码</th><th>定增类型 / 行业</th><th>发行 / 上市日</th><th>增发价</th><th>实际募资</th><th>操作</th></tr></thead><tbody>`
+        + list.map((x, i) => `<tr onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">`
+          + `<td class="mono sub">${i + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(x.name)}</b> <span class="mono sub">${x.code6}</span></td>`
+          + `<td><span class="badge ${x.is_asset_deal ? 'b-warn' : 'b-purple'}" style="margin-left:0;">${esc(x.kind)}</span> <span class="sub">${esc(x.industry || '')}</span></td>`
+          + `<td class="mono sub">${fDate(x.issue_date)}${x.listing_date ? ' / ' + fDate(x.listing_date) : ''}</td>`
+          + `<td class="mono">¥${x.price ?? '—'}</td>`
+          + `<td class="mono"><b>${x.funds_yi}亿</b></td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">📈K线</button></td>`
+          + `</tr>`).join('') + `</tbody></table></div>`
+      : list.map((x, i) =>
+          `<div class="scard"><div class="scard-body">`
+          + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
+          + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
+          + `<span class="badge ${x.is_asset_deal ? 'b-warn' : 'b-purple'}">${esc(x.kind)}</span>${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
+          + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">发行 ${fDate(x.issue_date)}${x.listing_date ? ' · 上市 ' + fDate(x.listing_date) : ''} · 增发价 ¥${x.price ?? '—'} · ${esc(x.issue_way || '')}</div></div>`
+          + `<div class="sc-right"><div class="sc-amt">${x.funds_yi}亿</div><div class="sub" style="font-size:0.78125rem;">实际募资</div></div></div>`
+          + `<div class="sc-row2"><span class="sub">${x.is_asset_deal ? '非现金换股/购买资产（不计入抽血）' : '现金认购（计入股权供给）'}</span>${qLinks(x.code6, '', x.name)}</div>`
+          + `</div></div>`
+        ).join(''));
   } else if (det === 'reduce' || det === 'increase') {
     const isInc = det === 'increase';
     const list = isInc ? (es.recent_increases || []) : (es.recent_reduces || []);
     if ($('supplyDetailMeta')) $('supplyDetailMeta').textContent = `近30日重要股东${isInc ? '增持' : '减持'}金额 Top ${list.length}`;
-    detEl.innerHTML = list.map((x, i) =>
-      `<div class="scard"><div class="scard-body">`
-      + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
-      + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
-      + `${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${esc(x.holder_brief || '重要股东')} · 公告 ${fDate(x.latest_date)}</div></div>`
-      + `<div class="sc-right"><div class="sc-amt ${isInc ? 'down' : 'up'}">${x.amount_yi}亿</div><div class="sub mono" style="font-size:0.78125rem;">约占 ${x.ratio_pct}%</div></div></div>`
-      + `<div class="sc-row2"><span class="sub">仅计有价市场交易 · 已去重并剔除无偿划转/可交债过户</span>${qLinks(x.code6, '', x.name)}</div>`
-      + `</div></div>`
-    ).join('') || `<div class="empty">近30日暂无大额${isInc ? '增持' : '减持'}记录</div>`;
+    detEl.innerHTML = !list.length ? `<div class="empty">近30日暂无大额${isInc ? '增持' : '减持'}记录</div>` : (useTable
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>公司名称 / 代码</th><th>所属行业</th><th>股东摘要</th><th>最新公告日</th><th>${isInc ? '增持金额' : '减持金额'} (占股本)</th><th>操作</th></tr></thead><tbody>`
+        + list.map((x, i) => `<tr onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">`
+          + `<td class="mono sub">${i + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(x.name)}</b> <span class="mono sub">${x.code6}</span></td>`
+          + `<td class="sub">${esc(x.industry || '—')}</td>`
+          + `<td class="wrap-cell sub">${esc(x.holder_brief || '重要股东')}</td>`
+          + `<td class="mono sub">${fDate(x.latest_date)}</td>`
+          + `<td class="mono ${isInc ? 'down' : 'up'}"><b>${x.amount_yi}亿</b> (${x.ratio_pct}%)</td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">📈K线</button></td>`
+          + `</tr>`).join('') + `</tbody></table></div>`
+      : list.map((x, i) =>
+          `<div class="scard"><div class="scard-body">`
+          + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
+          + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
+          + `${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
+          + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${esc(x.holder_brief || '重要股东')} · 公告 ${fDate(x.latest_date)}</div></div>`
+          + `<div class="sc-right"><div class="sc-amt ${isInc ? 'down' : 'up'}">${x.amount_yi}亿</div><div class="sub mono" style="font-size:0.78125rem;">约占 ${x.ratio_pct}%</div></div></div>`
+          + `<div class="sc-row2"><span class="sub">仅计有价市场交易 · 已去重并剔除无偿划转/可交债过户</span>${qLinks(x.code6, '', x.name)}</div>`
+          + `</div></div>`
+        ).join(''));
   } else if (det === 'unlock') {
     const list = un.top_30d || [];
     if ($('supplyDetailMeta')) $('supplyDetailMeta').textContent = `未来30天合计解禁 ${un.next_30d_yi ?? 0}亿 (${un.next_30d_stock_count ?? 0}股)`;
-    detEl.innerHTML = list.map((x, i) =>
-      `<div class="scard"><div class="scard-body">`
-      + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
-      + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
-      + `<span class="badge b-warn">${esc(x.share_type || '限售解禁')}</span>${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">解禁日 <b>${fDate(x.float_date)}</b> · 占总股本约 <b class="mono">${x.float_ratio_pct}%</b></div></div>`
-      + `<div class="sc-right"><div class="sc-amt up">${x.est_mv_yi}亿</div><div class="sub" style="font-size:0.78125rem;">估算市值</div></div></div>`
-      + `<div class="sc-row2"><span class="sub">提示：解禁不等于立即减持，警惕高比例首解</span>${qLinks(x.code6, '', x.name)}</div>`
-      + `</div></div>`
-    ).join('') || '<div class="empty">未来30天暂无大额限售解禁</div>';
+    detEl.innerHTML = !list.length ? '<div class="empty">未来30天暂无大额限售解禁</div>' : (useTable
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>公司名称 / 代码</th><th>解禁类型 / 行业</th><th>解禁日期</th><th>占总股本比例</th><th>估算解禁市值</th><th>操作</th></tr></thead><tbody>`
+        + list.map((x, i) => `<tr onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">`
+          + `<td class="mono sub">${i + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(x.name)}</b> <span class="mono sub">${x.code6}</span></td>`
+          + `<td><span class="badge b-warn" style="margin-left:0;">${esc(x.share_type || '限售解禁')}</span> <span class="sub">${esc(x.industry || '')}</span></td>`
+          + `<td class="mono"><b>${fDate(x.float_date)}</b></td>`
+          + `<td class="mono">${x.float_ratio_pct}%</td>`
+          + `<td class="mono up"><b>${x.est_mv_yi}亿</b></td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">📈K线</button></td>`
+          + `</tr>`).join('') + `</tbody></table></div>`
+      : list.map((x, i) =>
+          `<div class="scard"><div class="scard-body">`
+          + `<div class="sc-row1"><div class="sc-left"><span class="sc-rank ${i < 3 ? 'top3' : ''}">${i + 1}</span>`
+          + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(x.code6)}','${_jsArg(x.name)}','${_jsArg(x.ts_code)}',null)">${esc(x.name)}</span><span class="sc-code">${x.code6}</span>`
+          + `<span class="badge b-warn">${esc(x.share_type || '限售解禁')}</span>${x.industry ? `<span class="badge" style="background:var(--surface-2);color:var(--sub);">${esc(x.industry)}</span>` : ''}`
+          + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">解禁日 <b>${fDate(x.float_date)}</b> · 占总股本约 <b class="mono">${x.float_ratio_pct}%</b></div></div>`
+          + `<div class="sc-right"><div class="sc-amt up">${x.est_mv_yi}亿</div><div class="sub" style="font-size:0.78125rem;">估算市值</div></div></div>`
+          + `<div class="sc-row2"><span class="sub">提示：解禁不等于立即减持，警惕高比例首解</span>${qLinks(x.code6, '', x.name)}</div>`
+          + `</div></div>`
+        ).join(''));
   }
 }
 
@@ -2841,6 +2916,31 @@ function renderIndustryEarnings() {
 
   const listEl = $('earnList');
   if (!listEl) return;
+  if (STATE.listViewMode !== 'card') {
+    listEl.className = 'clean-tbl-host';
+    listEl.innerHTML = rows.length
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>申万一级行业</th><th>景气象限</th><th>归母净利YoY</th><th>单季YoY(加速Δ)</th><th>ROE(TTM)</th><th>行业RPS 50/120</th><th>关联ETF</th><th>操作</th></tr></thead><tbody>`
+        + rows.map((r, idx) => {
+          const bCls = r.quad === 'davis' ? 'b-up' : (r.quad === 'inflection' ? 'b-green' : (r.quad === 'valuation' ? 'b-warn' : (r.quad === 'quality' ? 'b-purple' : 'b-brand')));
+          const npDisp = r.np_note ? `${r.np_note}` : fPct(r.np_yoy);
+          const accDisp = r.accel_pp != null ? `${r.accel_pp >= 0 ? '+' : ''}${r.accel_pp}pp` : '—';
+          return `<tr onclick="${r.etf_code ? `openChartDrawer('${_jsArg(r.etf_code)}','${_jsArg(r.etf_name)}','',null)` : `openSectorChartDrawer('${_jsArg(r.industry)}')`}">`
+            + `<td class="mono sub">${idx + 1}</td>`
+            + `<td><b class="tbl-nm">${esc(r.industry)}</b> <span class="sub">(${r.stock_count}家)</span></td>`
+            + `<td><span class="badge ${bCls}" style="margin-left:0;">${esc(r.quad_label)}</span></td>`
+            + `<td class="mono ${pCls(r.np_yoy)}"><b>${esc(npDisp)}</b></td>`
+            + `<td class="mono">${fPct(r.sq_np_yoy)} <span class="${pCls(r.accel_pp)}">(${accDisp})</span></td>`
+            + `<td class="mono">${r.roe_ttm != null ? r.roe_ttm + '%' : '—'}</td>`
+            + `<td class="mono"><b class="${(r.rps50 || 0) >= 80 ? 'up' : ''}">${r.rps50 != null ? Math.round(r.rps50) : '—'}</b> / ${r.rps120 != null ? Math.round(r.rps120) : '—'}</td>`
+            + `<td>${r.etf_code ? `<span>${esc(r.etf_name)} <span class="mono sub">${r.etf_code}</span></span>` : '<span class="sub">—</span>'}</td>`
+            + `<td onclick="event.stopPropagation()">${r.etf_code ? `<button class="chart-btn" onclick="openEtfRadar('etf','all','${esc(r.etf_code)}')">看ETF ›</button>` : `<button class="chart-btn" onclick="openSectorChartDrawer('${_jsArg(r.industry)}')">📈K线</button>`}</td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`
+      : '<div class="empty">当前筛选条件下无匹配行业</div>';
+    return;
+  }
+  listEl.className = 'card-grid-2';
   listEl.innerHTML = rows.map((r, idx) => {
     const qCls = r.quad === 'davis' ? 'davis-card' : (r.quad === 'inflection' ? 'inflection-card' : (r.quad === 'valuation' ? 'valpush-card' : ''));
     const bCls = r.quad === 'davis' ? 'b-up' : (r.quad === 'inflection' ? 'b-green' : (r.quad === 'valuation' ? 'b-warn' : (r.quad === 'quality' ? 'b-purple' : 'b-brand')));
@@ -2901,28 +3001,39 @@ function renderConceptPlates() {
       : '高 RPS 行业集群优先';
   }
   if (useLive) {
-    grid.innerHTML = STATE.liveConcepts.slice(0, 8).map(p => {
-      const leadSpan = p.lead_code
-        ? `<b class="clickable-title" onclick="openChartDrawer('${_jsArg(p.lead_code)}','${_jsArg(p.lead_name || '')}','',null)">${esc(p.lead_name)}</b>`
-        : `<b>${esc(p.lead_name)}</b>`;
-      const sub = p.lead_name
-        ? `领涨 ${leadSpan} <span class="${pCls(p.lead_pct)}">${fPct(p.lead_pct)}</span>`
-        : (p.etf_code ? `ETF <b class="clickable-title" onclick="openChartDrawer('${_jsArg(p.etf_code)}','${_jsArg(p.name + 'ETF')}','',null)">${p.etf_code}</b> <span class="${pCls(p.etf_pct)}">${fPct(p.etf_pct)}</span>` : `${p.count || '—'}只成分股`);
-      return `<div class="plate-card">`
-        + `<div class="plate-top"><span class="plate-name">#${p.rank} ${esc(p.name)}</span><span class="plate-pct ${pCls(p.pct)}">${fPct(p.pct)}</span></div>`
-        + `<div class="plate-sub">${sub}</div>`
-        + `</div>`;
-    }).join('');
+    const liveRows = STATE.liveConcepts.slice(0, 10);
+    grid.innerHTML = liveRows.length
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>热点主线板块</th><th>当日涨跌</th><th>领涨龙头 / 关联ETF</th><th>操作</th></tr></thead><tbody>`
+        + liveRows.map(p => {
+          const leadCode = p.lead_code || p.etf_code || '';
+          const leadName = p.lead_name || (p.etf_code ? (p.name + 'ETF') : '');
+          const subCell = p.lead_name
+            ? `<b>${esc(p.lead_name)}</b> <span class="mono ${pCls(p.lead_pct)}">${fPct(p.lead_pct)}</span>`
+            : (p.etf_code ? `ETF <b class="mono">${esc(p.etf_code)}</b> <span class="mono ${pCls(p.etf_pct)}">${fPct(p.etf_pct)}</span>` : `<span class="sub">${p.count || '—'}只成分股</span>`);
+          return `<tr ${leadCode ? `onclick="openChartDrawer('${_jsArg(leadCode)}','${_jsArg(leadName)}','',null)"` : 'style="cursor:default;"'}>`
+            + `<td class="mono sub">#${p.rank}</td>`
+            + `<td><b class="tbl-nm">${esc(p.name)}</b></td>`
+            + `<td class="mono ${pCls(p.pct)}"><b>${fPct(p.pct)}</b></td>`
+            + `<td>${subCell}</td>`
+            + `<td onclick="event.stopPropagation()">${leadCode ? `<button class="chart-btn" onclick="openChartDrawer('${_jsArg(leadCode)}','${_jsArg(leadName)}','',null)">📈K线</button>` : '<span class="sub">—</span>'}</td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`
+      : '<div class="empty">暂无盘中领涨概念数据</div>';
     return;
   }
-  grid.innerHTML = (d.concept_plates || []).slice(0, 8).map(p => {
-    return `<div class="plate-card">`
-      + `<div class="plate-top"><span class="plate-name">#${p.rank} ${esc(p.name)}</span><span class="plate-pct ${pCls(p.pct)}">${fPct(p.pct)}</span></div>`
-      + (p.etf_code
-        ? `<div class="plate-sub clickable-title" onclick="openChartDrawer('${_jsArg(p.etf_code)}','${_jsArg(p.name + 'ETF')}','',null)">ETF <b>${p.etf_code}</b> <span class="${pCls(p.etf_pct)}">${fPct(p.etf_pct)}</span></div>`
-        : `<div class="plate-sub">${esc(p.hot_tag || '概念主线')}</div>`)
-      + `</div>`;
-  }).join('') || '<div class="empty">暂无概念主线数据</div>';
+  const stRows = (d.concept_plates || []).slice(0, 10);
+  grid.innerHTML = stRows.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>主线集群</th><th>涨跌幅</th><th>关联ETF / 信号</th><th>操作</th></tr></thead><tbody>`
+      + stRows.map(p => `<tr ${p.etf_code ? `onclick="openChartDrawer('${_jsArg(p.etf_code)}','${_jsArg(p.name + 'ETF')}','',null)"` : 'style="cursor:default;"'}>`
+        + `<td class="mono sub">#${p.rank}</td>`
+        + `<td><b class="tbl-nm">${esc(p.name)}</b></td>`
+        + `<td class="mono ${pCls(p.pct)}"><b>${fPct(p.pct)}</b></td>`
+        + `<td>${p.etf_code ? `ETF <b class="mono">${esc(p.etf_code)}</b> <span class="mono ${pCls(p.etf_pct)}">${fPct(p.etf_pct)}</span>` : `<span class="sub">${esc(p.hot_tag || '概念主线')}</span>`}</td>`
+        + `<td onclick="event.stopPropagation()">${p.etf_code ? `<button class="chart-btn" onclick="openChartDrawer('${_jsArg(p.etf_code)}','${_jsArg(p.name + 'ETF')}','',null)">📈K线</button>` : '<span class="sub">—</span>'}</td>`
+        + `</tr>`).join('')
+      + `</tbody></table></div>`
+    : '<div class="empty">暂无概念主线数据</div>';
 }
 
 /* ================= 渲染成交额 Top 10/30（支持盘中实时排行 + 离线五维/唐朝因子融合） ================= */
@@ -3526,7 +3637,7 @@ function renderNationalTeam() {
     ? `<span class="pill">${isFullDayDone ? '已收盘 09:30–15:00' : `⚡ 盘中实况 09:30–${esc(lastPt.tm)}`}</span>`
     : '';
   const pctBadge = (hasPct && lastPt && lastPt.pct != null)
-    ? `<span class="pill ${pCls(lastPt.pct)}">10宽基合成 <b>${fPct(lastPt.pct)}</b></span>`
+    ? `<span class="pill ${pCls(lastPt.pct)}">全宽基(24只)合成 <b>${fPct(lastPt.pct)}</b></span>`
     : '';
   $('ntStatusPills').innerHTML =
     `<span class="pill ${sigCls}">${esc(nt.signal_label || '—')}</span>`
@@ -3581,8 +3692,8 @@ function renderNationalTeam() {
       const liveCallout = `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.6" fill="${lastCol}" stroke="var(--surface)" stroke-width="1.6" />`
         + `<text x="${(lblOnLeft ? lx - 7 : lx + 7).toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="${lblOnLeft ? 'end' : 'start'}" font-size="9.6" font-weight="800" font-family="var(--mono)" fill="${lastCol}">${lastPt.tm} ${fPct(lastPt.pct)}</text>`;
 
-      topSvg = `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="${lastCol}">━ 10大宽基当日合成走势 (${fPct(lastPt.pct)})</text>`
-        + `<text x="${W - padR}" y="14" text-anchor="end" font-size="9.6" fill="var(--sub)">● 红点=国家队异常放量脉冲时刻</text>`
+      topSvg = `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="${lastCol}">━ 全宽基总盘(24只)当日合成走势 (${fPct(lastPt.pct)})</text>`
+        + `<text x="${W - padR}" y="14" text-anchor="end" font-size="9.6" fill="var(--sub)">● 红点=异常放量护盘脉冲时刻</text>`
         + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
         + `<line x1="${padL}" y1="${(topT + topH * 0.25).toFixed(1)}" x2="${W - padR}" y2="${(topT + topH * 0.25).toFixed(1)}" stroke="var(--border)" stroke-width="0.7" stroke-dasharray="2,3" />`
         + `<line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="var(--muted)" stroke-width="1.1" stroke-dasharray="4,3" />`
@@ -3600,7 +3711,7 @@ function renderNationalTeam() {
       yTopAt = v => topT + ((maxCum - v) / maxCum) * topH;
       const cumPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yTopAt(p.cum).toFixed(1)}`).join(' ');
       const cumArea = `${cumPath} L${xAt(n - 1).toFixed(1)},${(topT + topH).toFixed(1)} L${xAt(0).toFixed(1)},${(topT + topH).toFixed(1)} Z`;
-      topSvg = `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="var(--brand)">━ 10大宽基当日累计成交额曲线 (${lastPt.cum.toFixed(1)}亿)</text>`
+      topSvg = `<text x="${padL}" y="14" font-size="10.2" font-weight="700" fill="var(--brand)">━ 全宽基总盘(24只)当日累计成交额曲线 (${lastPt.cum.toFixed(1)}亿)</text>`
         + `<rect x="${padL}" y="${topT}" width="${plotW}" height="${topH}" fill="none" stroke="var(--border)" stroke-width="1" />`
         + `<text x="${padL - 5}" y="${topT + 9}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--brand)">${maxCum.toFixed(0)}亿</text>`
         + `<text x="${padL - 5}" y="${topT + topH}" text-anchor="end" font-size="9.4" font-family="var(--mono)" fill="var(--sub)">0</text>`
@@ -3610,7 +3721,7 @@ function renderNationalTeam() {
     }
 
     // ---- 下栏：当天每分钟成交额连续曲线 + 5分钟均量线 + 异常脉冲高亮针 ----
-    const thresh = Math.max(Number(nt.baseline_med_yi || 0.2) * 3.2, 1.8);
+    const thresh = Math.max(Number(nt.baseline_med_yi || 0.2) * 3.2, 2.5);
     let peakI = 0;
     for (let i = 0; i <= solidAmtEnd; i++) {
       if (i >= 3 && (peakI < 3 || pts[i].amt > pts[peakI].amt)) peakI = i;
@@ -3693,7 +3804,7 @@ function renderNationalTeam() {
       ? `盘中峰值 ${pkPt.tm} (${pkPt.amt.toFixed(2)}亿/分)`
       : `峰值 ${pkPt.tm} (${pkPt.amt.toFixed(2)}亿/分) · 脉冲阈值 ≥${thresh.toFixed(1)}亿/分`;
 
-    chartHost.innerHTML = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="10大宽基ETF当日分时曲线">`
+    chartHost.innerHTML = `<div class="svg-tip-host"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" aria-label="24只全宽基总盘ETF当日分时曲线">`
       + topSvg
       + `<text x="${padL}" y="${botT - 6}" font-size="9.8" font-weight="700" fill="var(--brand)">━ 每分钟合计成交额曲线(亿/分)</text>`
       + `<text x="${padL + 158}" y="${botT - 6}" font-size="9.5" font-weight="700" fill="var(--warn)">━ 5分钟均量</text>`
@@ -3731,7 +3842,7 @@ function renderNationalTeam() {
           const isFormingHere = lastForming && i === n - 1;
           const mult = (p.amt / baseMed).toFixed(1);
           return `<div class="tip-hd"><b>${fDate(nt.trade_date)} ${esc(p.tm)}</b><span>${p.spike ? '🏛️ 护盘脉冲' : (isFormingHere ? '⚡ 当前采集中' : '当日分时')}</span></div>`
-            + (hasPct ? `<div class="tip-row"><span>10宽基合成涨跌</span><b class="${pCls(p.pct)}">${fPct(p.pct)}</b></div>` : '')
+            + (hasPct ? `<div class="tip-row"><span>24宽基合成涨跌</span><b class="${pCls(p.pct)}">${fPct(p.pct)}</b></div>` : '')
             + `<div class="tip-row"><span>该分钟合计成交</span><b class="${p.spike ? 'up' : 'brand'}">${p.amt.toFixed(2)} 亿 (${mult}x常态)</b></div>`
             + `<div class="tip-row"><span>截至该分累计成交</span><b>${p.cum.toFixed(1)} 亿</b></div>`
             + (p.topTxt ? `<div class="tip-note">主力宽基：${esc(p.topTxt)}</div>` : '');
@@ -3743,7 +3854,7 @@ function renderNationalTeam() {
   }
 
   $('ntStatsStrip').innerHTML =
-    `<div class="stat-pill"><span>10宽基当日累计成交</span><b class="mono">${Number(nt.total_amt_yi || 0).toFixed(1)} 亿</b></div>`
+    `<div class="stat-pill"><span>全宽基(24只)当日成交</span><b class="mono">${Number(nt.total_amt_yi || 0).toFixed(1)} 亿</b></div>`
     + `<div class="stat-pill"><span>异常护盘脉冲成交</span><b class="mono up">${Number(nt.pulse_amt_yi || 0).toFixed(1)} 亿</b></div>`
     + `<div class="stat-pill"><span>常态中位 / 分钟</span><b class="mono">${Number(nt.baseline_med_yi || 0).toFixed(2)} 亿</b></div>`;
 
@@ -3761,16 +3872,26 @@ function renderNationalTeam() {
   }).join('') : '<div class="empty" style="padding:14px;">当日未监测到异常放量护盘波次</div>';
 
   const etfs = nt.etfs || [];
-  $('ntEtfMeta').textContent = `${etfs.length} 只核心宽基`;
-  $('ntEtfGrid').innerHTML = etfs.map(e => {
-    const isHot = Number(e.spike_amt_yi || 0) >= 5.0 || Number(e.peak_ratio || 0) >= 15;
-    return `<div class="nt-chip ${isHot ? 'hot' : ''}" style="cursor:pointer;" title="点击查看分时与60日K线" onclick="openChartDrawer('${_jsArg(e.code)}','${_jsArg(e.full_name || e.name)}','',null)">`
-      + `<div class="nt-chip-top"><span class="nt-chip-name">${esc(e.name)}</span><span class="mono ${pCls(e.pct)}" style="font-weight:700;">${fPct(e.pct)}</span></div>`
-      + `<div class="mono" style="font-weight:800;font-size:0.875rem;">${Number(e.total_amt_yi || 0).toFixed(1)}亿</div>`
-      + `<div class="sub" style="font-size:0.75rem;margin-top:2px;">脉冲 ${e.spike_mins || 0}分 / ${Number(e.spike_amt_yi || 0).toFixed(1)}亿</div>`
-      + `<div class="sub" style="font-size:0.75rem;">峰 ${esc(e.peak_time || '-')} (${e.peak_ratio || 0}x)</div>`
-      + `</div>`;
-  }).join('');
+  $('ntEtfMeta').textContent = `${etfs.length} 只核心宽基（覆盖全市场 ~90% 宽基成交）`;
+  $('ntEtfGrid').className = 'clean-tbl-host';
+  $('ntEtfGrid').innerHTML = etfs.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>宽基ETF / 代码</th><th>宽基阵营</th><th>现价</th><th>当日涨跌</th><th>当日成交额</th><th>异常脉冲(分/额)</th><th>盘中峰值(倍数)</th><th>操作</th></tr></thead><tbody>`
+      + etfs.map((e, idx) => {
+        const isHot = Number(e.spike_amt_yi || 0) >= 5.0 || Number(e.peak_ratio || 0) >= 15;
+        return `<tr class="${isHot ? 'row-danger' : ''}" onclick="openChartDrawer('${_jsArg(e.code)}','${_jsArg(e.full_name || e.name)}','',null)">`
+          + `<td class="mono sub">${idx + 1}</td>`
+          + `<td><b class="tbl-nm">${esc(e.full_name || e.name)}</b> <span class="mono sub">${esc(e.code)}</span>${isHot ? ' <span class="badge b-up">⚡强脉冲</span>' : ''}</td>`
+          + `<td><span class="badge b-brand" style="margin-left:0;">${esc(e.group || '宽基')}</span></td>`
+          + `<td class="mono">${e.close != null ? `<b>¥${Number(e.close).toFixed(3)}</b>` : '—'}</td>`
+          + `<td class="mono ${pCls(e.pct)}"><b>${fPct(e.pct)}</b></td>`
+          + `<td class="mono"><b>${Number(e.total_amt_yi || 0).toFixed(2)}亿</b></td>`
+          + `<td class="mono ${e.spike_mins > 0 ? 'up' : 'sub'}">${e.spike_mins || 0}分 / ${Number(e.spike_amt_yi || 0).toFixed(2)}亿</td>`
+          + `<td class="mono sub">${esc(e.peak_time || '—')} (${e.peak_ratio || 0}x)</td>`
+          + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(e.code)}','${_jsArg(e.full_name || e.name)}','',null)">📈K线</button></td>`
+          + `</tr>`;
+      }).join('')
+      + `</tbody></table></div>`
+    : '<div class="empty">暂无宽基 ETF 分时成交明细</div>';
 }
 
 
@@ -3819,6 +3940,32 @@ function renderZsetf() {
   else { list = z.top_inflow_1d || []; }
 
   const maxCard = Math.max(1, ...list.map(x => Math.abs(Number(x[valKey] || 0))));
+  if (STATE.listViewMode !== 'card') {
+    $('zsetfList').className = 'clean-tbl-host';
+    $('zsetfList').innerHTML = list.length
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>ETF名称 / 代码</th><th>类别</th><th>现价 / 当日</th><th>${winLbl}净申购(份额变化)</th><th>5日 / 20日净申购</th><th>最新规模</th><th>操作</th></tr></thead><tbody>`
+        + list.map((r, i) => {
+          const nv = Number(r[valKey] || 0);
+          const cv = Number(r[chgKey] || 0);
+          const catB = r.cat === 'broad' ? `<span class="badge b-brand" style="margin-left:0;">${esc(r.subcat)}</span>`
+            : (r.cat === 'cross_border' ? `<span class="badge b-purple" style="margin-left:0;">跨境</span>`
+            : (r.cat === 'commodity' ? `<span class="badge b-warn" style="margin-left:0;">商品</span>` : `<span class="badge b-neu" style="margin-left:0;">行业主题</span>`));
+          return `<tr onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">`
+            + `<td class="mono sub">${i + 1}</td>`
+            + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${r.code6}</span></td>`
+            + `<td>${catB}</td>`
+            + `<td class="mono"><b>¥${r.close}</b> <span class="${pCls(r.pct)}">(${fPct(r.pct)})</span></td>`
+            + `<td class="mono ${pCls(nv)}"><b>${nv >= 0 ? '+' : ''}${nv.toFixed(2)}亿</b> <span class="sub">(${cv >= 0 ? '+' : ''}${cv.toFixed(2)}%)</span></td>`
+            + `<td class="mono"><span class="${pCls(r.net_5d)}">${r.net_5d >= 0 ? '+' : ''}${r.net_5d}亿</span> / <span class="${pCls(r.net_20d)}">${r.net_20d >= 0 ? '+' : ''}${r.net_20d}亿</span></td>`
+            + `<td class="mono sub">${r.aum_yi}亿</td>`
+            + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">📈K线</button></td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`
+      : '<div class="empty">当前筛选条件下暂无 ETF 记录</div>';
+    return;
+  }
+  $('zsetfList').className = 'card-grid-2';
   $('zsetfList').innerHTML = list.map((r, i) => {
     const nv = Number(r[valKey] || 0);
     const cv = Number(r[chgKey] || 0);
@@ -3857,7 +4004,29 @@ function renderEtfRotation() {
     box.innerHTML = `<b>⚖️ 当期量化轮动建议（${fDate(rot.trade_date)}）</b>${esc(rot.action || '')}<div class="pill-row" style="margin:4px 0 0;">${allocPills}</div>`;
   }
   if (!$('rotList')) return;
-
+  if (STATE.listViewMode !== 'card') {
+    $('rotList').className = 'clean-tbl-host';
+    $('rotList').innerHTML = (rot.rows || []).length
+      ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>大类ETF / 代码</th><th>资产定位</th><th>现价 / 当日</th><th>20日涨跌</th><th>MA20滤网</th><th>R²动量分</th><th>60日ERC底仓权重(波动率)</th><th>操作</th></tr></thead><tbody>`
+        + (rot.rows || []).map((r, idx) => {
+          const maB = r.above_ma20 ? `<span class="badge b-up" style="margin-left:0;">站上MA20</span>` : `<span class="badge b-neu" style="margin-left:0;">跌破MA20</span>`;
+          return `<tr class="${r.qualified ? 'row-ok' : ''}" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">`
+            + `<td class="mono sub">${idx + 1}</td>`
+            + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${r.code6}</span>${r.qualified ? ' <span class="badge b-warn">入选动量池</span>' : ''}</td>`
+            + `<td class="sub">${esc(r.role)}</td>`
+            + `<td class="mono"><b>¥${r.close}</b> <span class="${pCls(r.pct)}">(${fPct(r.pct)})</span></td>`
+            + `<td class="mono ${pCls(r.ret20_pct)}"><b>${fPct(r.ret20_pct)}</b></td>`
+            + `<td>${maB} <span class="mono sub">¥${r.ma20}</span></td>`
+            + `<td class="mono ${pCls(r.mom_score)}"><b>${Number(r.mom_score) > 0 ? '+' : ''}${Number(r.mom_score || 0).toFixed(1)}</b></td>`
+            + `<td class="mono"><b>${r.erc_weight_pct}%</b> <span class="sub">(波动${r.vol60_pct}%)</span></td>`
+            + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','',null)">📈K线</button></td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`
+      : '<div class="empty">暂无全球五大类 ETF 轮动信号</div>';
+    return;
+  }
+  $('rotList').className = 'stock-cards';
   $('rotList').innerHTML = (rot.rows || []).map((r, idx) => {
     const maB = r.above_ma20 ? `<span class="badge b-up">站上MA20</span>` : `<span class="badge" style="background:var(--down-bg);color:var(--down);">跌破MA20</span>`;
     const qB = r.qualified ? `<span class="badge b-warn">入选动量池</span>` : '';
@@ -4203,7 +4372,7 @@ function highlightHoldingCode(code) {
   document.querySelectorAll('.pv-leg-row[data-hcode], .pv-wf-row[data-hcode]').forEach(el => {
     el.classList.toggle('is-active', el.dataset.hcode === c);
   });
-  document.querySelectorAll('.hold-card[data-hcode]').forEach(el => {
+  document.querySelectorAll('.hold-card[data-hcode], .hold-tbl-row[data-hcode]').forEach(el => {
     el.classList.toggle('is-linked-hover', el.dataset.hcode === c);
   });
   const meta = _PORT_HOVER_META[c];
@@ -4220,7 +4389,7 @@ function clearHoldingHighlight() {
   document.querySelectorAll('.pv-arc.is-active, .pv-arc.is-dim').forEach(el => {
     el.classList.remove('is-active', 'is-dim');
   });
-  document.querySelectorAll('.pv-leg-row.is-active, .pv-wf-row.is-active, .hold-card.is-linked-hover').forEach(el => {
+  document.querySelectorAll('.pv-leg-row.is-active, .pv-wf-row.is-active, .hold-card.is-linked-hover, .hold-tbl-row.is-linked-hover').forEach(el => {
     el.classList.remove('is-active', 'is-linked-hover');
   });
   const def = _PORT_HOVER_META.__DEFAULT__;
@@ -4233,7 +4402,7 @@ function clearHoldingHighlight() {
 }
 
 function scrollToHoldingCard(code) {
-  const card = document.querySelector(`.hold-card[data-hcode="${code}"]`);
+  const card = document.querySelector(`.hold-tbl-row[data-hcode="${code}"], .hold-card[data-hcode="${code}"]`);
   if (card) {
     highlightHoldingCode(code);
     try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
@@ -4743,10 +4912,52 @@ function renderPortfolioCockpit() {
     privBundle.morningSlot && privBundle.morningSlot.markdown
   );
 
+  const holdTableRowsHtml = enrichedHoldings.map(({ h, lq, px, cost, qty, dayPct, mv, holdRet, holdPnlYuan }) => {
+    const weightPct = (hasLiveAny && totAsset > 0) ? (mv / totAsset * 100) : Number(h.weight_pct || 0);
+    const effStop = h.effective_stop != null ? Number(h.effective_stop) : (h.hard_stop != null ? Number(h.hard_stop) : null);
+    const stopDist = (effStop != null && px > 0) ? ((px - effStop) / px * 100) : (h.stop_dist_pct != null ? Number(h.stop_dist_pct) : null);
+    const breached = (effStop != null && px > 0) ? (px <= effStop) : !!h.stop_breached;
+    const dist20 = (h.ma20 && px > 0) ? ((px / Number(h.ma20) - 1) * 100) : Number(h.dist_ma20_pct || 0);
+    const pxDec = px < 5 ? 3 : 2;
+    const costDec = cost < 5 ? 3 : 2;
+    const stopDec = (effStop != null && effStop < 5) ? 3 : 2;
+    const isEtf = h.asset_type === 'etf' || /^(51|56|58|15|16)/.test(String(h.code || ''));
+    const stTag = breached
+      ? `<span class="badge b-red-solid" style="margin-left:0;">🚨破止损</span>`
+      : (h.is_effective === false ? `<span class="badge b-warn" style="margin-left:0;">滞留仓</span>` : `<span class="badge b-green" style="margin-left:0;">✅核心仓</span>`);
+    const auditInfo = auditByCode[h.code];
+    const primaryAction = (auditInfo && auditInfo.cmd) || h.note || h.redteam_action || '按计划跟踪';
+    const qtyTxt = qty > 0 ? `${Math.round(qty).toLocaleString()}${isEtf ? '份' : '股'}` : '—';
+    const pnlYuanTxt = holdPnlYuan != null ? `${holdPnlYuan >= 0 ? '+' : ''}${Math.round(holdPnlYuan).toLocaleString()}元` : '';
+    const rowCls = breached ? 'row-danger' : (h.is_effective === false ? 'row-warn' : 'row-ok');
+    return `<tr class="hold-tbl-row ${rowCls}" data-hcode="${esc(h.code)}" onmouseenter="highlightHoldingCode('${_jsArg(h.code)}')" onmouseleave="clearHoldingHighlight()" onclick="openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','${_jsArg(h.ts_code || '')}',${effStop != null ? effStop : 'null'})">`
+      + `<td><b class="tbl-nm">${esc(h.name)}</b> <span class="mono sub">${esc(h.code)}</span></td>`
+      + `<td>${stTag} <span class="sub">${isEtf ? 'ETF轨' : 'S6b'}</span></td>`
+      + `<td class="mono"><b>${weightPct.toFixed(1)}%</b></td>`
+      + `<td class="mono"><b>¥${px.toFixed(pxDec)}</b> <span class="${pCls(dayPct)}">(${dayPct != null ? fPct(dayPct) : '—'})</span></td>`
+      + `<td class="mono sub">¥${cost.toFixed(costDec)} · ${qtyTxt}</td>`
+      + `<td class="mono ${pCls(holdRet)}"><b>${fPct(holdRet)}</b>${pnlYuanTxt ? ` <span class="sub">(${pnlYuanTxt})</span>` : ''}</td>`
+      + `<td class="mono">${effStop != null ? `<b>¥${effStop.toFixed(stopDec)}</b>` : '—'}${stopDist != null ? ` <span class="${pCls(stopDist)}">(${stopDist >= 0 ? '+' : '-'}${Math.abs(stopDist).toFixed(1)}%)</span>` : ''}</td>`
+      + `<td class="mono ${pCls(dist20)}">${dist20 >= 0 ? '+' : ''}${dist20.toFixed(1)}%</td>`
+      + `<td class="wrap-cell md-view">${renderInlineMd(primaryAction)}</td>`
+      + `<td onclick="event.stopPropagation()"><div class="tbl-acts"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','${_jsArg(h.ts_code || '')}',${effStop != null ? effStop : 'null'})">📈K线</button>${_rtBtn(h.code)}</div></td>`
+      + `</tr>`;
+  }).join('');
+
+  const useHoldTable = STATE.portHoldView !== 'card';
+  const holdingsViewHtml = useHoldTable
+    ? `<div class="clean-tbl-wrap" style="margin-bottom:12px;"><table class="clean-list-tbl"><thead><tr><th>标的 / 代码</th><th>状态 / 纪律轨</th><th>仓位</th><th>现价 / 当日</th><th>成本 / 持仓量</th><th>累计盈亏</th><th>生效止损(安全垫)</th><th>偏MA20</th><th>今日主指令</th><th>操作</th></tr></thead><tbody>${holdTableRowsHtml}</tbody></table></div>`
+    : `<div class="hold-grid">${cardsHtml}</div>`;
+
   el.innerHTML = `<div class="port-card">`
-    + `<div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;">`
+    + `<div class="card-hd" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">`
     + `<div class="card-title">🛡️ 实盘五维风控驾驶舱 V2 ${STATE.liveUpdatedAt ? `<span class="live-badge is-brand">⚡实时 ${STATE.liveUpdatedAt}</span>` : ''}${snapMeta ? `<span class="card-meta" style="font-weight:500;">${snapMeta}</span>` : ''}</div>`
-    + `<div style="display:flex;align-items:center;gap:4px;"><button class="mini-action-btn" onclick="refreshHoldingsAndResonanceLive(false)">⚡ 刷新实时价</button>${lockMini}</div>`
+    + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
+    + `<div class="brief-mode-seg" title="切换清爽一行一股对比榜或展开价格标尺详单卡">`
+    + `<button class="brief-mode-btn ${useHoldTable ? 'active' : ''}" type="button" onclick="setPortHoldView('table')">☰ 对比榜</button>`
+    + `<button class="brief-mode-btn ${!useHoldTable ? 'active' : ''}" type="button" onclick="setPortHoldView('card')">🃏 详单卡</button>`
+    + `</div>`
+    + `<button class="mini-action-btn" onclick="refreshHoldingsAndResonanceLive(false)">⚡ 刷新实时价</button>${lockMini}</div>`
     + `</div>`
     + `<div class="stat-strip" style="margin-top:0;margin-bottom:10px;">`
     + `<div class="stat-pill"><span>总资产 / 可用现金</span><b class="mono">¥${(totAsset / 1e4).toFixed(2)}万 / ¥${(avail / 1e4).toFixed(2)}万</b></div>`
@@ -4768,7 +4979,7 @@ function renderPortfolioCockpit() {
         + `<div class="clean-fold-body">${bookCockpitHtml}${trackLegendHtml}</div>`
         + `</details>`
       : '')
-    + `<div class="hold-grid">${cardsHtml}</div>`
+    + holdingsViewHtml
     + distReplayHtml
     + `</div>`;
 }
@@ -5292,25 +5503,30 @@ function renderBoshi() {
       : '';
   }
 
-  // 渲染近 10 日蓄势重现榜
+  // 渲染近 10 日蓄势重现榜（统一清爽对比榜）
   const accumCard = $('accumReappearCard'), accumList = $('accumList');
   const accumRows = dual.accum_reappear_top || [];
   if (accumCard && accumList) {
     if (accumRows.length) {
       accumCard.classList.remove('hidden');
-      if ($('accumMeta')) $('accumMeta').textContent = `Top ${Math.min(8, accumRows.length)} / 共 ${accumRows.length} 只`;
-      accumList.innerHTML = accumRows.slice(0, 8).map((a, idx) => {
-        const aIron = _calcIronSharesLive(a.close, a.ref_stop, a.stop_dist_pct);
-        return `<div class="scard"><div class="scard-body">`
-        + `<div class="sc-row1">`
-        + `<div class="sc-left"><span class="sc-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span><span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(a.code6)}','${_jsArg(a.name)}','',${a.ref_stop != null ? Number(a.ref_stop) : 'null'})">${esc(a.name)}</span><span class="sc-code">${a.code6}</span>${_tangBadge(a)}${_f5dBadge(a)}${_apgarBadge(a)}${a.ind_three_red ? '<span class="badge b-up">🔴行业三线红</span>' : ''}`
-        + `<div class="sub" style="font-size:0.78125rem;margin-top:3px;">${esc(a.industry || '—')} · 10日触发 <b>${a.trigger_count_10d}次</b> · 15日振幅仅 <b>${a.tight15_pct}%</b> ${_vcpVduBadges(a)}</div></div>`
-        + `<div class="sc-right"><div class="sc-amt ${pCls(a.pct_chg)}">¥${a.close ?? '—'}</div><div class="sc-pct sub">蓄势 ${a.accum_score ?? '—'}</div></div>`
-        + `</div>`
-        + _f5dStrip(a)
-        + `<div class="sc-row2"><span>RPS ${Math.round(a.rps50 || 0)}/${Math.round(a.rps120 || 0)} · 止损 ¥${a.ref_stop ?? '—'} · 铁三角 <b class="mono">${aIron.shares}股(${aIron.weightPct}%)</b></span><span style="display:inline-flex;align-items:center;gap:5px;">${_rtBtn(a.code6)}${qLinks(a.code6, '', a.name, a.ref_stop)}</span></div>`
-        + `</div></div>`;
-      }).join('');
+      if ($('accumMeta')) $('accumMeta').textContent = `Top ${Math.min(12, accumRows.length)} / 共 ${accumRows.length} 只`;
+      accumList.className = 'clean-tbl-host';
+      accumList.innerHTML = `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>名称 / 代码</th><th>所属行业</th><th>10日触发 / 15日振幅</th><th>现价 / 当日</th><th>RPS 50/120</th><th>结构止损</th><th>铁三角仓位</th><th>操作</th></tr></thead><tbody>`
+        + accumRows.slice(0, 12).map((a, idx) => {
+          const aIron = _calcIronSharesLive(a.close, a.ref_stop, a.stop_dist_pct, a.code6);
+          return `<tr onclick="openChartDrawer('${_jsArg(a.code6)}','${_jsArg(a.name)}','',${a.ref_stop != null ? Number(a.ref_stop) : 'null'})">`
+            + `<td class="mono sub">${idx + 1}</td>`
+            + `<td><b class="tbl-nm">${esc(a.name)}</b> <span class="mono sub">${a.code6}</span>${_tangBadge(a)}</td>`
+            + `<td class="sub">${esc(a.industry || '—')}${a.ind_three_red ? ' <span class="badge b-up">三线红</span>' : ''}</td>`
+            + `<td class="mono"><b>${a.trigger_count_10d}次</b> / ${a.tight15_pct}%</td>`
+            + `<td class="mono"><b>¥${a.close ?? '—'}</b> <span class="${pCls(a.pct_chg)}">(${fPct(a.pct_chg)})</span></td>`
+            + `<td class="mono"><b>${Math.round(a.rps50 || 0)}</b> / ${Math.round(a.rps120 || 0)}</td>`
+            + `<td class="mono down">¥${a.ref_stop ?? '—'}</td>`
+            + `<td class="mono">${aIron.shares}股 (${aIron.weightPct}%)</td>`
+            + `<td onclick="event.stopPropagation()"><div class="tbl-acts"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(a.code6)}','${_jsArg(a.name)}','',${a.ref_stop != null ? Number(a.ref_stop) : 'null'})">📈K线</button>${_rtBtn(a.code6)}</div></td>`
+            + `</tr>`;
+        }).join('')
+        + `</tbody></table></div>`;
     } else {
       accumCard.classList.add('hidden');
     }
@@ -5480,9 +5696,15 @@ function renderTianjieDefensive() {
   const trapsCard = $('defTrapsCard'), trapsList = $('defTrapsList');
   if (trapsCard && trapsList && tj.excluded_traps && tj.excluded_traps.length) {
     trapsCard.classList.remove('hidden');
-    trapsList.innerHTML = tj.excluded_traps.map(t =>
-      `<div class="trap-item"><b class="clickable-title" title="点击查看分时与60日K线" onclick="openChartDrawer('${_jsArg(t.code6)}','${_jsArg(t.name)}','',null)">⛔ ${esc(t.name)} <span class="mono">${t.code6}</span> 📈</b> <span class="sub">(${esc(t.bait)})</span><div style="margin-top:3px;">${esc(t.reason)}</div></div>`
-    ).join('');
+    trapsList.className = 'clean-tbl-host';
+    trapsList.innerHTML = `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>剔除警示标的 / 代码</th><th>表面高息诱饵</th><th>定性穿透排雷否决原因</th><th>操作</th></tr></thead><tbody>`
+      + tj.excluded_traps.map(t => `<tr class="row-danger" onclick="openChartDrawer('${_jsArg(t.code6)}','${_jsArg(t.name)}','',null)">`
+        + `<td><b class="tbl-nm">⛔ ${esc(t.name)}</b> <span class="mono sub">${esc(t.code6)}</span></td>`
+        + `<td class="mono up">${esc(t.bait)}</td>`
+        + `<td class="wrap-cell">${esc(t.reason)}</td>`
+        + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(t.code6)}','${_jsArg(t.name)}','',null)">📈K线</button></td>`
+        + `</tr>`).join('')
+      + `</tbody></table></div>`;
   }
 
   const bt10Card = $('defBt10yCard'), bt10Wrap = $('defBt10yWrap');
@@ -6546,14 +6768,18 @@ function renderSmartMoney() {
           + `</div></div>`
         : '';
       const listItems = bTab === 'plan' ? (rep.top_plans_30d || []) : (rep.top_executions_30d || []);
-      const cardsHtml = listItems.map((it, idx) =>
-        `<div class="mini-row clickable-title" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">`
-        + `<span><span class="sc-rank ${idx < 3 ? 'top3' : ''}">${idx + 1}</span><b>${esc(it.name)}</b> <span class="sub mono">${esc(it.code6)}</span></span>`
-        + (bTab === 'plan'
-          ? `<span class="mono"><b class="brand" style="color:var(--brand);">拟回购 ${it.plan_yi}亿</b> <span class="sub" style="font-size:0.75rem;">(${fDate(it.ann_date).slice(5)})</span></span>`
-          : `<span class="mono"><b class="up">+${it.delta_yi}亿</b> <span class="sub" style="font-size:0.75rem;">(累${it.cum_yi}亿·${fDate(it.date).slice(5)})</span></span>`)
-        + `</div>`
-      ).join('') || '<div class="empty">近30日暂无记录</div>';
+      const tblHtml = listItems.length
+        ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>#</th><th>公司名称 / 代码</th><th>${bTab === 'plan' ? '拟回购金额上限' : '本期实施回血额'}</th><th>${bTab === 'plan' ? '预案状态' : '累计已回购'}</th><th>公告日期</th><th>操作</th></tr></thead><tbody>`
+          + listItems.map((it, idx) => `<tr onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">`
+            + `<td class="mono sub">${idx + 1}</td>`
+            + `<td><b class="tbl-nm">${esc(it.name)}</b> <span class="mono sub">${esc(it.code6)}</span></td>`
+            + (bTab === 'plan'
+              ? `<td class="mono" style="color:var(--brand);"><b>拟回购 ${it.plan_yi}亿</b></td><td class="sub">新增预案</td><td class="mono sub">${fDate(it.ann_date)}</td>`
+              : `<td class="mono up"><b>+${it.delta_yi}亿</b></td><td class="mono">${it.cum_yi}亿</td><td class="mono sub">${fDate(it.date)}</td>`)
+            + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">📈K线</button></td>`
+            + `</tr>`).join('')
+          + `</tbody></table></div>`
+        : '<div class="empty">近30日暂无记录</div>';
 
       repEl.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:6px;">`
         + `<div class="card-title">♻️ 上市公司回购真金回血（相邻进度差分去重） <span class="card-meta">公告截至 ${fDate(rep.as_of_date)}</span></div>`
@@ -6562,7 +6788,7 @@ function renderSmartMoney() {
         + `<button class="brief-mode-btn ${bTab === 'plan' ? 'active' : ''}" onclick="setSmBuybackTab('plan')">近30日新增预案 (${rep.planned_30d_yi}亿)</button>`
         + `</div></div>`
         + offsetStrip
-        + `<div class="card-grid-2">${cardsHtml}</div>`
+        + tblHtml
         + `<div class="sub" style="font-size:0.78125rem;margin-top:7px;">📌 ${esc(rep.note || '')}</div>`;
     } else {
       repEl.innerHTML = '<div class="empty">暂无股份回购数据</div>';
@@ -6831,7 +7057,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=28').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=29').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {

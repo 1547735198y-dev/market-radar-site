@@ -1232,51 +1232,47 @@ function renderWatchlistCard() {
   if (!el) return;
   const list = STATE.watchlist || [];
   const showForm = !!STATE.watchFormOpen;
-  const itemsHtml = list.length ? list.map(w => {
-    const lq = STATE.liveQuotes[w.code6];
-    const dispName = (w.name && w.name !== w.code6) ? w.name : ((lq && lq.name) || w.code6);
-    if (lq && lq.name && w.name === w.code6) { w.name = lq.name; _saveWatchlist(); }
-    const px = lq ? lq.price : null;
-    const pct = lq ? lq.pct : null;
-    const dec = (px != null && px < 5) ? 3 : 2;
+  const itemsHtml = list.length
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>标的 / 代码</th><th>预警状态</th><th>实时价 / 涨跌</th><th>目标低吸价</th><th>突破中轴价</th><th>止损警报价</th><th>操作</th></tr></thead><tbody>`
+      + list.map(w => {
+        const lq = STATE.liveQuotes[w.code6];
+        const dispName = (w.name && w.name !== w.code6) ? w.name : ((lq && lq.name) || w.code6);
+        if (lq && lq.name && w.name === w.code6) { w.name = lq.name; _saveWatchlist(); }
+        const px = lq ? lq.price : null;
+        const pct = lq ? lq.pct : null;
+        const dec = (px != null && px < 5) ? 3 : 2;
 
-    const hitStop = px != null && w.stopPrice != null && px <= Number(w.stopPrice);
-    const hitPivot = !hitStop && px != null && w.pivotPrice != null && px >= Number(w.pivotPrice) && px <= Number(w.pivotPrice) * 1.045;
-    const hitBuy = !hitStop && !hitPivot && px != null && w.buyPrice != null && px <= Number(w.buyPrice);
-    const cls = hitStop ? 'hit-stop' : ((hitPivot || hitBuy) ? 'hit-buy' : '');
+        const hitStop = px != null && w.stopPrice != null && px <= Number(w.stopPrice);
+        const hitPivot = !hitStop && px != null && w.pivotPrice != null && px >= Number(w.pivotPrice) && px <= Number(w.pivotPrice) * 1.045;
+        const hitBuy = !hitStop && !hitPivot && px != null && w.buyPrice != null && px <= Number(w.buyPrice);
+        const rowCls = hitStop ? 'row-danger' : ((hitPivot || hitBuy) ? 'row-ok' : '');
 
-    let targetTxt = '';
-    if (w.pivotPrice != null) {
-      const distP = px != null ? ((px / Number(w.pivotPrice) - 1) * 100) : null;
-      targetTxt += `中轴 <b>¥${w.pivotPrice}</b>` + (distP != null ? ` (<b class="${pCls(distP)}">${distP >= 0 ? '+' : ''}${distP.toFixed(1)}%</b>)` : '');
-    }
-    if (w.buyPrice != null) {
-      const distBuy = px != null ? ((px / Number(w.buyPrice) - 1) * 100) : null;
-      targetTxt += (targetTxt ? ' · ' : '') + `低吸 <b>¥${w.buyPrice}</b>` + (distBuy != null ? ` (<b class="${pCls(distBuy)}">${distBuy >= 0 ? '+' : ''}${distBuy.toFixed(1)}%</b>)` : '');
-    }
-    if (w.stopPrice != null) {
-      const distStop = px != null ? ((px / Number(w.stopPrice) - 1) * 100) : null;
-      targetTxt += (targetTxt ? ' · ' : '') + `止损 <b>¥${w.stopPrice}</b>` + (distStop != null ? ` (<b class="${pCls(distStop)}">${distStop >= 0 ? '+' : ''}${distStop.toFixed(1)}%</b>)` : '');
-    }
-    const statusBadge = hitStop
-      ? '<span class="badge b-red-solid">🛑破止损</span>'
-      : (hitPivot ? '<span class="badge b-purple">🚀突破中轴</span>' : (hitBuy ? '<span class="badge b-green">🎯到低吸区</span>' : ''));
+        const fmtDist = ref => {
+          if (ref == null) return '<span class="sub">—</span>';
+          const dist = px != null ? ((px / Number(ref) - 1) * 100) : null;
+          return `<span class="mono"><b>¥${ref}</b>${dist != null ? ` <span class="${pCls(dist)}">(${dist >= 0 ? '+' : ''}${dist.toFixed(1)}%)</span>` : ''}</span>`;
+        };
+        const statusBadge = hitStop
+          ? '<span class="badge b-red-solid" style="margin-left:0;">🛑破止损</span>'
+          : (hitPivot ? '<span class="badge b-purple" style="margin-left:0;">🚀突破中轴</span>'
+            : (hitBuy ? '<span class="badge b-green" style="margin-left:0;">🎯到低吸区</span>' : '<span class="sub">盯盘中</span>'));
 
-    return `<div class="watch-item ${cls}">`
-      + `<div class="hold-top">`
-      + `<div class="clickable-title" onclick="openChartDrawer('${_jsArg(w.code6)}','${_jsArg(dispName)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})">`
-      + `<b>${esc(dispName)}</b> <span class="sub mono">${esc(w.code6)}</span> ${statusBadge}</div>`
-      + `<div class="mono ${pCls(pct)}" style="font-weight:800;flex-shrink:0;">${px != null ? `¥${px.toFixed(dec)} (${fPct(pct)})` : '等待刷新…'}</div>`
-      + `</div>`
-      + `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;font-size:0.78125rem;">`
-      + `<span class="sub mono">${targetTxt || '未设目标/止损价（点“编辑”设定）'}</span>`
-      + `<span style="display:inline-flex;gap:4px;flex-shrink:0;">`
-      + `<button class="chart-btn" onclick="openChartDrawer('${_jsArg(w.code6)}','${_jsArg(dispName)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})">📈图</button>`
-      + `<button class="chart-btn" onclick="editWatchTargets('${_jsArg(w.code6)}')">编辑</button>`
-      + `<button class="chart-btn" onclick="removeWatchItem('${_jsArg(w.code6)}')">✕</button>`
-      + `</span></div>`
-      + `</div>`;
-  }).join('') : '';
+        return `<tr class="${rowCls}" onclick="openChartDrawer('${_jsArg(w.code6)}','${_jsArg(dispName)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})">`
+          + `<td><b class="tbl-nm">${esc(dispName)}</b> <span class="sub mono">${esc(w.code6)}</span></td>`
+          + `<td>${statusBadge}</td>`
+          + `<td class="mono ${pCls(pct)}"><b>${px != null ? `¥${px.toFixed(dec)} (${fPct(pct)})` : '等待刷新…'}</b></td>`
+          + `<td>${fmtDist(w.buyPrice)}</td>`
+          + `<td>${fmtDist(w.pivotPrice)}</td>`
+          + `<td>${fmtDist(w.stopPrice)}</td>`
+          + `<td onclick="event.stopPropagation()"><div class="tbl-acts">`
+          + `<button class="chart-btn" onclick="openChartDrawer('${_jsArg(w.code6)}','${_jsArg(dispName)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})">📈K线</button>`
+          + `<button class="chart-btn" onclick="editWatchTargets('${_jsArg(w.code6)}')">编辑</button>`
+          + `<button class="chart-btn" onclick="removeWatchItem('${_jsArg(w.code6)}')">✕</button>`
+          + `</div></td>`
+          + `</tr>`;
+      }).join('')
+      + `</tbody></table></div>`
+    : '';
 
   const formHtml = showForm
     ? `<div class="watch-form">`
@@ -1297,7 +1293,7 @@ function renderWatchlistCard() {
     + `</div>`
     + `</div>`
     + formHtml
-    + (list.length ? `<div class="watch-grid">${itemsHtml}</div>` : '')
+    + (list.length ? `<div class="clean-tbl-host">${itemsHtml}</div>` : '')
     + `</div>`;
 }
 

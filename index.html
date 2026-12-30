@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
 <script>(function(){try{localStorage.removeItem('radar_font_scale_v1');document.documentElement.style.fontSize='16px';var rpx=parseInt(localStorage.getItem('radar_reader_px_v1'),10);if(rpx>=14&&rpx<=24){document.documentElement.style.setProperty('--reader-font-size',rpx+'px');}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=28" />
+<link rel="stylesheet" href="./assets/styles.css?v=29" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -163,7 +163,7 @@
           <div class="card-title">市场热点主线与关联 ETF</div>
           <span class="card-meta" id="plateModeCtrl">高 RPS 行业集群优先</span>
         </div>
-        <div class="plate-grid" id="plateGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));"></div>
+        <div class="clean-tbl-host" id="plateGrid"></div>
       </div>
     </div>
 
@@ -236,9 +236,9 @@
         <button class="sub-tab" data-ksub="attack" onclick="switchPicksSub('attack')">🚀 进攻选股 (A/B双轨)</button>
         <button class="sub-tab" data-ksub="defense" onclick="switchPicksSub('defense')">🛡️ 防守底仓 (天阶 & L1)</button>
       </div>
-      <div class="view-mode-seg" id="listViewSeg" title="切换精选3层大字卡或一行一股极简对比清单">
-        <button class="view-mode-btn active" data-vmode="card" onclick="setListViewMode('card')">🃏 大字卡</button>
-        <button class="view-mode-btn" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
+      <div class="view-mode-seg" id="listViewSeg" title="切换一行一股清爽对比榜或单列详单卡">
+        <button class="view-mode-btn active" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
+        <button class="view-mode-btn" data-vmode="card" onclick="setListViewMode('card')">🃏 详单卡</button>
       </div>
     </div>
 
@@ -455,29 +455,29 @@
         <button class="sub-tab" data-fsub="smart">🧭 杠杆与聪明钱</button>
         <button class="sub-tab" data-fsub="supply">📊 供给 & 全球轮动</button>
       </div>
-      <div class="view-mode-seg hidden" id="amtViewSeg" title="切换卡片或极简对比榜">
-        <button class="view-mode-btn active" data-vmode="card" onclick="setListViewMode('card')">🃏 大字卡</button>
-        <button class="view-mode-btn" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
+      <div class="view-mode-seg" id="amtViewSeg" title="切换一行一股清爽对比榜或单列详单卡">
+        <button class="view-mode-btn active" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
+        <button class="view-mode-btn" data-vmode="card" onclick="setListViewMode('card')">🃏 详单卡</button>
       </div>
     </div>
 
-    <!-- 4.1 国家队分时脉冲 & ZSETF 份额申赎 -->
+    <!-- 4.1 全宽基总盘(24只)分时脉冲 & ZSETF 份额申赎 -->
     <div id="fund-group-nt">
       <div class="pill-sub-bar" id="ntGroupSeg">
-        <button class="pill-sub-btn active" data-ntsub="nt" onclick="switchFundSub('nt')">⚡ 10大宽基当日分时脉冲</button>
-        <button class="pill-sub-btn" data-ntsub="zsetf" onclick="switchFundSub('zsetf')">🌊 全市场ETF净申购雷达</button>
+        <button class="pill-sub-btn active" data-ntsub="nt" onclick="switchFundSub('nt')">🌊 全宽基总盘(24只)分时曲线</button>
+        <button class="pill-sub-btn" data-ntsub="zsetf" onclick="switchFundSub('zsetf')">📊 全市场ETF净申购雷达</button>
       </div>
 
       <div id="fund-panel-nt">
         <div class="card">
           <div class="card-hd" style="flex-wrap:wrap;gap:8px;">
-            <div class="card-title">🏛️ 国家队 / 宽基 ETF 当日分时曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
+            <div class="card-title">🌊 全宽基总盘（24只）当日分时曲线 <span class="card-meta" id="ntCurveSubMeta">移动光标查看每分钟明细</span></div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <div class="brief-mode-seg" id="ntAxisSeg" title="切换放大已开盘时段或标准全天 09:30-15:00 分时坐标">
                 <button class="brief-mode-btn active" data-ntax="zoom" type="button" onclick="setNtAxisMode('zoom')">🔍 盘中放大</button>
                 <button class="brief-mode-btn" data-ntax="full" type="button" onclick="setNtAxisMode('full')">🕒 全天坐标</button>
               </div>
-              <button class="mini-action-btn" id="ntRefreshBtn" title="直连拉取最新10大宽基当日分时曲线">⟳ 盘中直连分时</button>
+              <button class="mini-action-btn" id="ntRefreshBtn" title="直连拉取最新24只全宽基总盘当日分时曲线">⟳ 盘中直连分时</button>
             </div>
           </div>
           <div class="pill-row" id="ntStatusPills" style="margin-bottom:8px;"></div>
@@ -493,10 +493,10 @@
         </div>
         <div class="card">
           <div class="card-hd">
-            <div class="card-title">🧱 10 大标配宽基 ETF 分时成交体检</div>
-            <span class="card-meta" id="ntEtfMeta">按成交额排序</span>
+            <div class="card-title">🧱 全宽基总盘（24只）分时成交对比榜</div>
+            <span class="card-meta" id="ntEtfMeta">按当日成交额排序</span>
           </div>
-          <div class="nt-grid" id="ntEtfGrid"></div>
+          <div class="clean-tbl-host" id="ntEtfGrid"></div>
         </div>
       </div>
 
@@ -700,11 +700,11 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=28"></script>
-<script src="./assets/features.js?v=28"></script>
-<script src="./assets/vaults.js?v=28"></script>
-<script src="./assets/ring2027.js?v=28"></script>
-<script src="./assets/corpus_sy.js?v=28"></script>
-<script src="./assets/render.js?v=28"></script>
+<script src="./assets/live.js?v=29"></script>
+<script src="./assets/features.js?v=29"></script>
+<script src="./assets/vaults.js?v=29"></script>
+<script src="./assets/ring2027.js?v=29"></script>
+<script src="./assets/corpus_sy.js?v=29"></script>
+<script src="./assets/render.js?v=29"></script>
 </body>
 </html>
