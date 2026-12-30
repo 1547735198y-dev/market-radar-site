@@ -1,16 +1,17 @@
-/* A股复盘雷达 PWA Service Worker v27 — V10 五大黄金工作区、双栏简报阅读器与K线十字准线 */
-const CACHE_NAME = 'market-radar-pwa-v27';
+/* A股复盘雷达 PWA Service Worker v28 — V10 五大工作区 + 真股东回报排雷舱 + 8291条大师语料全文检索舱 */
+const CACHE_NAME = 'market-radar-pwa-v28';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=27',
-  './assets/live.js?v=27',
-  './assets/features.js?v=27',
-  './assets/vaults.js?v=27',
-  './assets/ring2027.js?v=27',
-  './assets/render.js?v=27',
+  './assets/styles.css?v=28',
+  './assets/live.js?v=28',
+  './assets/features.js?v=28',
+  './assets/vaults.js?v=28',
+  './assets/ring2027.js?v=28',
+  './assets/corpus_sy.js?v=28',
+  './assets/render.js?v=28',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

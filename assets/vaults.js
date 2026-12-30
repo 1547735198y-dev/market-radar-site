@@ -6,6 +6,7 @@ const VAULT_CACHE = {
   corpusSentiment: null,
   forensics: null,
   redteam200: null,
+  masterCorpus: null,
   inflight: {},
   ovSentExpanded: false,
   forensicsTab: 'cf',       // cf | fp | lt33
@@ -47,7 +48,7 @@ async function _fetchVaultJson(key, relPath, encryptedPrivate) {
   if (VAULT_CACHE.inflight[key]) return VAULT_CACHE.inflight[key];
   const p = (async () => {
     try {
-      const res = await fetch(relPath + '?v=20');
+      const res = await fetch(relPath + '?v=28');
       if (!res || !res.ok) return null;
       const raw = await res.json();
       if (encryptedPrivate && raw && raw.encrypted) {
@@ -99,9 +100,16 @@ async function ensureRedteam200Vault() {
   return v;
 }
 
+async function ensureMasterCorpusVault() {
+  if (window.__MASTER_CORPUS__) return window.__MASTER_CORPUS__;
+  if (typeof isPrivateLocked === 'function' && isPrivateLocked()) return null;
+  return await _fetchVaultJson('masterCorpus', './data/vault_master_corpus.json', true);
+}
+
 function clearPrivateVaultCaches() {
   VAULT_CACHE.forensics = null;
   VAULT_CACHE.redteam200 = null;
+  VAULT_CACHE.masterCorpus = null;
 }
 
 /* ================= 1. Tab 1：十年语料情绪温度计 & 弱势股/FTD 精简条 ================= */

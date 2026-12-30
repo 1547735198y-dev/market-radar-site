@@ -864,10 +864,20 @@ function renderGlobalSearchList() {
         px: null, pct: null, stop: null, badges: ['⚡ 全A直连查询'], prio: 50
       }];
     } else {
-      listEl.innerHTML = `<div class="empty" style="padding:24px 12px;">未找到匹配的标的或板块，可直接输入任意 6 位股票/ETF代码回车看图</div>`;
+      const mcJumpEmpty = (STATE.cmdkKw && typeof jumpToMasterCorpusSearch === 'function')
+        ? `<div style="margin-top:10px;"><button class="mini-action-btn" type="button" style="padding:7px 14px;" onclick="jumpToMasterCorpusSearch('${_jsArg(STATE.cmdkKw)}')">📚 去 8,291 条大师与公众号语料库全文检索「${esc(STATE.cmdkKw)}」›</button></div>`
+        : '';
+      listEl.innerHTML = `<div class="empty" style="padding:24px 12px;">未找到匹配的标的或板块，可直接输入任意 6 位股票/ETF代码回车看图${mcJumpEmpty}</div>`;
       return;
     }
   }
+
+  const mcJumpBar = (STATE.cmdkKw && typeof jumpToMasterCorpusSearch === 'function')
+    ? `<div class="cmdk-row" onclick="jumpToMasterCorpusSearch('${_jsArg(STATE.cmdkKw)}')" style="border-top:1px dashed var(--line);background:var(--bg-soft,rgba(37,99,235,0.05));">`
+      + `<div class="cmdk-row-main"><div class="cmdk-row-title"><b>📚 在 8,291 条全流派大师与公众号语料中全文检索「${esc(STATE.cmdkKw)}」</b><span class="cmdk-tag">含T+20事后验证</span></div>`
+      + `<div class="cmdk-row-sub">覆盖陶博士 / 博士之路 / 爱在冰川 / 小怪兽 / 老党 / 重远 / 飞书五师 / 西方五宗师 / 八大赛道</div></div>`
+      + `<div class="cmdk-row-act"><span class="cmdk-enter">搜语料 ›</span></div></div>`
+    : '';
 
   listEl.innerHTML = _CMDK_RESULTS.map((it, i) => {
     const hasRt = !!(it.code6 && STATE.redteamMap && STATE.redteamMap[it.code6]);
@@ -887,7 +897,7 @@ function renderGlobalSearchList() {
       + `<span class="cmdk-enter">看图 ↵</span>`
       + `</div>`
       + `</div>`;
-  }).join('');
+  }).join('') + mcJumpBar;
 }
 
 function _loadScriptAsync(src) {
@@ -5407,14 +5417,18 @@ function renderTianjieDefensive() {
     if (STATE.listViewMode === 'table') {
       listEl.className = 'clean-tbl-host';
       listEl.innerHTML = rows.length
-        ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>档位</th><th>名称 / 代码</th><th>行业</th><th>预期股息</th><th>PE / PB</th><th>扣非ROE</th><th>建议权重</th><th>操作</th></tr></thead><tbody>`
+        ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>档位</th><th>名称 / 代码</th><th>行业</th><th>预期股息</th><th>真·净回报</th><th>PE / PB</th><th>扣非ROE</th><th>建议权重</th><th>操作</th></tr></thead><tbody>`
           + rows.map(r => {
             const lq = STATE.liveQuotes && STATE.liveQuotes[r.code6];
+            const syCell = r.true_sy_pct != null
+              ? `<span class="mono ${r.true_sy_pct >= 4.0 ? 'up' : (r.true_sy_pct < 2.0 ? 'down' : '')}"><b>${Number(r.true_sy_pct).toFixed(2)}%</b></span>${r.is_cannibal ? ' 🦁' : (r.dilution_pct >= 2.0 || (r.delta_org_3y_pct || 0) >= 10 ? ' ⚠️' : '')}`
+              : '—';
             return `<tr onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code || '')}',null)">`
               + `<td><span class="badge ${r.tier === 'A' ? 'b-purple' : 'b-brand'}" style="margin-left:0;">${esc(r.tier_rank)}</span></td>`
               + `<td><b class="tbl-nm">${esc(r.name)}</b> <span class="mono sub">${r.code6}</span>${lq ? ` <span class="mono ${pCls(lq.pct)}">¥${Number(lq.price).toFixed(2)}</span>` : ''}</td>`
               + `<td class="sub">${esc(r.industry)}</td>`
               + `<td class="mono up"><b>${Number(r.exp_div_pct || 0).toFixed(2)}%</b></td>`
+              + `<td>${syCell}</td>`
               + `<td class="mono">${r.pe_ttm}x / ${r.pb}x</td>`
               + `<td class="mono">${r.core_roe_pct}%</td>`
               + `<td class="mono"><b>${r.weight_pct}%</b></td>`
@@ -5431,12 +5445,13 @@ function renderTianjieDefensive() {
         const livePxSpan = lq
           ? `<span class="mono">现价 <b class="${pCls(lq.pct)}">¥${Number(lq.price).toFixed(2)} (${fPct(lq.pct)})</b> · </span>`
           : '';
+        const syBadge = (typeof formatTop16TrueSyBadge === 'function') ? formatTop16TrueSyBadge(r) : '';
         return `<div class="scard scard-clean ${r.tier === 'A' ? 'resonance' : ''}"><div class="scard-body">`
           + `<div class="sc-row1">`
           + `<div class="sc-left">`
           + `<span class="badge ${tCls}" style="margin-left:0;margin-right:4px;">${esc(r.tier_rank)}</span>`
           + `<span class="sc-name clickable-title" onclick="openChartDrawer('${_jsArg(r.code6)}','${_jsArg(r.name)}','${_jsArg(r.ts_code || '')}',null)">${esc(r.name)}</span><span class="sc-code">${r.code6}</span>`
-          + `<span class="badge b-green">🟢唐朝净白</span>`
+          + `<span class="badge b-green">🟢唐朝净白</span>${syBadge}`
           + `<div class="sub" style="font-size:0.84375rem;margin-top:4px;">${esc(r.industry)} · ${esc(r.grade)} · 建议权重 <b class="mono">${r.weight_pct}%</b></div>`
           + `</div>`
           + `<div class="sc-right"><div class="sc-amt up">${Number(r.exp_div_pct || 0).toFixed(2)}%</div><div class="sc-pct sub">预期股息</div></div>`
@@ -5444,13 +5459,17 @@ function renderTianjieDefensive() {
           + `<div class="zt-kv" style="margin:8px 0 6px;">`
           + `<div><span>PE / PB</span><b class="mono">${r.pe_ttm}x / ${r.pb}x</b></div>`
           + `<div><span>扣非 ROE</span><b class="mono">${r.core_roe_pct}%</b></div>`
-          + `<div><span>静态股息</span><b class="mono">${r.static_dv_pct}%</b></div>`
+          + `<div><span>真·净回报</span><b class="mono ${r.true_sy_pct != null && r.true_sy_pct < 2.0 ? 'down' : 'up'}">${r.true_sy_pct != null ? r.true_sy_pct + '%' : (r.static_dv_pct + '%')}</b></div>`
           + `</div>`
           + `<div class="sub" style="font-size:0.84375rem;line-height:1.5;margin-bottom:6px;">💎 ${esc(r.thesis)}</div>`
           + `<div class="sc-row2"><span class="sub">${livePxSpan}非银 +30% 止盈轮换 · 银行 ≥5% 豁免</span><span style="display:inline-flex;align-items:center;gap:5px;">${_rtBtn(r.code6)}${qLinks(r.code6, '', r.name)}</span></div>`
           + `</div></div>`;
       }).join('') || '<div class="empty">无匹配的防守底仓标的</div>';
     }
+  }
+
+  if (typeof renderTrueShareholderYieldCard === 'function') {
+    renderTrueShareholderYieldCard(tj);
   }
 
   const trapsCard = $('defTrapsCard'), trapsList = $('defTrapsList');
@@ -6076,6 +6095,9 @@ function _pickDefaultBriefSlot(slots, sched) {
 }
 
 function renderBriefs() {
+  if (typeof MC_STATE !== 'undefined' && MC_STATE.workspace === 'corpus' && typeof renderMasterCorpusStage === 'function') {
+    renderMasterCorpusStage();
+  }
   const b = STATE.briefs || {};
   const sched = getEffectiveBriefSchedule(b);
   const slots = b.slots || {};
@@ -6661,6 +6683,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (STATE.cmdkOpen) { closeGlobalSearch(); return; }
     if (typeof closeChartEyeModal === 'function' && typeof VAULT_CACHE !== 'undefined' && VAULT_CACHE.ceOpen) { closeChartEyeModal(); return; }
+    if (typeof closeMasterCorpusDrawer === 'function') closeMasterCorpusDrawer();
     closeRedteamDrawer();
     if (typeof closeChartDrawer === 'function') closeChartDrawer();
   }
@@ -6803,7 +6826,7 @@ function initPWA() {
     if (!isHttp) return;
     if ('serviceWorker' in navigator) {
       let hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('./sw.js?v=27').then(reg => {
+      navigator.serviceWorker.register('./sw.js?v=28').then(reg => {
         try { reg.update(); } catch (_) {}
       }).catch(() => {});
       navigator.serviceWorker.addEventListener('controllerchange', () => {

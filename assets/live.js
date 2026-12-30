@@ -180,7 +180,7 @@ const fTime = v => {
 };
 
 function _jsArg(s) {
-  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\r/g, '\\r').replace(/\n/g, '\\n');
 }
 
 function qLinks(code6, stdCode, name, stopPrice) {

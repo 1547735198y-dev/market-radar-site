@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
 <script>(function(){try{localStorage.removeItem('radar_font_scale_v1');document.documentElement.style.fontSize='16px';var rpx=parseInt(localStorage.getItem('radar_reader_px_v1'),10);if(rpx>=14&&rpx<=24){document.documentElement.style.setProperty('--reader-font-size',rpx+'px');}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=27" />
+<link rel="stylesheet" href="./assets/styles.css?v=28" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -425,6 +425,8 @@
           <div class="card-grid-2" id="defTop16List"></div>
         </div>
 
+        <div class="card" id="defTrueSyCard" style="margin-bottom:14px;"></div>
+
         <div class="card" id="ring2027L1Card"></div>
 
         <details class="clean-fold" data-fold-id="def-traps">
@@ -629,8 +631,13 @@
     </div>
   </section>
 
-  <!-- ==================== 工作区 5: 每日简报（双栏目录沉浸阅读器 + 独立字号调节） ==================== -->
+  <!-- ==================== 工作区 5: 每日简报 & 全流派大师语料全文检索舱 ==================== -->
   <section id="tab-briefs" class="hidden">
+    <div class="sub-nav cols-2" id="briefWorkspaceSeg" style="margin-bottom:12px;">
+      <button class="sub-tab active" data-bws="daily" type="button" onclick="switchBriefWorkspace('daily')">📰 每日投研简报 (早报 / 公众号 / 尾盘)</button>
+      <button class="sub-tab" data-bws="corpus" type="button" onclick="switchBriefWorkspace('corpus')">📚 全流派大师与公众号语料检索 (8,291条 · 含T+20事后验证)</button>
+    </div>
+
     <div class="reader-toolbar" id="readerToolbar">
       <div class="reader-tb-left">
         <div class="chips" id="briefChips" style="margin:0;padding:0;">
@@ -663,6 +670,8 @@
       <aside class="reader-toc hidden" id="briefTocSidebar" aria-label="简报章节目录"></aside>
       <div class="reader-canvas reader-scope" id="briefList"></div>
     </div>
+
+    <div id="masterCorpusStage" class="hidden"></div>
   </section>
 </main>
 
@@ -686,13 +695,16 @@
 <aside class="chart-drawer hidden" id="chartDrawer" aria-label="全景分时K线与法医尽调工作台"></aside>
 <div class="rt-backdrop hidden" id="ceBackdrop" onclick="closeChartEyeModal()"></div>
 <aside class="chart-drawer reader-scope hidden" id="ceDrawer" aria-label="大师图表眼78张K线图鉴"></aside>
+<div class="rt-backdrop hidden" id="mcBackdrop" onclick="closeMasterCorpusDrawer()"></div>
+<aside class="rt-drawer reader-scope hidden" id="mcDrawer" aria-label="全流派大师与公众号语料全文精读"></aside>
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=27"></script>
-<script src="./assets/features.js?v=27"></script>
-<script src="./assets/vaults.js?v=27"></script>
-<script src="./assets/ring2027.js?v=27"></script>
-<script src="./assets/render.js?v=27"></script>
+<script src="./assets/live.js?v=28"></script>
+<script src="./assets/features.js?v=28"></script>
+<script src="./assets/vaults.js?v=28"></script>
+<script src="./assets/ring2027.js?v=28"></script>
+<script src="./assets/corpus_sy.js?v=28"></script>
+<script src="./assets/render.js?v=28"></script>
 </body>
 </html>
