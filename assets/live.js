@@ -1520,99 +1520,10 @@ function playAlertBeep() {
 }
 
 function evaluateLiveAlerts() {
-  const alerts = [];
-  if (STATE.isArchiveView) {
-    STATE.activeAlerts = [];
-    if (typeof renderLiveAlertBar === 'function') renderLiveAlertBar();
-    return;
-  }
-
-  // A. 深证综指 399106 站上动态中期颈线
-  const tm = STATE.data && STATE.data.tao_mid_monitor;
-  if (tm && tm.ok && tm.triggered) {
-    alerts.push({
-      key: `idx399106_bull_${Math.round(tm.key_level || 2100)}`,
-      kind: 'gold',
-      title: `🚨 深证综指已突破中期颈线 ${Math.round(tm.key_level || 2100)} 点`,
-      detail: `实时 ${Number(tm.close).toFixed(2)} (${fPct(tm.pct_chg)})`,
-      action: "openChartDrawer('399106','深证综指','399106.SZ',null)"
-    });
-  }
-
-  // B. 已解锁实盘持仓：跌破生效止损或跌破 MA20
-  if (typeof isPrivateLocked === 'function' && !isPrivateLocked() && typeof getActivePrivateBundle === 'function') {
-    const holdings = (getActivePrivateBundle().portfolio && getActivePrivateBundle().portfolio.holdings) || [];
-    holdings.forEach(h => {
-      const lq = STATE.liveQuotes[h.code];
-      if (!lq || !lq.price) return;
-      const px = lq.price;
-      const effStop = h.effective_stop != null ? Number(h.effective_stop) : (h.hard_stop != null ? Number(h.hard_stop) : null);
-      const ma20 = h.ma20 != null ? Number(h.ma20) : null;
-      if (effStop != null && px <= effStop) {
-        alerts.push({
-          key: `hold_stop_${h.code}`,
-          kind: 'stop',
-          title: `🛑 持仓触及止损：${h.name} (${h.code})`,
-          detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (${fPct(lq.pct)}) ≤ 止损 ¥${effStop.toFixed(effStop < 5 ? 3 : 2)}`,
-          action: `openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','${_jsArg(h.ts_code || '')}',${effStop})`
-        });
-      } else if (ma20 != null && px < ma20) {
-        alerts.push({
-          key: `hold_ma20_${h.code}`,
-          kind: 'stop',
-          title: `⚠️ 持仓跌破MA20：${h.name} (${h.code})`,
-          detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (${fPct(lq.pct)}) < MA20 ¥${ma20}`,
-          action: `openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','${_jsArg(h.ts_code || '')}',${ma20})`
-        });
-      }
-    });
-  }
-
-  // C. 观察自选池：到达目标低吸价 / 向上突破中轴价(欧奈尔+4.5%黄金区) / 跌破预设止损价
-  (STATE.watchlist || []).forEach(w => {
-    const lq = STATE.liveQuotes[w.code6];
-    if (!lq || !lq.price) return;
-    const px = lq.price;
-    const piv = w.pivotPrice != null ? Number(w.pivotPrice) : null;
-    if (w.stopPrice != null && px <= Number(w.stopPrice)) {
-      alerts.push({
-        key: `watch_stop_${w.code6}`,
-        kind: 'stop',
-        title: `🛑 观察池破止损：${w.name || w.code6}`,
-        detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (${fPct(lq.pct)}) ≤ 止损 ¥${w.stopPrice}`,
-        action: `openChartDrawer('${_jsArg(w.code6)}','${_jsArg(w.name || w.code6)}','',${Number(w.stopPrice)})`
-      });
-    } else if (piv != null && piv > 0 && px >= piv && px <= piv * 1.045) {
-      const distP = ((px / piv - 1) * 100).toFixed(1);
-      const sm = STATE.staticStockMeta[w.code6] || {};
-      const base50 = Number(sm.amt_ma50_yi || sm.amt_ma20_yi || 0);
-      const pv = (lq.amount_yi > 0 && base50 > 0) ? estimateIntradayVolProjection(lq.amount_yi, base50) : null;
-      alerts.push({
-        key: `watch_pivot_${w.code6}`,
-        kind: 'gold',
-        title: `🚀 突破中轴黄金买区：${w.name || w.code6}`,
-        detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (中轴¥${piv} +${distP}%)${pv ? ' · ' + pv.text : ''} · 宜14:30尾盘放量确认`,
-        action: `openChartDrawer('${_jsArg(w.code6)}','${_jsArg(w.name || w.code6)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})`
-      });
-    } else if (w.buyPrice != null && px <= Number(w.buyPrice)) {
-      alerts.push({
-        key: `watch_buy_${w.code6}`,
-        kind: 'buy',
-        title: `🎯 观察池到达低吸区：${w.name || w.code6}`,
-        detail: `现价 ¥${px.toFixed(px < 5 ? 3 : 2)} (${fPct(lq.pct)}) ≤ 目标 ¥${w.buyPrice}`,
-        action: `openChartDrawer('${_jsArg(w.code6)}','${_jsArg(w.name || w.code6)}','',${w.stopPrice != null ? Number(w.stopPrice) : 'null'})`
-      });
-    }
-  });
-
-  const visible = alerts.filter(a => !STATE.dismissedAlertKeys[a.key]);
-  const hasNewTrigger = visible.some(a => !STATE.alertedKeys[a.key]);
-  visible.forEach(a => { STATE.alertedKeys[a.key] = true; });
-  STATE.activeAlerts = visible;
-  if (hasNewTrigger && STATE.alertSound && getMarketSessionCN() === 'trading') {
-    playAlertBeep();
-  }
+  // 已按用户要求关闭顶部「盘中纪律哨兵」实时预警横幅与提示音
+  STATE.activeAlerts = [];
   if (typeof renderLiveAlertBar === 'function') renderLiveAlertBar();
+  return;
 }
 
 /* ================= 9. 全局调度器 & 状态栏联动 ================= */

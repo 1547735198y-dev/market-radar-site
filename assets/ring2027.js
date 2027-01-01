@@ -1,5 +1,5 @@
-/* ================= 杨玉 2027 十环攻守合龙作战台 (assets/ring2027.js) ================= */
-/* 纯前端响应式渲染：0-4级大盘仪表盘 × 重远BIAS60 × 60日时间轴 × 15.76万四层进度条 × 老党L1铁三角 × 交互式SOP × L2赛马 × L3五维候选池 */
+/* ================= 杨玉 2027 十环双层纯进攻作战台 v4.0 (assets/ring2027.js) ================= */
+/* 纯前端响应式渲染：0-4级大盘仪表盘 × 重远BIAS60 × 60日时间轴 × v4.0双层纯进攻+511360泊车 × 50万+L1预备库 × 交互式SOP × 主力ETF赛马 × 游骑兵五维候选池 */
 
 const RING2027_UI = {
   previewKey: 'active',
@@ -28,6 +28,9 @@ const RING2027_L1_CODE_SET = new Set([
   '513630','518880','511010','511090','511260','511360','511880','511990','511660'
 ]);
 const RING2027_CASH_EQ_SET = new Set(['511360','511880','511990','511660','511700','511900']);
+const RING2027_BOND_RESERVE_SET = new Set(['511260','511010','511090']);
+const RING2027_BROAD_ETF_SECTORS = new Set(['宽基指数', '海外宽基/美股', '红利/低波压舱']);
+const RING2027_L1_REBOOT_THRESHOLD = 500000;
 
 function _r27Money(v) {
   const n = Number(v || 0);
@@ -123,22 +126,26 @@ function renderOverviewRing2027Banner() {
     }
   }
 
-  const l1w = Math.round(Number(ap.l1_ratio || 0.35) * 100);
-  const chw = Math.round(Number(ap.standby_cash_min_ratio || 0.55) * 100);
-  const l2w = Math.round(Number(ap.l2_cap_ratio || 0.10) * 100);
+  const l1Active = !!ap.l1_active;
+  const l1w = l1Active ? Math.round(Number(ap.l1_ratio || 0.35) * 100) : 0;
+  const chw = Math.round(Number(ap.standby_cash_min_ratio ?? (l1Active ? 0.55 : 1.0)) * 100);
+  const l2w = Math.round(Number(ap.l2_cap_ratio || 0) * 100);
   const l3w = Math.max(0, 100 - l1w - chw - l2w);
   const miniStack = `<span style="display:inline-flex;width:88px;height:8px;border-radius:99px;overflow:hidden;vertical-align:middle;border:1px solid var(--border);">`
-    + `<i style="width:${l1w}%;background:#0284c7;"></i>`
+    + (l1w > 0 ? `<i style="width:${l1w}%;background:#0284c7;"></i>` : '')
     + `<i style="width:${chw}%;background:#059669;"></i>`
     + `<i style="width:${l2w}%;background:#4f46e5;"></i>`
     + `<i style="width:${l3w}%;background:#ea580c;"></i>`
     + `</span>`;
+  const allocSummary = l1Active
+    ? `L1 <b>${_r27Wan(ap.l1_rmb)}</b> · 现金 <b>≥${_r27Wan(ap.standby_cash_min_rmb)}</b> · 进攻 <b>≤${_r27Wan((ap.l2_cap_rmb || 0) + (ap.l3_cap_rmb || 0))}</b>`
+    : `511360泊车 <b>≥${_r27Wan(ap.standby_cash_min_rmb)}</b> · 主力ETF <b>≤${_r27Wan(ap.l2_cap_rmb)}</b> · 游骑兵 <b>≤${_r27Wan(ap.l3_cap_rmb)}</b>`;
 
   el.innerHTML = `<div class="r27-ov-banner" style="border-left:4px solid ${rc.main};padding:8px 13px;" onclick="switchTab('ring2027')">`
     + `<div class="r27-ov-left">`
-    + `<span class="r27-lvl-chip" style="background:${rc.bg};color:${rc.main};">🎯 2027十环 · ${esc(th.regime_tag || '【0级】')}${esc(th.regime_name || '')}</span>`
+    + `<span class="r27-lvl-chip" style="background:${rc.bg};color:${rc.main};">🎯 2027十环 v4.0 · ${esc(th.regime_tag || '【0级】')}${esc(th.regime_name || '')}</span>`
     + `${buyBadge}${auditChip}`
-    + `<span class="r27-ov-kv" style="display:inline-flex;align-items:center;gap:6px;">${miniStack} <span>L1 <b>${_r27Wan(ap.l1_rmb)}</b> · 现金 <b>≥${_r27Wan(ap.standby_cash_min_rmb)}</b> · 进攻 <b>≤${_r27Wan((ap.l2_cap_rmb || 0) + (ap.l3_cap_rmb || 0))}</b></span></span>`
+    + `<span class="r27-ov-kv" style="display:inline-flex;align-items:center;gap:6px;">${miniStack} <span>${allocSummary}</span></span>`
     + `</div>`
     + `<button class="r27-jump-btn" type="button" onclick="event.stopPropagation();switchTab('ring2027')">十环作战台 ›</button>`
     + `</div>`;
@@ -309,7 +316,8 @@ function renderRing2027Timeline(s27) {
     ribbons += `<rect x="${rx.toFixed(1)}" y="${topT}" width="${Math.max(1.5, stepW + 0.3).toFixed(1)}" height="5" fill="${rc.main}" opacity="0.88"><title>${esc(tip)}</title></rect>`;
 
     const capPct = Number(p.attack_cap_pct || 0);
-    const bh = Math.max(2.5, (capPct / 70) * botH);
+    const maxCapScale = (s27.allocation_plan && s27.allocation_plan.l1_active) ? 70 : 100;
+    const bh = Math.max(2.5, (Math.min(maxCapScale, capPct) / maxCapScale) * botH);
     const by = botT + botH - bh;
     capBars += `<rect x="${(rx + 0.6).toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(1.5, stepW - 1.2).toFixed(1)}" height="${bh.toFixed(1)}" rx="1.5" fill="${rc.main}" opacity="0.78"><title>${esc(tip)}</title></rect>`;
   });
@@ -349,29 +357,30 @@ function renderRing2027Timeline(s27) {
     + `<text x="${padL - 4}" y="${(yCold13 + 3).toFixed(1)}" text-anchor="end" font-size="8.8" fill="#3b82f6" font-family="var(--mono)">-13%</text>`
     + `<path d="${pathCyb}" fill="none" stroke="var(--warn)" stroke-width="1.5" opacity="0.85" />`
     + `<path d="${path300}" fill="none" stroke="var(--brand)" stroke-width="2.1" />`
-    + `<text x="${padL}" y="${botT - 5}" font-size="9.8" font-weight="700" fill="var(--sub)">下栏：每日进攻总敞口硬顶 L2+L3 (0% ~ 65%)</text>`
+    + `<text x="${padL}" y="${botT - 5}" font-size="9.8" font-weight="700" fill="var(--sub)">下栏：每日总权益进攻硬顶 (0% ~ ${(s27.allocation_plan && s27.allocation_plan.l1_active) ? '65%' : '100%'})</text>`
     + `<line x1="${padL}" y1="${botT + botH}" x2="${W - padR}" y2="${botT + botH}" stroke="var(--border)" stroke-width="1" />`
     + capBars
     + xTicks
     + `</svg>`;
 }
 
-/* 6. 15.76万 (¥157,576.95) L1 / 待命现金 / L2 / L3 进度条与加密解锁实盘对账 */
+/* 6. v4.0 15.76万 (¥157,576.95) 双层纯进攻 + 511360动态泊车进度条与加密解锁实盘对账 */
 function _computeUnlockedLiveLayers() {
   if (typeof isPrivateLocked === 'function' && isPrivateLocked()) return null;
   const port = STATE.briefs && STATE.briefs.portfolio;
   if (!port || !Array.isArray(port.holdings) || !port.holdings.length) return null;
   const total = Number(port.total_asset || 0);
   if (total <= 0) return null;
+  const l1Active = total >= RING2027_L1_REBOOT_THRESHOLD;
 
   let l1Mv = 0, cashEqMv = 0, l2Mv = 0, l3Mv = 0;
   port.holdings.forEach(h => {
     const c6 = String(h.code || '').padStart(6, '0');
     const mv = Number(h.market_value || 0);
     const isEtf = h.asset_type === 'etf' || /^(51|56|58|15|16)/.test(c6) || /ETF|LOF/i.test(String(h.name || ''));
-    if (RING2027_CASH_EQ_SET.has(c6)) {
+    if (RING2027_CASH_EQ_SET.has(c6) || (!l1Active && RING2027_BOND_RESERVE_SET.has(c6))) {
       cashEqMv += mv;
-    } else if (RING2027_L1_CODE_SET.has(c6)) {
+    } else if (l1Active && RING2027_L1_CODE_SET.has(c6)) {
       l1Mv += mv;
     } else if (isEtf) {
       l2Mv += mv;
@@ -383,6 +392,7 @@ function _computeUnlockedLiveLayers() {
   const cashTotal = avail + cashEqMv;
   return {
     total,
+    l1Active,
     l1Mv,
     cashMv: cashTotal,
     l2Mv,
@@ -400,6 +410,7 @@ function renderRing2027Allocation(s27) {
   const el = $('ring2027AllocCard');
   if (!el) return;
   const ap = s27.allocation_plan || {};
+  const l1Active = !!ap.l1_active;
   const matrix = ap.regime_matrix || [];
   const activeRow = matrix.find(r => r.is_active) || matrix[0] || ap;
   const selRow = (RING2027_UI.previewKey === 'active')
@@ -411,6 +422,7 @@ function renderRing2027Allocation(s27) {
   const cashPct = Number(selRow.standby_cash_min_ratio || 0) * 100;
   const l2Pct = Number(selRow.l2_cap_ratio || 0) * 100;
   const l3Pct = Number(selRow.l3_cap_ratio || 0) * 100;
+  const l1Prog = Number(ap.l1_progress_pct ?? Math.min(100, (Number(ap.capital_anchor_rmb || 157576.95) / RING2027_L1_REBOOT_THRESHOLD) * 100));
 
   const previewBtns = [
     { k: 'active', lbl: `👉 明日生效 (${ap.regime_tag})` },
@@ -422,7 +434,7 @@ function renderRing2027Allocation(s27) {
     { k: '4', lbl: '4级沸点' }
   ].map(b => `<button class="sort-pill ${RING2027_UI.previewKey === b.k ? 'active' : ''}" type="button" onclick="setRing2027PreviewKey('${b.k}')">${esc(b.lbl)}</button>`).join('');
 
-  // 若已通过 AES-256-GCM 解锁私密包，在浏览器内存中自动叠加实盘四层对账条（公网未解锁态零泄露）
+  // 若已通过 AES-256-GCM 解锁私密包，在浏览器内存中自动叠加实盘结构对账条（公网未解锁态零泄露）
   const live = _computeUnlockedLiveLayers();
   let liveReconHtml = '';
   if (live) {
@@ -430,20 +442,20 @@ function renderRing2027Allocation(s27) {
     const releaseNeed = Math.max(0, live.attackMv - live.total * Number(ap.attack_cap_ratio || 0));
     liveReconHtml = `<div class="r27-live-recon ${overAttack ? 'is-breach' : 'is-ok'}">`
       + `<div class="r27-stack-hd">`
-      + `<span>🔓 <b>已解锁实盘四层结构对账</b>（实盘净值 <b class="mono">¥${_r27Money(live.total)}</b>）</span>`
-      + `<span>${overAttack ? `<b class="up">🚨 进攻超配 +${(live.attackPct - Number(ap.attack_cap_ratio || 0) * 100).toFixed(1)}pct · 须净收水 ¥${_r27Money(releaseNeed)}</b>` : '<b class="down">✅ 进攻敞口处于档位硬顶以内</b>'}</span>`
+      + `<span>🔓 <b>已解锁实盘 v4.0 结构对账</b>（实盘净值 <b class="mono">¥${_r27Money(live.total)}</b>）</span>`
+      + `<span>${overAttack ? `<b class="up">🚨 总权益超配 +${(live.attackPct - Number(ap.attack_cap_ratio || 0) * 100).toFixed(1)}pct · 须净收水泊511360 ¥${_r27Money(releaseNeed)}</b>` : '<b class="down">✅ 总权益敞口处于档位硬顶以内</b>'}</span>`
       + `</div>`
       + `<div class="r27-stack-bar">`
-      + `<div class="r27-seg seg-l1" style="width:${live.l1Pct.toFixed(2)}%" title="实盘L1: ¥${_r27Money(live.l1Mv)}">${live.l1Pct >= 7 ? `L1 ${live.l1Pct.toFixed(1)}%` : ''}</div>`
-      + `<div class="r27-seg seg-cash" style="width:${live.cashPct.toFixed(2)}%" title="实盘现金+短融: ¥${_r27Money(live.cashMv)}">${live.cashPct >= 7 ? `现金 ${live.cashPct.toFixed(1)}%` : ''}</div>`
-      + `<div class="r27-seg seg-l2" style="width:${live.l2Pct.toFixed(2)}%" title="实盘L2 ETF: ¥${_r27Money(live.l2Mv)}">${live.l2Pct >= 7 ? `L2 ${live.l2Pct.toFixed(1)}%` : ''}</div>`
-      + `<div class="r27-seg seg-l3" style="width:${live.l3Pct.toFixed(2)}%" title="实盘L3 个股: ¥${_r27Money(live.l3Mv)}">${live.l3Pct >= 7 ? `L3 ${live.l3Pct.toFixed(1)}%` : ''}</div>`
+      + (live.l1Pct > 0.1 ? `<div class="r27-seg seg-l1" style="width:${live.l1Pct.toFixed(2)}%" title="实盘L1: ¥${_r27Money(live.l1Mv)}">${live.l1Pct >= 7 ? `L1 ${live.l1Pct.toFixed(1)}%` : ''}</div>` : '')
+      + `<div class="r27-seg seg-cash" style="width:${live.cashPct.toFixed(2)}%" title="实盘511360+现金: ¥${_r27Money(live.cashMv)}">${live.cashPct >= 7 ? `泊车 ${live.cashPct.toFixed(1)}%` : ''}</div>`
+      + `<div class="r27-seg seg-l2" style="width:${live.l2Pct.toFixed(2)}%" title="实盘主力ETF: ¥${_r27Money(live.l2Mv)}">${live.l2Pct >= 7 ? `主力ETF ${live.l2Pct.toFixed(1)}%` : ''}</div>`
+      + `<div class="r27-seg seg-l3" style="width:${live.l3Pct.toFixed(2)}%" title="实盘游骑兵个股: ¥${_r27Money(live.l3Mv)}">${live.l3Pct >= 7 ? `游骑兵 ${live.l3Pct.toFixed(1)}%` : ''}</div>`
       + `</div>`
-      + `<div class="sub" style="font-size:0.78125rem;margin-top:5px;">实盘明细：L1压舱 <b>¥${_r27Money(live.l1Mv)}</b> (${live.l1Pct.toFixed(1)}%) · 现金+短融 <b>¥${_r27Money(live.cashMv)}</b> (${live.cashPct.toFixed(1)}%) · L2主力ETF <b>¥${_r27Money(live.l2Mv)}</b> (${live.l2Pct.toFixed(1)}%) · L3卫星个股 <b>¥${_r27Money(live.l3Mv)}</b> (${live.l3Pct.toFixed(1)}%)</div>`
+      + `<div class="sub" style="font-size:0.78125rem;margin-top:5px;">实盘明细：511360+现金泊车 <b>¥${_r27Money(live.cashMv)}</b> (${live.cashPct.toFixed(1)}%) · 第一层主力ETF <b>¥${_r27Money(live.l2Mv)}</b> (${live.l2Pct.toFixed(1)}%) · 第二层游骑兵个股 <b>¥${_r27Money(live.l3Mv)}</b> (${live.l3Pct.toFixed(1)}%)${live.l1Mv > 0 ? ` · L1 <b>¥${_r27Money(live.l1Mv)}</b>` : ''}</div>`
       + `</div>`;
   } else {
     liveReconHtml = `<div class="r27-lock-hint">`
-      + `<span>🔒 公网零泄密保护中：当前展示教材标准基准锚点（¥${_r27Money(ap.capital_anchor_rmb)}）配比。</span>`
+      + `<span>🔒 公网零泄密保护中：当前展示 v4.0 双层纯进攻标准基准锚点（¥${_r27Money(ap.capital_anchor_rmb)}）配比。</span>`
       + `<button class="mini-action-btn" type="button" onclick="switchTab('portfolio')">解锁实盘叠加对账 ›</button>`
       + `</div>`;
   }
@@ -452,56 +464,62 @@ function renderRing2027Allocation(s27) {
   if (RING2027_UI.showFullMatrix && matrix.length) {
     const trs = matrix.map(r => `<tr class="${r.is_active ? 'r27-tr-active' : ''}">`
       + `<td><b>${esc(r.label)}</b> ${r.is_active ? '<span class="badge b-brand">明日生效</span>' : ''}</td>`
-      + `<td class="mono">${(r.l1_ratio * 100).toFixed(0)}% (¥${_r27Money(r.l1_rmb)})</td>`
+      + (l1Active ? `<td class="mono">${(r.l1_ratio * 100).toFixed(0)}% (¥${_r27Money(r.l1_rmb)})</td>` : '')
       + `<td class="mono"><b>≥${(r.standby_cash_min_ratio * 100).toFixed(0)}%</b> (¥${_r27Money(r.standby_cash_min_rmb)})</td>`
-      + `<td class="mono">≤${(r.l2_cap_ratio * 100).toFixed(0)}% (¥${_r27Money(r.l2_cap_rmb)})</td>`
-      + `<td class="mono">≤${(r.l3_cap_ratio * 100).toFixed(0)}% (¥${_r27Money(r.l3_cap_rmb)} / ≤${r.max_l3_positions}只)</td>`
+      + `<td class="mono">≤${(r.l2_cap_ratio * 100).toFixed(1).replace(/\.0$/, '')}% (¥${_r27Money(r.l2_cap_rmb)})</td>`
+      + `<td class="mono">≤${(r.l3_cap_ratio * 100).toFixed(1).replace(/\.0$/, '')}% (¥${_r27Money(r.l3_cap_rmb)} / ≤${r.max_l3_positions}只)</td>`
       + `<td class="mono"><b>¥${_r27Money(r.conservation_sum_rmb)}</b></td>`
       + `<td>${r.allow_new_buy ? '<span class="badge b-green">允许</span>' : '<span class="badge b-up">禁买</span>'}</td>`
       + `</tr>`).join('');
-    matrixTblHtml = `<div class="bt-tbl-wrap" style="margin-top:10px;"><table class="bt-tbl"><thead><tr><th>五档状态</th><th>L1永久压舱</th><th>待命现金下限</th><th>L2主力ETF上限</th><th>L3卫星个股上限</th><th>四层闭合校验</th><th>开仓锁</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+    matrixTblHtml = `<div class="bt-tbl-wrap" style="margin-top:10px;"><table class="bt-tbl"><thead><tr><th>五档状态 (v4.0)</th>${l1Active ? '<th>L1永久压舱</th>' : ''}<th>511360动态空仓泊车</th><th>主力趋势ETF上限</th><th>个股游骑兵上限</th><th>资金闭合校验</th><th>开仓锁</th></tr></thead><tbody>${trs}</tbody></table></div>`;
   }
 
   const bulletsHtml = (ap.action_bullets || []).map(b => `<li>${esc(b)}</li>`).join('');
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
-    + `<div class="card-title">💰 Ring 0–1 · 15.76万（¥${_r27Money(ap.capital_anchor_rmb)}）四层物理隔离配比进度条</div>`
+    + `<div class="card-title">💰 Ring 0–1 · v4.0 双层纯进攻与 511360 动态泊车配比（¥${_r27Money(ap.capital_anchor_rmb)}）</div>`
     + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
-    + `<span class="badge b-green">四层闭合 ¥${_r27Money(selRow.conservation_sum_rmb || ap.conservation_sum_rmb)} = 100.00%</span>`
+    + `<span class="badge b-green">资金闭合 ¥${_r27Money(selRow.conservation_sum_rmb || ap.conservation_sum_rmb)} = 100.00%</span>`
     + `<button class="mini-action-btn" type="button" onclick="toggleRing2027Matrix()">${RING2027_UI.showFullMatrix ? '收起五档总表 ▲' : '展开五档总表 ▼'}</button>`
     + `</div></div>`
     + `<div class="sort-row" style="margin-bottom:10px;"><span class="sort-lbl">档位推演：</span>${previewBtns}</div>`
     + `<div class="r27-stack-wrap">`
     + `<div class="r27-stack-hd">`
-    + `<span><b>${isPreview ? '🔍 推演预览：' : '🎯 明日生效标准配比：'}${esc(selRow.label || (ap.regime_tag + ap.regime_name))}</b></span>`
-    + `<span class="mono sub">进攻总硬顶 ≤${((selRow.attack_cap_ratio || 0) * 100).toFixed(0)}% (¥${_r27Money(selRow.attack_cap_rmb)}) ｜ 单赛道 ≤30% (¥${_r27Money(selRow.single_sector_cap_rmb)})</span>`
+    + `<span><b>${isPreview ? '🔍 推演预览：' : '🎯 明日生效 v4.0 标准配比：'}${esc(selRow.label || (ap.regime_tag + ap.regime_name))}</b></span>`
+    + `<span class="mono sub">总权益硬顶 ≤${((selRow.attack_cap_ratio || 0) * 100).toFixed(0)}% (¥${_r27Money(selRow.attack_cap_rmb)}) ｜ 单赛道 ≤30% (¥${_r27Money(selRow.single_sector_cap_rmb)})</span>`
     + `</div>`
     + `<div class="r27-stack-bar">`
-    + `<div class="r27-seg seg-l1" style="width:${l1Pct.toFixed(2)}%">L1 ${l1Pct.toFixed(0)}% (${_r27Wan(selRow.l1_rmb)})</div>`
-    + `<div class="r27-seg seg-cash" style="width:${cashPct.toFixed(2)}%">${cashPct >= 10 ? `待命现金 ≥${cashPct.toFixed(0)}% (${_r27Wan(selRow.standby_cash_min_rmb)})` : `${cashPct.toFixed(0)}%`}</div>`
-    + `<div class="r27-seg seg-l2" style="width:${l2Pct.toFixed(2)}%">${l2Pct >= 10 ? `L2 ≤${l2Pct.toFixed(0)}% (${_r27Wan(selRow.l2_cap_rmb)})` : ''}</div>`
-    + `<div class="r27-seg seg-l3" style="width:${l3Pct.toFixed(2)}%">${l3Pct >= 8 ? `L3 ≤${l3Pct.toFixed(0)}%` : ''}</div>`
+    + (l1Pct > 0.1 ? `<div class="r27-seg seg-l1" style="width:${l1Pct.toFixed(2)}%">L1 ${l1Pct.toFixed(0)}% (${_r27Wan(selRow.l1_rmb)})</div>` : '')
+    + `<div class="r27-seg seg-cash" style="width:${cashPct.toFixed(2)}%">${cashPct >= 10 ? `511360泊车 ≥${cashPct.toFixed(0)}% (${_r27Wan(selRow.standby_cash_min_rmb)})` : (cashPct > 0 ? `${cashPct.toFixed(0)}%` : '')}</div>`
+    + `<div class="r27-seg seg-l2" style="width:${l2Pct.toFixed(2)}%">${l2Pct >= 10 ? `主力ETF ≤${l2Pct.toFixed(1).replace(/\.0$/, '')}% (${_r27Wan(selRow.l2_cap_rmb)})` : ''}</div>`
+    + `<div class="r27-seg seg-l3" style="width:${l3Pct.toFixed(2)}%">${l3Pct >= 8 ? `游骑兵 ≤${l3Pct.toFixed(1).replace(/\.0$/, '')}%` : ''}</div>`
     + `</div>`
     + `</div>`
     + `<div class="r27-alloc-cards">`
-    + `<div class="r27-acard ac-l1"><span class="ac-lbl">账户A · L1 天阶永久压舱</span><b class="mono">¥${_r27Money(selRow.l1_rmb)}</b><small>占比 ${l1Pct.toFixed(0)}% · 红利60%+债盾30%+金10%</small></div>`
-    + `<div class="r27-acard ac-cash"><span class="ac-lbl">进攻层 · 511360 待命现金下限</span><b class="mono">≥¥${_r27Money(selRow.standby_cash_min_rmb)}</b><small>占比 ≥${cashPct.toFixed(0)}% · T+0生息绝不强行抄底</small></div>`
-    + `<div class="r27-acard ac-l2"><span class="ac-lbl">账户B · L2 主力趋势 ETF 上限</span><b class="mono">≤¥${_r27Money(selRow.l2_cap_rmb)}</b><small>占比 ≤${l2Pct.toFixed(0)}% · 单ETF ≤¥${_r27Money(selRow.single_etf_cap_rmb)}</small></div>`
-    + `<div class="r27-acard ac-l3"><span class="ac-lbl">账户C · L3 五维卫星个股上限</span><b class="mono">≤¥${_r27Money(selRow.l3_cap_rmb)}</b><small>占比 ≤${l3Pct.toFixed(0)}% (≤${selRow.max_l3_positions ?? 0}只) · 单股 ≤¥${_r27Money(selRow.single_stock_cap_rmb)}</small></div>`
+    + `<div class="r27-acard ac-cash"><span class="ac-lbl">动态空仓泊车 · 511360 短融</span><b class="mono">≥¥${_r27Money(selRow.standby_cash_min_rmb)}</b><small>占比 ≥${cashPct.toFixed(0)}% · 空仓即最强L1，T+0切换</small></div>`
+    + `<div class="r27-acard ac-l2"><span class="ac-lbl">第一层 · 主力趋势 ETF 轮动</span><b class="mono">≤¥${_r27Money(selRow.l2_cap_rmb)}</b><small>占比 ≤${l2Pct.toFixed(1).replace(/\.0$/, '')}% · 宽基≤25% / 行业≤20%</small></div>`
+    + `<div class="r27-acard ac-l3"><span class="ac-lbl">第二层 · 个股游骑兵上限</span><b class="mono">≤¥${_r27Money(selRow.l3_cap_rmb)}</b><small>占比 ≤${l3Pct.toFixed(1).replace(/\.0$/, '')}% (≤${selRow.max_l3_positions ?? 0}只) · 单股≤¥${_r27Money(selRow.single_stock_cap_rmb)}</small></div>`
+    + (l1Active
+      ? `<div class="r27-acard ac-l1"><span class="ac-lbl">账户A · 50万+ L1 永久压舱</span><b class="mono">¥${_r27Money(selRow.l1_rmb)}</b><small>占比 ${l1Pct.toFixed(0)}% · 红利60%+债盾30%+金10%</small></div>`
+      : `<div class="r27-acard ac-l1"><span class="ac-lbl">50万重启 L1 进度 · 无L1刹车</span><b class="mono">${l1Prog.toFixed(1)}%</b><small>去静态L1加速期 · 总撤-15%减半/-20%清仓</small></div>`)
     + `</div>`
     + liveReconHtml
     + `<ul class="r27-reason-list" style="margin-top:8px;">${bulletsHtml}</ul>`
     + matrixTblHtml;
 }
 
-/* 7. 老党 L1 天阶铁三角 (¥55,152 元 6-ETF) 与季度削峰/填谷监控 */
+/* 7. v4.0 动态空仓泊车总引擎 (511360) 与 50万+ L1 重启预备库 */
 function renderRing2027L1(s27) {
   const el = $('ring2027L1Card');
   if (!el) return;
   const l1 = s27.l1_ballast_plan || {};
+  const l1Active = !!l1.l1_active;
   const reb = l1.rebalance_monitor || {};
+  const park = l1.parking_engine || {};
   const items = l1.l1_items || [];
   const subpools = l1.subpools || [];
+  const rebootTotal = Number(l1.reboot_target_total_rmb || l1.target_total_rmb || 175000);
+  const progPct = Number(l1.progress_pct || 31.5);
 
   const poolHtml = subpools.map(sp => `<div class="r27-pool-box">`
     + `<div style="display:flex;justify-content:space-between;align-items:center;"><b>${esc(sp.label)}</b><span class="badge b-brand">${(sp.weight_in_l1 * 100).toFixed(0)}% L1</span></div>`
@@ -510,9 +528,9 @@ function renderRing2027L1(s27) {
     + `</div>`).join('');
 
   const rowsHtml = items.length
-    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>子池归属</th><th>ETF名称 / 代码</th><th>压舱定位</th><th>年费率</th><th>现价 / 当日</th><th>L1占比</th><th>标准配额 (预估份额)</th><th>操作</th></tr></thead><tbody>`
+    ? `<div class="clean-tbl-wrap"><table class="clean-list-tbl"><thead><tr><th>v4.0 角色定位</th><th>ETF名称 / 代码</th><th>实战分工说明</th><th>年费率</th><th>现价 / 当日</th><th>50万+L1权重</th><th>50万+预备配额</th><th>操作</th></tr></thead><tbody>`
       + items.map(it => `<tr onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">`
-        + `<td><span class="badge b-brand" style="margin-left:0;">${esc(it.pool_label)}</span></td>`
+        + `<td><span class="badge ${it.code6 === '511360' ? 'b-green' : 'b-brand'}" style="margin-left:0;">${esc(it.pool_label)}</span></td>`
         + `<td><b class="tbl-nm">${esc(it.name)}</b> <span class="mono sub">${esc(it.code6)}</span></td>`
         + `<td class="sub">${esc(it.role_note)}</td>`
         + `<td class="mono sub">${Number(it.fee_pct || 0).toFixed(2)}%</td>`
@@ -522,14 +540,21 @@ function renderRing2027L1(s27) {
         + `<td onclick="event.stopPropagation()"><button class="chart-btn" onclick="openChartDrawer('${_jsArg(it.code6)}','${_jsArg(it.name)}','${_jsArg(it.ts_code)}',null)">📈K线</button></td>`
         + `</tr>`).join('')
       + `</tbody></table></div>`
-    : '<div class="empty">暂无 L1 压舱底仓明细</div>';
+    : '<div class="empty">暂无预备库明细</div>';
+
+  const parkStrip = !l1Active
+    ? `<div class="r27-reb-strip" style="border-left-color:var(--down);">`
+      + `<span>⚡ <b>v4.0 加速期（15.76万→50万）已撤销 35% 静态 L1：</b>全部空闲/止损资金 <b>100%</b> 泊入 <b>511360 短融ETF</b>（明日泊车下限 <b class="mono">≥¥${_r27Money(park.min_rmb)}</b> / <b class="mono">≥${Math.round(Number(park.min_ratio || 0) * 100)}%</b>，年费率 0.20%，T+0 毫秒切换进攻）｜ 破 50 万重启 L1 进度 <b class="mono">${progPct.toFixed(1)}%</b></span>`
+      + `</div>`
+    : '';
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
-    + `<div class="card-title">🛡️ 老党 L1 天阶永久压舱铁三角（35% = ¥55,152 元 · 物理隔离不设止损）</div>`
-    + `<span class="badge ${reb.rebalance_triggered ? 'b-warn' : 'b-green'}">${esc(reb.status_label || '🛡️ 压舱稳态')}</span>`
+    + `<div class="card-title">${l1Active ? `🛡️ 老党 L1 天阶永久压舱铁三角（35% = ¥${_r27Money(rebootTotal)}）` : `🛡️ v4.0 动态空仓泊车（511360）与 50万+ L1 重启预备库（达标后 ¥${_r27Money(rebootTotal)}）`}</div>`
+    + `<span class="badge ${reb.rebalance_triggered ? 'b-warn' : 'b-green'}">${esc(reb.status_label || '⚡ v4.0 动态泊车中')}</span>`
     + `</div>`
+    + parkStrip
     + `<div class="r27-reb-strip">`
-    + `<span>📊 <b>估值与宏观锚：</b>沪深300 PE <b class="mono">${reb.csi300_pe ?? '—'}x</b>（10年 <b class="mono">${reb.pe_quantile_10y_pct ?? '—'}%</b> 分位） · 沪-创60日差 <b class="mono">${Number(reb.sh_minus_cyb_60d_pct || 0) >= 0 ? '+' : ''}${reb.sh_minus_cyb_60d_pct ?? 0}%</b> · 巡检月 <b class="mono">1/4/8/10月末</b></span>`
+    + `<span>📊 <b>估值与宏观温控锚（破50万无缝接管）：</b>沪深300 PE <b class="mono">${reb.csi300_pe ?? '—'}x</b>（10年 <b class="mono">${reb.pe_quantile_10y_pct ?? '—'}%</b> 分位） · 沪-创60日差 <b class="mono">${Number(reb.sh_minus_cyb_60d_pct || 0) >= 0 ? '+' : ''}${reb.sh_minus_cyb_60d_pct ?? 0}%</b></span>`
     + `<div class="sub" style="margin-top:3px;">💡 ${esc(reb.action_hint || '')}</div>`
     + `</div>`
     + `<div class="r27-pool-grid">${poolHtml}</div>`
@@ -657,8 +682,8 @@ function renderRing2027L2(s27) {
         }).join('') + `</div>`);
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
-    + `<div class="card-title">🏇 Ring 2 & 4 · L2 核心白名单 ETF 赛马榜（E1 站稳MA20试仓 / E2 箱体突破加仓）</div>`
-    + `<span class="card-meta">本档 L2 上限 ≤¥${_r27Money(l2.l2_cap_rmb)} · 单 ETF ≤¥${_r27Money(l2.single_etf_cap_rmb)} · QDII高溢价拦截 ${sum.qdii_veto_count || 0} 只</span>`
+    + `<div class="card-title">🏇 Ring 2 & 4 · 第一层主力趋势 ETF 赛马榜（宽基≤25% / 行业≤20% · E1/E2买点）</div>`
+    + `<span class="card-meta">本档主力ETF上限 ≤¥${_r27Money(l2.l2_cap_rmb)} · 单行业ETF ≤¥${_r27Money(l2.single_etf_cap_rmb)} · QDII高溢价拦截 ${sum.qdii_veto_count || 0} 只</span>`
     + `</div>`
     + `<div class="chips" style="margin-bottom:10px;">${chips}</div>`
     + bodyHtml;
@@ -737,7 +762,7 @@ function renderRing2027L3(s27) {
         }).join('') + `</div>`);
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
-    + `<div class="card-title">🐉 Ring 3–5 · L3 五维真领头羊硬过滤 × A/B/C/D 四大买点候选池</div>`
+    + `<div class="card-title">🐉 Ring 3–5 · 第二层个股游骑兵五维真领头羊 × A/B/C/D 四大买点候选池</div>`
     + `<span class="card-meta">全池扫描 ${sum.scanned_count || 0} 只 → 五维通过 ${sum.five_dim_broad_count || 0} 只 · 本档单票上限 ≤¥${_r27Money(l3.single_stock_cap_rmb)} (≤${l3.max_l3_positions || 0}只)</span>`
     + `</div>`
     + lockNotice
@@ -870,8 +895,10 @@ function _r27LookupSecurityMeta(code6, fallbackName) {
     }
   }
   const isEtf = /^(51|56|58|15|16)/.test(c6) || /ETF|LOF/i.test(name);
-  const isCashEq = RING2027_CASH_EQ_SET.has(c6);
-  const layer = RING2027_L1_CODE_SET.has(c6) ? 'L1' : (isEtf ? 'L2' : 'L3');
+  const apNow = (s27 && s27.allocation_plan) || {};
+  const l1ActiveNow = !!apNow.l1_active;
+  const isCashEq = RING2027_CASH_EQ_SET.has(c6) || (!l1ActiveNow && RING2027_BOND_RESERVE_SET.has(c6));
+  const layer = (l1ActiveNow && RING2027_L1_CODE_SET.has(c6)) ? 'L1' : (isEtf ? 'L2' : 'L3');
   if (!sector) {
     if (isCashEq) sector = '债券/货币';
     else if (layer === 'L1') sector = '红利/低波压舱';
@@ -894,7 +921,7 @@ function onRing2027SimCodeInput(val) {
   }
 }
 
-/* 纯浏览器本地内存版 v3.0 十环宪法体检引擎（与 constitution_audit.py 权重/阈值 100% 对齐） */
+/* 纯浏览器本地内存版 v4.0 十环宪法体检引擎（与 constitution_audit.py v4.0 双层纯进攻红线 100% 对齐） */
 function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
   const ctx = simCtx || {};
   const ap = (s27 && s27.allocation_plan) || {};
@@ -902,10 +929,11 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
   const lvl = Number(th.regime_level ?? ap.regime_level ?? 0);
   const allowBuy = !!ap.allow_new_buy;
   const attackCapRatio = Number(ap.attack_cap_ratio ?? 0);
-  const standbyMinRatio = Number(ap.standby_cash_min_ratio ?? 0.65);
-  const l1TargetRatio = Number(ap.l1_ratio ?? 0.35);
+  const l2HardMaxRatio = Number(ap.l2_hard_max_ratio ?? ap.l2_cap_ratio ?? 0);
+  const l3HardMaxRatio = Number(ap.l3_hard_max_ratio ?? ap.l3_cap_ratio ?? 0);
+  const standbyMinRatio = Number(ap.standby_cash_min_ratio ?? 1.0);
   const stockStopPct = lvl <= 1 ? 0.05 : 0.07;
-  const etfStopPct = lvl <= 1 ? 0.045 : 0.05;
+  const etfStopPct = 0.05;
 
   const avail = Math.max(0, Number(rawPort.available_funds || 0));
   const rawList = Array.isArray(rawPort.holdings) ? rawPort.holdings : [];
@@ -950,11 +978,18 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
   });
 
   const totalAsset = Math.max(1, Number(rawPort.total_asset || 0) > 0 && !rawPort._recalcTotal ? Number(rawPort.total_asset) : (sumMv + avail));
+  const l1Active = !!ap.l1_active || totalAsset >= RING2027_L1_REBOOT_THRESHOLD;
+  const l1TargetRatio = l1Active ? Number(ap.l1_ratio || 0.35) : 0;
+  const l1ProgressPct = Math.min(100, (totalAsset / RING2027_L1_REBOOT_THRESHOLD) * 100);
+  const singleStockCap = l1Active ? 0.10 : 0.15;
+
   let l1Mv = 0, cashEqMv = 0, l2Mv = 0, l3Mv = 0, totalOpenRisk = 0, totalExcessLoss = 0;
   const pharmaRed = [], stopBreaches = [], ma20Breaches = [], etfOver = [], stockOver = [], heroIssues = [], qdiiRed = [], bigWinners = [];
   const sectorMv = {};
 
   parsed.forEach(h => {
+    if (!l1Active && RING2027_BOND_RESERVE_SET.has(h.code)) h.is_cash_equiv = true;
+    if (!l1Active && h.layer === 'L1') h.layer = h.is_etf ? 'L2' : 'L3';
     h.position_ratio = h.market_value / totalAsset;
     h.below_ma20 = !!(h.ma20 > 0 && h.current_price > 0 && h.current_price < h.ma20);
     const stopPct = h.is_etf ? etfStopPct : stockStopPct;
@@ -986,8 +1021,9 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
     if (h.layer !== 'L1' && !h.is_cash_equiv && h.hold_rate <= -stopPct) { stopBreaches.push(h); h.flags.push(`破-${(stopPct * 100).toFixed(1)}%硬止损`); }
     if (h.layer !== 'L1' && !h.is_cash_equiv && h.below_ma20) { ma20Breaches.push(h); h.flags.push('破日线MA20'); }
     if (h.breakeven_locked) h.flags.push('+10%保本锁激活');
-    if (h.layer === 'L2' && !h.is_cash_equiv && h.position_ratio > 0.2005) { etfOver.push(h); h.flags.push('单ETF>20%'); }
-    if (h.layer === 'L3' && !h.is_cash_equiv && h.position_ratio > 0.1005) { stockOver.push(h); h.flags.push('单票>10%'); }
+    const effEtfCap = (!l1Active && RING2027_BROAD_ETF_SECTORS.has(h.sector)) ? 0.25 : 0.20;
+    if (h.layer === 'L2' && !h.is_cash_equiv && h.position_ratio > effEtfCap + 0.0005) { etfOver.push(h); h.flags.push(`单ETF>${Math.round(effEtfCap * 100)}%`); }
+    if (h.layer === 'L3' && !h.is_cash_equiv && h.position_ratio > singleStockCap + 0.0005) { stockOver.push(h); h.flags.push(`单票>${Math.round(singleStockCap * 100)}%`); }
     if (R27_HERO_COOLDOWN_SET.has(h.code)) {
       h.flags.push('Top5功臣监控');
       if (h.below_ma20 || h.hold_rate <= -stopPct || ctx.simBoughtHero === h.code) heroIssues.push(h);
@@ -997,10 +1033,10 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
       h.flags.push(`QDII高溢价${h.qdii_premium_pct != null ? ('+' + h.qdii_premium_pct.toFixed(1) + '%') : ''}红警`);
     }
     if (R27_BLACKLIST_SET.has(h.code)) h.flags.push('永久黑名单');
-    if (h.layer !== 'L1' && h.hold_profit > 5000) {
+    if (h.layer !== 'L1' && !h.is_cash_equiv && h.hold_profit > 5000) {
       h.l1_lock_suggestion_rmb = Math.round(h.hold_profit * 0.30);
       bigWinners.push(h);
-      h.flags.push(`浮盈>5k待锁L1(¥${h.l1_lock_suggestion_rmb})`);
+      h.flags.push(`浮盈>5k待锁${l1Active ? 'L1' : '511360'}(¥${h.l1_lock_suggestion_rmb})`);
     }
   });
 
@@ -1025,62 +1061,107 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
     rules.push({ rule_no: no, code, title, status: st, is_level1_violation: st === 'RED', max_weight: maxW, deduction: ded, actual_summary: actual, threshold_summary: thresh, findings: finds || [] });
   }
 
-  // #01 Ring 0 L1
-  const r1Red = !!ctx.simSoldL1ToCover;
-  const r1Yel = !r1Red && l1Ratio < 0.25;
-  pushRule(1, 'LAYER_ISOLATION', 'Ring 0 · 三层物理隔离与老党 L1 压舱审计', r1Red ? 'RED' : (r1Yel ? 'YELLOW' : 'GREEN'), 14, r1Red ? 14 : (r1Yel ? 4 : 0),
-    `L1 ${(l1Ratio * 100).toFixed(1)}%(¥${_r27Money(l1Mv)}) / L2 ${(l2Ratio * 100).toFixed(1)}% / L3 ${(l3Ratio * 100).toFixed(1)}% / 现金 ${(cashRatio * 100).toFixed(1)}%`,
-    `L1 目标 ${(l1TargetRatio * 100).toFixed(0)}%(¥${_r27Money(totalAsset * l1TargetRatio)}) | 严禁抽调L1补亏`,
-    r1Red ? ['🚨 违纪卖出 L1 天阶压舱资产用于进攻补亏！'] : (r1Yel ? [`L1 压舱占比 ${(l1Ratio * 100).toFixed(1)}% 低于 30% 下限，建议逐步归位红利+国债+黄金铁三角`] : []));
+  // #01 Ring 0 v4.0 双层纯进攻隔离与 511360 动态空仓泊车（>=50万自动切回三层L1）
+  let r1Red = !!ctx.simSoldL1ToCover;
+  let r1Yel = false;
+  const r1Finds = [];
+  if (ctx.simSoldL1ToCover) r1Finds.push('🚨 违纪卖出主力/压舱资产用于补亏！');
+  if (l1Active) {
+    if (!r1Red && l1Ratio < 0.25) {
+      r1Yel = true;
+      r1Finds.push(`已达 50 万重启线，L1 压舱占比 ${(l1Ratio * 100).toFixed(1)}% 低于 30% 下限`);
+    }
+  } else {
+    if (l3Ratio > 0.3205) {
+      r1Red = true;
+      r1Finds.push(`🚨 游骑兵个股占比 ${(l3Ratio * 100).toFixed(1)}% 突破 v4.0 全周期绝对封顶 30%，严禁侵占主力 ETF 额度！`);
+    } else if (l3Ratio > 0.3005) {
+      r1Yel = true;
+      r1Finds.push(`⚠️ 游骑兵个股占比 ${(l3Ratio * 100).toFixed(1)}% 轻度漂移，次日逢高减回 ≤30%`);
+    }
+    if (standbyMinRatio > 0 && cashRatio < standbyMinRatio - 0.0305) {
+      r1Red = true;
+      r1Finds.push(`🚨 去静态 L1 后，${th.regime_tag || '当前档'} 须保留 ≥${(standbyMinRatio * 100).toFixed(0)}% 泊入 511360 短融/现金，当前仅 ${(cashRatio * 100).toFixed(1)}%！`);
+    }
+  }
+  pushRule(
+    1, 'LAYER_ISOLATION',
+    l1Active ? 'Ring 0 · 50万+ 三层物理隔离与老党 L1 压舱审计' : 'Ring 0 · v4.0 双层纯进攻隔离与 511360 动态空仓泊车',
+    r1Red ? 'RED' : (r1Yel ? 'YELLOW' : 'GREEN'), 14, r1Red ? 14 : (r1Yel ? 4 : 0),
+    l1Active
+      ? `L1 ${(l1Ratio * 100).toFixed(1)}% / L2 ${(l2Ratio * 100).toFixed(1)}% / L3 ${(l3Ratio * 100).toFixed(1)}% / 现金 ${(cashRatio * 100).toFixed(1)}%`
+      : `主力ETF ${(l2Ratio * 100).toFixed(1)}% / 游骑兵 ${(l3Ratio * 100).toFixed(1)}% / 511360泊车 ${(cashRatio * 100).toFixed(1)}% (破50万 ${l1ProgressPct.toFixed(1)}%)`,
+    l1Active
+      ? `L1 目标 ${(l1TargetRatio * 100).toFixed(0)}% | 严禁抽调L1补亏`
+      : `0%杠杆 | 游骑兵≤30% | 511360泊车≥${(standbyMinRatio * 100).toFixed(0)}% | 禁卖ETF补亏个股`,
+    r1Finds
+  );
 
   // #02 Ring 1 Regime Cap
   const releaseNeed = Math.max(0, attackMv - totalAsset * attackCapRatio);
-  const r2Red = (attackRatio > attackCapRatio + 0.03) || (!!ctx.simNewBuyInLockRegime);
+  const r2Red = (attackRatio > attackCapRatio + 0.03) || (l2Ratio > l2HardMaxRatio + 0.0305) || (l3Ratio > l3HardMaxRatio + 0.0305) || (!!ctx.simNewBuyInLockRegime);
   const r2Yel = !r2Red && (attackRatio > attackCapRatio + 0.001);
   const r2Finds = [];
   if (ctx.simNewBuyInLockRegime) r2Finds.push(`🚨 当前大盘处于 ${th.regime_tag || '【0/4级】'} 锁仓禁买期，严禁新开进攻买单！`);
-  if (releaseNeed > 0) r2Finds.push(`进攻敞口 ${(attackRatio * 100).toFixed(1)}% 超出档位上限 ${(attackCapRatio * 100).toFixed(0)}%，需净释放 ¥${_r27Money(releaseNeed)}`);
+  if (releaseNeed > 0) r2Finds.push(`总权益敞口 ${(attackRatio * 100).toFixed(1)}% 超出档位上限 ${(attackCapRatio * 100).toFixed(0)}%，需净释放泊入 511360：¥${_r27Money(releaseNeed)}`);
   pushRule(2, 'MARKET_REGIME_CAP', 'Ring 1 · 五档温度计 × 重远 BIAS60 仓位硬顶', r2Red ? 'RED' : (r2Yel ? 'YELLOW' : 'GREEN'), 14, r2Red ? 14 : (r2Yel ? 5 : 0),
-    `进攻 ${(attackRatio * 100).toFixed(1)}%(¥${_r27Money(attackMv)}) / 待命现金 ${(cashRatio * 100).toFixed(1)}%`,
-    `${th.regime_tag || '当前档'} 进攻 ≤${(attackCapRatio * 100).toFixed(0)}% | 待命现金 ≥${(standbyMinRatio * 100).toFixed(0)}%`, r2Finds);
+    `总权益 ${(attackRatio * 100).toFixed(1)}%(¥${_r27Money(attackMv)}) / 511360泊车 ${(cashRatio * 100).toFixed(1)}%`,
+    `${th.regime_tag || '当前档'} 总权益 ≤${(attackCapRatio * 100).toFixed(0)}% | 511360泊车 ≥${(standbyMinRatio * 100).toFixed(0)}%`, r2Finds);
 
   // #03 Pharma & Underwater Add
   const r3Red = pharmaRed.length > 0 || !!ctx.simUnderwaterAdd;
   const r3Yel = !r3Red && !!ctx.simPrematureSecondStep;
   const r3Finds = [];
   pharmaRed.forEach(h => r3Finds.push(`🚨 命中 A 股医药个股永久黑名单：${h.code} ${h.name}（历史胜率仅15%，医药仅允许做场内ETF）`));
-  if (ctx.simUnderwaterAdd) r3Finds.push(`🚨 触发水下亏损补仓死刑红线：${ctx.simUnderwaterAdd} 当前处于浮亏态，加仓权限锁死 0 股！`);
+  if (ctx.simUnderwaterAdd) r3Finds.push(`🚨 触发无L1全账户零例外水下补仓死刑红线：${ctx.simUnderwaterAdd} 当前浮亏，加仓权限锁死 0 股！`);
   if (ctx.simPrematureSecondStep) r3Finds.push(`⚠️ 底仓浮盈尚未达到 +3.0% 两步建仓加仓线：${ctx.simPrematureSecondStep}`);
   pushRule(3, 'NO_LOSS_AVERAGING', 'Ring 2 & 6 · 医药个股黑名单与水下零补仓铁戒', r3Red ? 'RED' : (r3Yel ? 'YELLOW' : 'GREEN'), 12, r3Red ? 12 : (r3Yel ? 4 : 0),
     `A股医药个股 ${pharmaRed.length} 只 | 预演水下补仓 ${ctx.simUnderwaterAdd ? 1 : 0} 笔`,
-    `A股医药个股 = 0 股 | 水下亏损补仓 = 0 股（底仓 ≥+3% 方可加第2步）`, r3Finds);
+    `A股医药个股 = 0 股 | 全账户水下亏损补仓 = 0 股（底仓 ≥+3% 方可加第2步）`, r3Finds);
 
   // #04 Stop Loss & MA20
   const r4Red = stopBreaches.length > 0 || ma20Breaches.length > 0;
   const r4Finds = [];
   stopBreaches.forEach(h => r4Finds.push(`🚨 ${h.code} ${h.name} 浮亏 ${(h.hold_rate * 100).toFixed(2)}% 击穿硬止损线 ¥${h.active_stop_price.toFixed(3)}，须无条件止损！`));
-  ma20Breaches.forEach(h => r4Finds.push(`🚨 ${h.code} ${h.name} 现价 ${h.current_price.toFixed(3)} 跌破日线 MA20 (${h.ma20.toFixed(3)})，14:40 尾盘清零铁律触发！`));
+  ma20Breaches.forEach(h => r4Finds.push(`🚨 ${h.code} ${h.name} 现价 ${h.current_price.toFixed(3)} 跌破日线 MA20 (${h.ma20.toFixed(3)})，14:40 尾盘清零泊回 511360！`));
   pushRule(4, 'HARD_STOP_LOSS', 'Ring 5 · 单行道硬止损 × +10%保本锁 × MA20铁闸', r4Red ? 'RED' : 'GREEN', 12, r4Red ? 12 : 0,
     r4Red ? `破硬止损 ${stopBreaches.length} 只 / 破MA20 ${ma20Breaches.length} 只 | 超额多扛 ¥${_r27Money(totalExcessLoss)}` : '0 只破止损 / 全员稳守 MA20 与保本线',
-    `ETF止损 -${(etfStopPct * 100).toFixed(1)}% | 个股 -${(stockStopPct * 100).toFixed(0)}% | 浮盈≥+10%锁成本+1% | 破MA20清零`, r4Finds);
+    `ETF止损 -${(etfStopPct * 100).toFixed(0)}% | 个股 -${(stockStopPct * 100).toFixed(0)}% | 浮盈≥+10%锁成本+1% | 破MA20清零`, r4Finds);
 
-  // #05 Open Risk 6%
-  const r5Red = openRiskRatio >= 0.06;
-  const r5Yel = !r5Red && openRiskRatio >= 0.045;
-  pushRule(5, 'LIFE_VALVES_2_6', 'Ring 9 · 连亏半仓调速器 × 月度 -6% 熔断生命阀', r5Red ? 'RED' : (r5Yel ? 'YELLOW' : 'GREEN'), 10, r5Red ? 10 : (r5Yel ? 4 : 0),
-    `Elder组合在险敞口 ${(openRiskRatio * 100).toFixed(2)}% (¥${_r27Money(totalOpenRisk)})`,
-    `月度回撤 -6% 停机熔断 | Elder总在险敞口 ≤6.00%`,
-    r5Red ? [`🚨 组合总在险敞口 ${(openRiskRatio * 100).toFixed(2)}% 触及埃尔德 6% 铁笼上限！`] : []);
+  // #05 Open Risk 6% + Total Drawdown -15%/-20%
+  const totalDdPct = Number(ctx.totalDrawdownPct || 0);
+  const ddClearTripped = !l1Active && totalDdPct <= -0.20;
+  const ddHalfTripped = !l1Active && !ddClearTripped && totalDdPct <= -0.15;
+  const r5Red = openRiskRatio >= 0.06 || ddClearTripped || ddHalfTripped;
+  const r5Yel = !r5Red && (openRiskRatio >= 0.045 || (!l1Active && totalDdPct <= -0.11));
+  const r5Finds = [];
+  if (ddClearTripped) r5Finds.push(`🚨 触发无 L1 终极熔断（总回撤 ${(totalDdPct * 100).toFixed(1)}% ≤ -20%）：100% 清仓泊入 511360 冷静 5–10 天！`);
+  else if (ddHalfTripped) r5Finds.push(`🚨 触发无 L1 减半刹车（总回撤 ${(totalDdPct * 100).toFixed(1)}% ≤ -15%）：权益砍半并停开游骑兵新股！`);
+  if (openRiskRatio >= 0.06) r5Finds.push(`🚨 组合总在险敞口 ${(openRiskRatio * 100).toFixed(2)}% 触及埃尔德 6% 铁笼上限！`);
+  pushRule(5, 'LIFE_VALVES_2_6',
+    l1Active ? 'Ring 9 · 连亏半仓调速器 × 月度 -6% 熔断生命阀' : 'Ring 9 · 月度 -6% × 无L1总回撤 -15%/-20% 终极生命熔断',
+    r5Red ? 'RED' : (r5Yel ? 'YELLOW' : 'GREEN'), 10, r5Red ? 10 : (r5Yel ? 4 : 0),
+    `总回撤 ${(totalDdPct * 100).toFixed(1)}% | Elder组合在险 ${(openRiskRatio * 100).toFixed(2)}% (¥${_r27Money(totalOpenRisk)})`,
+    l1Active ? '月度回撤 -6% 停机熔断 | Elder总在险敞口 ≤6.00%' : '月撤 -6% 停机 | 总撤 -15%减半/-20%清仓泊511360 | Elder ≤6%',
+    r5Finds);
 
   // #06 Concentration
   const r6Red = maxInd.breached || etfOver.length > 0 || stockOver.length > 0;
   const r6Finds = [];
   if (maxInd.breached) r6Finds.push(`🚨 单一赛道 [${maxInd.sector}] 占比 ${(maxInd.ratio * 100).toFixed(1)}% 突破 30% 硬笼！`);
-  etfOver.forEach(h => r6Finds.push(`🚨 L2 单 ETF ${h.code} ${h.name} 占比 ${(h.position_ratio * 100).toFixed(1)}% 超过 20% 硬上限`));
-  stockOver.forEach(h => r6Finds.push(`🚨 L3 单股 ${h.code} ${h.name} 占比 ${(h.position_ratio * 100).toFixed(1)}% 超过 10% 硬上限`));
-  pushRule(6, 'CONCENTRATION_CAGE', 'Ring 6 · 单赛道 30% / 单ETF 20% / 单股 10% 集中度铁笼', r6Red ? 'RED' : 'GREEN', 10, r6Red ? 10 : 0,
+  etfOver.forEach(h => {
+    const capP = (!l1Active && RING2027_BROAD_ETF_SECTORS.has(h.sector)) ? 25 : 20;
+    r6Finds.push(`🚨 主力单 ETF ${h.code} ${h.name} 占比 ${(h.position_ratio * 100).toFixed(1)}% 超过 ${capP}% 硬上限`);
+  });
+  stockOver.forEach(h => r6Finds.push(`🚨 游骑兵单股 ${h.code} ${h.name} 占比 ${(h.position_ratio * 100).toFixed(1)}% 超过 ${Math.round(singleStockCap * 100)}% 硬上限`));
+  pushRule(6, 'CONCENTRATION_CAGE',
+    l1Active ? 'Ring 6 · 单赛道 30% / 单ETF 20% / 单股 10% 集中度铁笼' : 'Ring 6 · 单赛道 30% / 宽基 25%·行业 20% / 游骑兵 15% 铁笼',
+    r6Red ? 'RED' : 'GREEN', 10, r6Red ? 10 : 0,
     `最大赛道 [${maxInd.sector}] ${(maxInd.ratio * 100).toFixed(1)}% | 单ETF超标 ${etfOver.length} | 单股超标 ${stockOver.length}`,
-    `单赛道 ≤30%(${_r27Wan(totalAsset * 0.30)}) | 单ETF ≤20%(${_r27Wan(totalAsset * 0.20)}) | 单股 ≤10%(${_r27Wan(totalAsset * 0.10)})`, r6Finds);
+    l1Active
+      ? `单赛道 ≤30%(${_r27Wan(totalAsset * 0.30)}) | 单ETF ≤20% | 单股 ≤10%`
+      : `单赛道 ≤30%(${_r27Wan(totalAsset * 0.30)}) | 宽基ETF ≤25%·行业 ≤20% | 游骑兵 ≤15%(${_r27Wan(totalAsset * 0.15)})`,
+    r6Finds);
 
   // #07 Wash T
   const r7Red = !!ctx.simWashT;
@@ -1108,18 +1189,19 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
 
   // #10 Profit Lock & Circuit Breaker
   const lvl1Cnt = rules.filter(r => r.is_level1_violation).length;
-  const r10St = lvl1Cnt >= 2 ? 'RED' : (bigWinners.length > 0 || lvl1Cnt === 1 ? 'YELLOW' : 'GREEN');
-  pushRule(10, 'GOVERNANCE_CIRCUIT_BREAKER', 'Ring 0 & 9 · 单笔>5000抽30%锁L1棘轮与违纪熔断总闸', r10St, 4, r10St === 'RED' ? 4 : (r10St === 'YELLOW' ? 2 : 0),
+  const r10St = (lvl1Cnt >= 2 || ddClearTripped) ? 'RED' : (bigWinners.length > 0 || lvl1Cnt === 1 || ddHalfTripped ? 'YELLOW' : 'GREEN');
+  pushRule(10, 'GOVERNANCE_CIRCUIT_BREAKER',
+    l1Active ? 'Ring 0 & 9 · 单笔>5000抽30%锁L1棘轮与违纪熔断总闸' : 'Ring 0 & 9 · 大赢单锁利泊车 / 50万L1里程碑与熔断总闸',
+    r10St, 4, r10St === 'RED' ? 4 : (r10St === 'YELLOW' ? 2 : 0),
     `一级违纪 ${lvl1Cnt} 项 | 浮盈>5000预备锁利 ${bigWinners.length} 只`,
-    '单笔落袋 >5,000元抽 30% 转入 L1 | 一级违纪 = 0',
-    bigWinners.map(h => `💡 ${h.code} ${h.name} 浮盈 ¥${_r27Money(h.hold_profit)} > 5,000 元，落袋后记得抽取 30% (¥${_r27Money(h.l1_lock_suggestion_rmb)}) 永久锁入 L1！`));
+    l1Active ? '单笔落袋 >5,000元抽 30% 转入 L1 | 一级违纪 = 0' : '大赢单 >5,000抽 30% 泊 511360 | 破 50万重启L1 | 一级违纪 = 0',
+    bigWinners.map(h => `💡 ${h.code} ${h.name} 浮盈 ¥${_r27Money(h.hold_profit)} > 5,000 元，落袋后建议抽取 30% (¥${_r27Money(h.l1_lock_suggestion_rmb)}) 转入 ${l1Active ? 'L1' : '511360 短融防回吐'}！`));
 
   const totalDed = rules.reduce((s, r) => s + r.deduction, 0);
   const score = Math.max(0, 100 - totalDed);
   const grade = score >= 90 ? 'S' : (score >= 80 ? 'A' : (score >= 70 ? 'B' : (score >= 60 ? 'C' : 'D')));
-  const gradeDesc = score >= 90 ? '铁血知行合一' : (score >= 80 ? '纪律良好·微调即可' : (score >= 60 ? '存在敞口偏离·须按单整改' : '触发多环红灯·立即锁定买键优先排雷'));
+  const gradeDesc = score >= 90 ? 'v4.0 铁血知行合一' : (score >= 80 ? '纪律良好·微调即可' : (score >= 60 ? '存在敞口偏离·须按单整改' : '触发多环红灯·立即锁定买键优先泊回511360'));
 
-  // 生成整改与条件单清单
   const remediations = [];
   parsed.forEach(h => {
     if (h.layer === 'L1' || h.is_cash_equiv) return;
@@ -1129,7 +1211,7 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
         priority: 'P0',
         code: h.code,
         name: h.name,
-        action: '全额清仓止损 / 破MA20退出',
+        action: '全额清仓止损 / 破MA20退出泊回511360',
         shares: h.quantity,
         amount: h.market_value,
         reason: h.flags.join(' + ') || '破位硬止损',
@@ -1150,9 +1232,10 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
   });
 
   return {
-    version: '3.0-web',
+    version: '4.0-web',
+    architecture_mode: l1Active ? 'v4_three_layer_500k' : 'v4_dual_offense',
     audit_date: (s27 && s27.trade_date_fmt) || fDate((s27 && s27.trade_date) || ''),
-    source_mode: ctx.sourceMode || 'browser_live_v3',
+    source_mode: ctx.sourceMode || 'browser_live_v4',
     regime_level: lvl,
     regime_tag: th.regime_tag || `【${lvl}级】`,
     regime_name: th.regime_name || '',
@@ -1162,13 +1245,16 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
     level1_count: rules.filter(r => r.is_level1_violation).length,
     yellow_count: rules.filter(r => r.status === 'YELLOW').length,
     green_count: rules.filter(r => r.status === 'GREEN').length,
-    lockout_triggered: score < 60 || rules.filter(r => r.is_level1_violation).length >= 2,
-    lockout_level: (score < 60 || rules.filter(r => r.is_level1_violation).length >= 2) ? 'RED_LOCKOUT' : 'NORMAL',
+    lockout_triggered: score < 60 || rules.filter(r => r.is_level1_violation).length >= 2 || ddClearTripped,
+    lockout_level: (score < 60 || rules.filter(r => r.is_level1_violation).length >= 2 || ddClearTripped) ? 'RED_LOCKOUT' : 'NORMAL',
     portfolio_summary: {
       total_asset: totalAsset,
       position_ratio: sumMv / totalAsset,
       attack_ratio: attackRatio,
-      elder_open_risk_pct: openRiskRatio
+      elder_open_risk_pct: openRiskRatio,
+      total_drawdown_pct: totalDdPct,
+      l1_active: l1Active,
+      l1_progress_pct: l1ProgressPct
     },
     layer_summary: {
       L1_mv: l1Mv, L1_ratio: l1Ratio,
@@ -1182,23 +1268,19 @@ function computeBrowserConstitutionAuditV3(rawPort, s27, simCtx) {
     remediations
   };
 }
+const computeBrowserConstitutionAuditV4 = computeBrowserConstitutionAuditV3;
 
 function _r27BuildBasePortfolioForSim(s27) {
   const locked = typeof isPrivateLocked === 'function' && isPrivateLocked();
   if (!locked && STATE.briefs && STATE.briefs.portfolio && Array.isArray(STATE.briefs.portfolio.holdings) && STATE.briefs.portfolio.holdings.length) {
     return JSON.parse(JSON.stringify(STATE.briefs.portfolio));
   }
-  // 未解锁态提供 157,576.95 元教材标准合规沙盘底本（零私密数据）
+  // 未解锁态提供 v4.0 157,576.95 元双层纯进攻标准合规沙盘底本（100% 泊入 511360 短融，零私密数据）
   return {
     total_asset: 157576.95,
-    available_funds: 102424.95,
+    available_funds: 3156.95,
     holdings: [
-      { code: '512890', name: '红利低波ETF', quantity: 15000, cost: 1.10, close: 1.103, market_value: 16546 },
-      { code: '515180', name: '中证红利ETF', quantity: 7800, cost: 1.41, close: 1.414, market_value: 11030 },
-      { code: '513630', name: '港股低波红利ETF', quantity: 4500, cost: 1.22, close: 1.225, market_value: 5515 },
-      { code: '511260', name: '十年国债ETF', quantity: 100, cost: 110.2, close: 110.30, market_value: 11030 },
-      { code: '511360', name: '短融ETF', quantity: 50, cost: 110.3, close: 110.32, market_value: 5516 },
-      { code: '518880', name: '黄金ETF', quantity: 900, cost: 6.10, close: 6.128, market_value: 5515 }
+      { code: '511360', name: '短融ETF', quantity: 1400, cost: 110.30, close: 110.30, market_value: 154420.0 }
     ]
   };
 }
@@ -1384,10 +1466,10 @@ function renderRing2027AuditCard(s27) {
       modeBadge = '<span class="badge b-brand">⚡ 盘中最新实时价重算</span>';
     } else if (serverCa && Array.isArray(serverCa.rules) && serverCa.rules.length) {
       report = serverCa;
-      modeBadge = '<span class="badge b-green">🔒 AES-256-GCM 盘后自动体检卡 v3.0</span>';
+      modeBadge = `<span class="badge b-green">🔒 AES-256-GCM 盘后自动体检卡 v${esc(serverCa.version || '4.0')}</span>`;
     } else if (port && Array.isArray(port.holdings) && port.holdings.length) {
       report = computeBrowserConstitutionAuditV3(port, s27, { sourceMode: 'unlocked_auto_js' });
-      modeBadge = '<span class="badge b-green">🔓 实盘持仓本地即时体检</span>';
+      modeBadge = '<span class="badge b-green">🔓 实盘持仓本地即时体检 v4.0</span>';
     }
   }
 
@@ -1412,7 +1494,7 @@ function renderRing2027AuditCard(s27) {
 
   if (!report) {
     el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
-      + `<div class="card-title">⚖️ 十环交易宪法盘后体检器 v3.0 <span class="card-meta">免双击 .bat · 自动加密上云 + 在线违纪预演</span></div>`
+      + `<div class="card-title">⚖️ 十环交易宪法盘后体检器 v4.0 <span class="card-meta">双层纯进攻红线 · 自动加密上云 + 在线违纪预演</span></div>`
       + `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditSimPanel()">${RING2027_UI.auditSimOpen ? '收起沙盘 ▲' : '🧪 免解锁沙盘预演 / 导入CSV ▼'}</button>`
       + `</div>`
       + simPanelHtml
@@ -1489,7 +1571,7 @@ function renderRing2027AuditCard(s27) {
         ? h.flags.map(fl => `<span class="chip-pill ${/破|黑名单|红警|>/.test(fl) ? 'bad' : 'ok'}">${esc(fl)}</span>`).join(' ')
         : '<span class="sub">✅ 合规</span>';
       const stopTxt = (h.layer === 'L1' || h.is_cash_equiv)
-        ? '<span class="sub">天阶免止损</span>'
+        ? `<span class="sub">${h.is_cash_equiv ? '511360泊车免止损' : '50万+L1免止损'}</span>`
         : `<b class="mono up">¥${Number(h.active_stop_price || 0).toFixed(dec)}</b>`;
       return `<tr class="clickable-title" onclick="openChartDrawer('${_jsArg(h.code)}','${_jsArg(h.name)}','',${(h.layer !== 'L1' && h.active_stop_price > 0) ? Number(h.active_stop_price).toFixed(dec) : 'null'})">`
         + `<td><b>${esc(h.name)}</b> <span class="mono sub">${esc(h.code)}</span></td>`
@@ -1507,7 +1589,7 @@ function renderRing2027AuditCard(s27) {
   }
 
   el.innerHTML = `<div class="card-hd" style="flex-wrap:wrap;gap:8px;">`
-    + `<div class="card-title">⚖️ 十环交易宪法盘后体检器 v3.0 ${modeBadge}</div>`
+    + `<div class="card-title">⚖️ 十环交易宪法盘后体检器 v4.0 ${modeBadge}</div>`
     + `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">`
     + (!locked ? `<button class="mini-action-btn" type="button" onclick="runRing2027LiveRecalc()">${RING2027_UI.auditUseLiveRecalc ? '↺ 切回盘后快照' : '⚡ 按实时价重算'}</button>` : '')
     + `<button class="mini-action-btn" type="button" onclick="toggleRing2027AuditSimPanel()">${RING2027_UI.auditSimOpen ? '收起预演器 ▲' : '🧪 下单前预演 / 导入CSV ▼'}</button>`
@@ -1533,9 +1615,9 @@ function renderRing2027AuditCard(s27) {
     + simDiffHtml
     + `</div></div></div>`
     + `<div class="r27-alloc-cards" style="margin-bottom:0;">`
-    + `<div class="r27-acard ac-l1"><span class="ac-lbl">实盘总净值</span><b class="mono">¥${_r27Money(ps.total_asset)}</b><small>L1 ${(Number(ls.L1_ratio || 0) * 100).toFixed(1)}% · 现金 ${(Number(ls.cash_ratio || 0) * 100).toFixed(1)}%</small></div>`
-    + `<div class="r27-acard ac-l2"><span class="ac-lbl">进攻敞口 (L2+L3)</span><b class="mono">${(Number(ps.attack_ratio || 0) * 100).toFixed(1)}%</b><small>L2 ${(Number(ls.L2_ratio || 0) * 100).toFixed(1)}% + L3 ${(Number(ls.L3_ratio || 0) * 100).toFixed(1)}%</small></div>`
-    + `<div class="r27-acard ac-l3"><span class="ac-lbl">Elder 组合在险敞口</span><b class="mono">${(Number(ps.elder_open_risk_pct || 0) * 100).toFixed(2)}%</b><small>红线硬上限 ≤6.00%</small></div>`
+    + `<div class="r27-acard ac-l1"><span class="ac-lbl">实盘总净值 · 泊车</span><b class="mono">¥${_r27Money(ps.total_asset)}</b><small>511360+现金 ${(Number(ls.cash_ratio || 0) * 100).toFixed(1)}% · 破50万 ${(Number(ps.l1_progress_pct ?? Math.min(100, (Number(ps.total_asset || 0) / RING2027_L1_REBOOT_THRESHOLD) * 100))).toFixed(1)}%</small></div>`
+    + `<div class="r27-acard ac-l2"><span class="ac-lbl">总权益敞口 (主力ETF+游骑兵)</span><b class="mono">${(Number(ps.attack_ratio || 0) * 100).toFixed(1)}%</b><small>主力ETF ${(Number(ls.L2_ratio || 0) * 100).toFixed(1)}% + 游骑兵 ${(Number(ls.L3_ratio || 0) * 100).toFixed(1)}%</small></div>`
+    + `<div class="r27-acard ac-l3"><span class="ac-lbl">Elder 在险 · 无L1总回撤</span><b class="mono">${(Number(ps.elder_open_risk_pct || 0) * 100).toFixed(2)}%</b><small>Elder≤6% · 总撤 ${(Number(ps.total_drawdown_pct || 0) * 100).toFixed(1)}% (-15%/-20%)</small></div>`
     + `<div class="r27-acard ac-cash"><span class="ac-lbl">明日指令 / 条件单</span><b class="mono">${rems.length} 项</b><small>P0排雷 ${rems.filter(x => x.priority === 'P0').length} 项 · 支持打勾记忆</small></div>`
     + `</div>`
     + `</div>`

@@ -1,19 +1,19 @@
-/* A股复盘雷达 PWA Service Worker v36 — 首页醒目合一「市场今昨实时成交额对比 × 融资余额历史量能区间」 */
-const CACHE_NAME = 'market-radar-pwa-v36';
+/* A股复盘雷达 PWA Service Worker v38 — 同步 2027 交易宪法 v4.0 双层纯进攻仪表盘 */
+const CACHE_NAME = 'market-radar-pwa-v38';
 const NETWORK_TIMEOUT_MS = 2500;
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './assets/styles.css?v=36',
-  './assets/live.js?v=36',
-  './assets/features.js?v=36',
-  './assets/vaults.js?v=36',
-  './assets/ring2027.js?v=36',
-  './assets/corpus_sy.js?v=36',
-  './assets/chart_eye_pro.js?v=36',
-  './assets/gjd_tracker.js?v=36',
-  './assets/render.js?v=36',
+  './assets/styles.css?v=38',
+  './assets/live.js?v=38',
+  './assets/features.js?v=38',
+  './assets/vaults.js?v=38',
+  './assets/ring2027.js?v=38',
+  './assets/corpus_sy.js?v=38',
+  './assets/chart_eye_pro.js?v=38',
+  './assets/gjd_tracker.js?v=38',
+  './assets/render.js?v=38',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -63,6 +63,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/monitor') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/radar')) return;
 
   if (url.pathname.includes('/icons/') || url.pathname.includes('/assets/chart_eye/')) {
     event.respondWith(

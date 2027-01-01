@@ -22,31 +22,10 @@ function dismissAlertKey(key) {
 function renderLiveAlertBar() {
   const wrap = $('liveAlertBar');
   if (!wrap) return;
-  const list = STATE.activeAlerts || [];
-  if (!list.length) {
-    wrap.innerHTML = '';
-    wrap.classList.add('hidden');
-    return;
-  }
-  wrap.classList.remove('hidden');
-  const rowsHtml = list.slice(0, 5).map(a => {
-    const cls = a.kind === 'gold' ? 'is-gold' : (a.kind === 'buy' ? 'is-buy' : 'is-stop');
-    return `<div class="live-alert-item ${cls}" onclick="${a.action}">`
-      + `<div style="min-width:0;"><b>${esc(a.title)}</b> <span class="sub mono" style="font-size:0.78125rem;">${esc(a.detail)}</span></div>`
-      + `<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">`
-      + `<span style="font-size:0.78125rem;color:var(--brand);font-weight:700;">看图 ›</span>`
-      + `<button class="alert-ctrl-btn" title="本次忽略此条" onclick="event.stopPropagation();dismissAlertKey('${_jsArg(a.key)}')">✕</button>`
-      + `</div></div>`;
-  }).join('');
-
-  wrap.innerHTML = `<div class="live-alert-inner">`
-    + `<div class="live-alert-hd">`
-    + `<span>⚡ 盘中纪律哨兵 · ${list.length} 项实时触发</span>`
-    + `<div style="display:flex;align-items:center;gap:5px;">`
-    + `<button class="alert-ctrl-btn ${STATE.alertSound ? 'on' : ''}" onclick="toggleAlertSound()">${STATE.alertSound ? '🔔 提示音开' : '🔕 提示音关'}</button>`
-    + `</div></div>`
-    + `<div class="live-alert-list">${rowsHtml}</div>`
-    + `</div>`;
+  // 已按用户要求永久关闭顶部「盘中纪律哨兵」实时触发横幅
+  wrap.innerHTML = '';
+  wrap.classList.add('hidden');
+  return;
 }
 
 /* ================= 2. P1 原生 SVG 分时图 + 60日K线抽屉（V10 宽屏 + 实时十字准线查价） ================= */

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <title>最新资讯</title>
 <script>(function(){try{localStorage.removeItem('radar_font_scale_v1');document.documentElement.style.fontSize='16px';var rpx=parseInt(localStorage.getItem('radar_reader_px_v1'),10);if(rpx>=14&&rpx<=24){document.documentElement.style.setProperty('--reader-font-size',rpx+'px');}}catch(_){}})();</script>
-<link rel="stylesheet" href="./assets/styles.css?v=36" />
+<link rel="stylesheet" href="./assets/styles.css?v=38" />
 </head>
 <body>
 <div id="swUpdateBanner" class="sw-banner hidden">
@@ -232,7 +232,7 @@
       <div class="sub-nav cols-3" id="picksSubTabs" style="margin-bottom:0;flex:1;">
         <button class="sub-tab active" data-ksub="etf" onclick="switchPicksSub('etf')">📈 行业ETF & 板块主线</button>
         <button class="sub-tab" data-ksub="attack" onclick="switchPicksSub('attack')">🚀 进攻选股 (A/B双轨)</button>
-        <button class="sub-tab" data-ksub="defense" onclick="switchPicksSub('defense')">🛡️ 防守底仓 (天阶 & L1)</button>
+        <button class="sub-tab" data-ksub="defense" onclick="switchPicksSub('defense')">🛡️ 泊车与天阶排雷 (511360 & 50万+L1)</button>
       </div>
       <div class="view-mode-seg" id="listViewSeg" title="切换一行一股清爽对比榜或单列详单卡">
         <button class="view-mode-btn active" data-vmode="table" onclick="setListViewMode('table')">☰ 对比榜</button>
@@ -245,7 +245,7 @@
       <div class="pill-sub-bar" id="etfRadarSubTabs">
         <button class="pill-sub-btn active" data-esub="etf">🎯 52大行业ETF</button>
         <button class="pill-sub-btn" data-esub="sector">🧭 105细分板块RPS</button>
-        <button class="pill-sub-btn" data-esub="l2">🏇 十环L2白名单赛马(18只)</button>
+        <button class="pill-sub-btn" data-esub="l2">🏇 主力趋势ETF白名单赛马(18只)</button>
         <button class="pill-sub-btn" data-esub="earnings">📊 31行业盈利景气</button>
       </div>
 
@@ -343,7 +343,7 @@
     <div id="picks-panel-attack" class="hidden">
       <div class="pill-sub-bar" id="attackPoolSeg">
         <button class="pill-sub-btn active" data-apool="dual" onclick="switchAttackPool('dual')">🎯 双引擎 A/B 轨选股池</button>
-        <button class="pill-sub-btn" data-apool="l3" onclick="switchAttackPool('l3')">🐉 十环 L3 五维真领头羊池</button>
+        <button class="pill-sub-btn" data-apool="l3" onclick="switchAttackPool('l3')">🐉 游骑兵五维真领头羊池</button>
       </div>
 
       <div id="stock-panel-attack">
@@ -710,13 +710,13 @@
 <div id="toast"></div>
 
 <!-- __INLINE_RADAR_DATA__ -->
-<script src="./assets/live.js?v=36"></script>
-<script src="./assets/features.js?v=36"></script>
-<script src="./assets/vaults.js?v=36"></script>
-<script src="./assets/ring2027.js?v=36"></script>
-<script src="./assets/corpus_sy.js?v=36"></script>
-<script src="./assets/chart_eye_pro.js?v=36"></script>
-<script src="./assets/gjd_tracker.js?v=36"></script>
-<script src="./assets/render.js?v=36"></script>
+<script src="./assets/live.js?v=38"></script>
+<script src="./assets/features.js?v=38"></script>
+<script src="./assets/vaults.js?v=38"></script>
+<script src="./assets/ring2027.js?v=38"></script>
+<script src="./assets/corpus_sy.js?v=38"></script>
+<script src="./assets/chart_eye_pro.js?v=38"></script>
+<script src="./assets/gjd_tracker.js?v=38"></script>
+<script src="./assets/render.js?v=38"></script>
 </body>
 </html>
