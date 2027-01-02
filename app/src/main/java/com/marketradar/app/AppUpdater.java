@@ -26,7 +26,10 @@ import java.util.regex.Pattern;
  */
 public final class AppUpdater {
 
-    private static final String RELEASES_API =
+    private static final String HK_RELEASE_API = "https://yystock.me/api/app_release";
+    private static final String HK_FALLBACK_RELEASE_API = "https://20-205-12-198.sslip.io/api/app_release";
+    private static final String HK_FALLBACK_APK_URL = "https://20-205-12-198.sslip.io/api/apk_download";
+    private static final String GITHUB_RELEASES_API =
             "https://api.github.com/repos/1547735198y-dev/market-radar-site/releases?per_page=8";
     private static final Pattern SEMVER_RE = Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?");
 
@@ -49,7 +52,28 @@ public final class AppUpdater {
                 out.put("currentVersion", BuildConfig.VERSION_NAME);
                 out.put("currentCode", BuildConfig.VERSION_CODE);
 
-                HttpURLConnection conn = (HttpURLConnection) new URL(RELEASES_API).openConnection();
+                // 1. Primary: Hong Kong direct mirror on yystock.me (fast, CN direct, trusted HTTPS)
+                JSONObject hkObj = fetchHkReleaseMeta(HK_RELEASE_API);
+                if (hkObj == null) {
+                    hkObj = fetchHkReleaseMeta(HK_FALLBACK_RELEASE_API);
+                }
+                if (hkObj != null && hkObj.optBoolean("ok", false)) {
+                    String bestVer = extractVersion(hkObj.optString("latestVersion", ""), hkObj.optString("tag", ""));
+                    boolean hasUpdate = compareSemver(bestVer, BuildConfig.VERSION_NAME) > 0;
+                    out.put("ok", true);
+                    out.put("hasUpdate", hasUpdate);
+                    out.put("latestVersion", bestVer);
+                    out.put("tag", hkObj.optString("tag", ""));
+                    out.put("title", hkObj.optString("title", bestVer));
+                    out.put("notes", hkObj.optString("notes", ""));
+                    out.put("downloadUrl", hkObj.optString("downloadUrl", ""));
+                    out.put("releaseUrl", hkObj.optString("releaseUrl", ""));
+                    callback.onResult(out);
+                    return;
+                }
+
+                // 2. Fallback: GitHub Releases API directly
+                HttpURLConnection conn = (HttpURLConnection) new URL(GITHUB_RELEASES_API).openConnection();
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(12000);
                 conn.setRequestProperty("Accept", "application/vnd.github+json");
@@ -122,53 +146,90 @@ public final class AppUpdater {
         }).start();
     }
 
+    private static JSONObject fetchHkReleaseMeta(String apiUrl) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL(apiUrl).openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(10000);
+            conn.setRequestProperty("User-Agent", "FupanRadar/" + BuildConfig.VERSION_NAME);
+            if (conn.getResponseCode() != 200) return null;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            return new JSONObject(sb.toString());
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     public static void downloadApkAsync(Activity activity, String downloadUrl, DownloadCallback cb) {
         if (downloadUrl == null || !downloadUrl.startsWith("https://")) {
             cb.onError("无效的下载地址");
             return;
         }
         new Thread(() -> {
+            File dir = new File(activity.getCacheDir(), "updates");
+            if (!dir.exists()) dir.mkdirs();
+            File outFile = new File(dir, "fupan-radar-update.apk");
+
+            Throwable primaryErr = null;
             try {
-                File dir = new File(activity.getCacheDir(), "updates");
-                if (!dir.exists()) dir.mkdirs();
-                File outFile = new File(dir, "fupan-radar-update.apk");
+                downloadToFile(downloadUrl, outFile, cb);
+                cb.onReady(outFile);
+                return;
+            } catch (Throwable t) {
+                primaryErr = t;
+            }
 
-                HttpURLConnection conn = (HttpURLConnection) new URL(downloadUrl).openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "FupanRadar/" + BuildConfig.VERSION_NAME);
-
-                int status = conn.getResponseCode();
-                if (status != 200) {
-                    cb.onError("下载失败 (HTTP " + status + ")");
+            // Automatic fallback to HK sslip mirror if primary host fails
+            if (!downloadUrl.startsWith(HK_FALLBACK_APK_URL)) {
+                try {
+                    downloadToFile(HK_FALLBACK_APK_URL, outFile, cb);
+                    cb.onReady(outFile);
                     return;
-                }
-                long total = conn.getContentLengthLong();
-                long downloaded = 0;
-                int lastPct = -1;
+                } catch (Throwable ignored) {}
+            }
+            cb.onError(primaryErr != null && primaryErr.getMessage() != null ? primaryErr.getMessage() : "下载中断");
+        }).start();
+    }
 
-                try (InputStream in = conn.getInputStream();
-                     FileOutputStream fos = new FileOutputStream(outFile)) {
-                    byte[] buf = new byte[16384];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        fos.write(buf, 0, n);
-                        downloaded += n;
-                        if (total > 0) {
-                            int pct = (int) Math.min(100, (downloaded * 100) / total);
-                            if (pct != lastPct && (pct % 5 == 0 || pct == 100)) {
-                                lastPct = pct;
-                                cb.onProgress(pct);
-                            }
-                        }
+    private static void downloadToFile(String urlStr, File outFile, DownloadCallback cb) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+        conn.setInstanceFollowRedirects(true);
+        conn.setConnectTimeout(15000);
+        conn.setReadTimeout(30000);
+        conn.setRequestProperty("User-Agent", "FupanRadar/" + BuildConfig.VERSION_NAME);
+
+        int status = conn.getResponseCode();
+        if (status != 200) {
+            throw new IllegalStateException("下载失败 (HTTP " + status + ")");
+        }
+        long total = conn.getContentLengthLong();
+        long downloaded = 0;
+        int lastPct = -1;
+
+        try (InputStream in = conn.getInputStream();
+             FileOutputStream fos = new FileOutputStream(outFile)) {
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                fos.write(buf, 0, n);
+                downloaded += n;
+                if (total > 0) {
+                    int pct = (int) Math.min(100, (downloaded * 100) / total);
+                    if (pct != lastPct && (pct % 5 == 0 || pct == 100)) {
+                        lastPct = pct;
+                        cb.onProgress(pct);
                     }
                 }
-                cb.onReady(outFile);
-            } catch (Throwable t) {
-                cb.onError(t.getMessage() != null ? t.getMessage() : "下载中断");
             }
-        }).start();
+        }
+        if (outFile.length() < 500_000L) {
+            throw new IllegalStateException("下载文件不完整");
+        }
     }
 
     public static void installApk(Activity activity, File apkFile) {

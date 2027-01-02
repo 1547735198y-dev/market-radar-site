@@ -126,6 +126,15 @@ public class MainActivity extends AppCompatActivity {
         // Expose strictly origin-checked native bridge
         webView.addJavascriptInterface(new RadarNativeBridge(), "RadarNative");
 
+        // Delegate binary/APK downloads cleanly to system browser
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this, "无法调起浏览器下载", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setMax(100);
         progressBar.setVisibility(View.GONE);
@@ -525,7 +534,12 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void downloadAndInstallApk(String downloadUrl) {
             if (!isCurrentPageTrusted()) return;
-            if (downloadUrl == null || !downloadUrl.startsWith("https://github.com/1547735198y-dev/market-radar-site/")) {
+            boolean trustedSource = downloadUrl != null && (
+                    downloadUrl.startsWith("https://yystock.me/api/apk_download")
+                    || downloadUrl.startsWith("https://20-205-12-198.sslip.io/api/apk_download")
+                    || downloadUrl.startsWith("https://github.com/1547735198y-dev/market-radar-site/")
+            );
+            if (!trustedSource) {
                 dispatchJsEvent("window.__onNativeUpdateDownload && window.__onNativeUpdateDownload({stage:'error',message:'受信任源校验未通过'});");
                 return;
             }
