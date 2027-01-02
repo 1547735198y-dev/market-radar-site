@@ -47,20 +47,20 @@ jobs:
           KEY_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
         run: |
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk fupan-radar-v3.apk
-          ls -lh fupan-radar-v3.apk
+          cp app/build/outputs/apk/release/app-release.apk zuixin-zixun-v3.1.0.apk
+          ls -lh zuixin-zixun-v3.1.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fupan-radar-apk-v3
-          path: fupan-radar-v3.apk
+          name: zuixin-zixun-apk-v3.1.0
+          path: zuixin-zixun-v3.1.0.apk
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete apk-v3 --yes --cleanup-tag || true
-          gh release create apk-v3 fupan-radar-v3.apk \
-            --title "复盘雷达 Android APK v3.0.0" \
-            --notes "复盘雷达正式版 v3.0.0：固定长期正式签名（后续升级免卸载直接覆盖）、原生启动屏与 Apple Stocks 极简自适应图标、硬件级指纹/面容解锁、深浅色状态栏联动与触感震动、4-Tab 桌面长按快捷入口、系统原生分享、应用内检查更新（OTA）与 4x2 桌面实时行情小组件。"
+          gh release delete apk-v3.1.0 --yes --cleanup-tag || true
+          gh release create apk-v3.1.0 zuixin-zixun-v3.1.0.apk \
+            --title "最新资讯 Android APK v3.1.0" \
+            --notes "正式更名为「最新资讯」（同步更新应用名、桌面小组件、快捷方式与移动端标题），使用与 v3.0.0 一致的永久签名证书，支持从 v3.0.0 应用内检查更新一键覆盖升级。"

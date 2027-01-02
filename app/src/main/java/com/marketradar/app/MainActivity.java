@@ -279,7 +279,7 @@ public class MainActivity extends AppCompatActivity {
         } else {
             lastBackPressMs = now;
             performHaptic("light");
-            Toast.makeText(this, "再按一次退出复盘雷达", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "再按一次退出最新资讯", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -430,7 +430,7 @@ public class MainActivity extends AppCompatActivity {
                     send.setType("text/plain");
                     if (title != null && !title.isEmpty()) send.putExtra(Intent.EXTRA_SUBJECT, title);
                     send.putExtra(Intent.EXTRA_TEXT, text != null ? text : "");
-                    startActivity(Intent.createChooser(send, "分享复盘内容"));
+                    startActivity(Intent.createChooser(send, "分享资讯内容"));
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this, "无法调起系统分享", Toast.LENGTH_SHORT).show();
                 }

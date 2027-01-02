@@ -19,7 +19,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="复盘雷达 · 大盘定调"
+            android:text="最新资讯 · 每日速览"
             android:textColor="@color/widget_muted"
             android:textSize="12sp"
             android:textStyle="bold" />
