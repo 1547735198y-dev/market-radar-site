@@ -3,6 +3,7 @@ package com.marketradar.app;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -27,8 +28,9 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 public class MainActivity extends Activity {
 
-    private static final String HOME_URL = "https://market-radar-site.1547735198y.workers.dev/";
-    private static final String HOME_HOST = "market-radar-site.1547735198y.workers.dev";
+    private static final String HOME_URL = "https://yystock.me/m/";
+    private static final String HOME_HOST = "yystock.me";
+    private static final String FALLBACK_HOST = "20-205-12-198.sslip.io";
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefresh;
@@ -40,8 +42,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        boolean isDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        int bgColor = Color.parseColor(isDark ? "#000000" : "#f2f2f7");
+
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#0b1220"));
+        root.setBackgroundColor(bgColor);
         root.setFitsSystemWindows(false);
 
         // 适配全面屏与 Android 15 边到边安全区域（避免顶栏被挖孔/状态栏遮挡）
@@ -68,13 +74,13 @@ public class MainActivity extends Activity {
 
         swipeRefresh = new SwipeRefreshLayout(this);
         swipeRefresh.setColorSchemeColors(
-                Color.parseColor("#3b82f6"),
-                Color.parseColor("#f43f5e")
+                Color.parseColor("#0a84ff"),
+                Color.parseColor("#ff453a")
         );
-        swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#111827"));
+        swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor(isDark ? "#1c1c1e" : "#ffffff"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#0b1220"));
+        webView.setBackgroundColor(bgColor);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         WebSettings ws = webView.getSettings();
@@ -122,7 +128,9 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                if (host != null && host.equalsIgnoreCase(HOME_HOST)) {
+                if (host != null && (host.equalsIgnoreCase(HOME_HOST)
+                        || host.equalsIgnoreCase("www." + HOME_HOST)
+                        || host.equalsIgnoreCase(FALLBACK_HOST))) {
                     return false;
                 }
                 // 外链（东财 / 同花顺 / 雪球 / 飞书云文档）自动拉起手机对应 App 或系统浏览器

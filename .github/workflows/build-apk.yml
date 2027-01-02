@@ -45,20 +45,20 @@ jobs:
           KEY_PASS: RadarSign2026!
         run: |
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk fupan-radar.apk
-          ls -lh fupan-radar.apk
+          cp app/build/outputs/apk/release/app-release.apk fupan-radar-v2.apk
+          ls -lh fupan-radar-v2.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fupan-radar-apk
-          path: fupan-radar.apk
+          name: fupan-radar-apk-v2
+          path: fupan-radar-v2.apk
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete apk-v1 --yes --cleanup-tag || true
-          gh release create apk-v1 fupan-radar.apk \
-            --title "复盘雷达 Android APK v1.0.0" \
-            --notes "复盘雷达安卓原生外壳（加载 https://market-radar-site.1547735198y.workers.dev ，每日数据与界面全自动云端更新，免重装）"
+          gh release delete apk-v2 --yes --cleanup-tag || true
+          gh release create apk-v2 fupan-radar-v2.apk \
+            --title "复盘雷达 Android APK v2.0.0" \
+            --notes "复盘雷达安卓原生外壳 v2（加载香港节点 https://yystock.me/m/ Apple HIG 4-Tab 移动端，支持实时零跨域行情/雷达与本地 AES-256-GCM 加密解锁）"
