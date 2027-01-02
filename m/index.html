@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" id="metaThemeColor" content="#000000" />
+  <title>复盘雷达</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="../icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../icons/icon-192.png" />
+  <link rel="stylesheet" href="./m.css?v=1" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('m_theme_mode_v1') || 'auto';
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <!-- Top Functional Layer (Liquid Glass) -->
+    <header class="toolbar glass" role="banner">
+      <div class="toolbar__left">
+        <h1 class="toolbar__title" id="headerTitle">今日复盘</h1>
+        <span class="toolbar__date tabular" id="headerDate">加载中…</span>
+      </div>
+      <div class="toolbar__actions">
+        <button type="button" class="icon-btn" id="btnTheme" aria-label="切换深浅色主题" title="切换深浅色（自动/深色/浅色）">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" id="themeIcon"></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnRefresh" aria-label="刷新当前页数据" title="刷新">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnMenu" aria-label="更多入口与设置" title="更多">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.8" fill="currentColor"/>
+            <circle cx="19" cy="12" r="1.8" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Layer (Standard Grouped Surfaces, Zero Glass) -->
+    <main class="screen" id="mainContent" role="main" aria-live="polite">
+      <!-- Tab 1: 今日速览 -->
+      <section class="tab-panel active" id="panel-overview" data-tab="overview" aria-label="今日速览">
+        <div class="skeleton-stack">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-grid">
+            <div class="skeleton-tile"></div>
+            <div class="skeleton-tile"></div>
+            <div class="skeleton-tile"></div>
+            <div class="skeleton-tile"></div>
+          </div>
+          <div class="skeleton-card"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 实盘持仓 -->
+      <section class="tab-panel" id="panel-portfolio" data-tab="portfolio" aria-label="实盘持仓"></section>
+
+      <!-- Tab 3: 每日简报 -->
+      <section class="tab-panel" id="panel-briefs" data-tab="briefs" aria-label="每日简报"></section>
+
+      <!-- Tab 4: 实时雷达 -->
+      <section class="tab-panel" id="panel-radar" data-tab="radar" aria-label="实时雷达"></section>
+    </main>
+
+    <!-- Bottom Functional Layer: Floating 4-Tab Pill Bar (Liquid Glass) -->
+    <nav class="tabbar glass" role="navigation" aria-label="主导航">
+      <button type="button" class="tab" data-tab-btn="overview" aria-current="page">
+        <svg class="tab__ico" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="2.2" fill="currentColor" opacity="0.92"/>
+          <rect x="13" y="3" width="8" height="5" rx="2" fill="currentColor" opacity="0.72"/>
+          <rect x="13" y="10" width="8" height="11" rx="2.2" fill="currentColor" opacity="0.92"/>
+          <rect x="3" y="13" width="8" height="8" rx="2.2" fill="currentColor" opacity="0.72"/>
+        </svg>
+        <span class="tab__label">今日</span>
+      </button>
+      <button type="button" class="tab" data-tab-btn="portfolio">
+        <svg class="tab__ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5V9H4V7.5Z" fill="currentColor" opacity="0.72"/>
+          <path d="M4 10.5h16v6A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-6Zm10.5 3a1.25 1.25 0 1 0 0 2.5h2a1.25 1.25 0 1 0 0-2.5h-2Z" fill="currentColor"/>
+        </svg>
+        <span class="tab__label">持仓</span>
+        <span class="tab__badge" id="portfolioBadge" hidden></span>
+      </button>
+      <button type="button" class="tab" data-tab-btn="briefs">
+        <svg class="tab__ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6.5 3h8.2a2 2 0 0 1 1.4.58l3.32 3.32A2 2 0 0 1 20 8.3V18.5A2.5 2.5 0 0 1 17.5 21h-11A2.5 2.5 0 0 1 4 18.5v-13A2.5 2.5 0 0 1 6.5 3Zm1.5 7.5a.9.9 0 0 0 0 1.8h8a.9.9 0 0 0 0-1.8H8Zm0 4a.9.9 0 0 0 0 1.8h5.5a.9.9 0 0 0 0-1.8H8Z" fill="currentColor"/>
+        </svg>
+        <span class="tab__label">简报</span>
+      </button>
+      <button type="button" class="tab" data-tab-btn="radar">
+        <svg class="tab__ico" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" opacity="0.35"/>
+          <circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2" opacity="0.65"/>
+          <path d="M12 12l5.6-5.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+        </svg>
+        <span class="tab__label">雷达</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Reusable iOS Bottom Sheet -->
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden aria-hidden="true"></div>
+  <div class="sheet-modal" id="sheetModal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="sheet-grabber" aria-hidden="true"></div>
+    <div class="sheet-header">
+      <div class="sheet-header__titles">
+        <h2 class="sheet-title" id="sheetTitle">详情</h2>
+        <div class="sheet-subtitle" id="sheetSubtitle"></div>
+      </div>
+      <button type="button" class="icon-btn sheet-close" id="sheetCloseBtn" aria-label="关闭详情">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+
+  <!-- Lightweight Toast Feedback -->
+  <div class="toast" id="toastEl" role="status" aria-live="polite" hidden></div>
+
+  <script src="./m.js?v=1"></script>
+</body>
+</html>

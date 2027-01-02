@@ -63,7 +63,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
 
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/monitor') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/radar')) return;
+  if (url.pathname.startsWith('/monitor') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/radar') || url.pathname.startsWith('/hooks')) return;
 
   if (url.pathname.includes('/icons/') || url.pathname.includes('/assets/chart_eye/')) {
     event.respondWith(
