@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded squircle badge centered inside Android 12 SplashScreen 72dp circle mask -->
+    <path android:pathData="M34,26 h40 a8,8 0 0,1 8,8 v40 a8,8 0 0,1 -8,8 h-40 a8,8 0 0,1 -8,-8 v-40 a8,8 0 0,1 8,-8 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="44"
+                android:gradientRadius="42"
+                android:startColor="#172A4B"
+                android:endColor="#080D16" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M35,64 L43,60 L49,63 L58,47 L64,52 L73,39"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="35"
+                android:startY="64"
+                android:endX="73"
+                android:endY="39"
+                android:startColor="#60A5FA"
+                android:endColor="#FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M73,35.8 A3.2,3.2 0 1,1 72.99,35.8 Z"
+        android:fillColor="#FFFFFF" />
+</vector>

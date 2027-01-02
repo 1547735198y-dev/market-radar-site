@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sc_overview"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_overview"
+        android:shortcutShortLabel="@string/sc_overview_short"
+        android:shortcutLongLabel="@string/sc_overview_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.marketradar.app"
+            android:targetClass="com.marketradar.app.MainActivity"
+            android:data="fupanradar://tab/overview" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_portfolio"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_portfolio"
+        android:shortcutShortLabel="@string/sc_portfolio_short"
+        android:shortcutLongLabel="@string/sc_portfolio_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.marketradar.app"
+            android:targetClass="com.marketradar.app.MainActivity"
+            android:data="fupanradar://tab/portfolio" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_briefs"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_briefs"
+        android:shortcutShortLabel="@string/sc_briefs_short"
+        android:shortcutLongLabel="@string/sc_briefs_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.marketradar.app"
+            android:targetClass="com.marketradar.app.MainActivity"
+            android:data="fupanradar://tab/briefs" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="sc_radar"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_radar"
+        android:shortcutShortLabel="@string/sc_radar_short"
+        android:shortcutLongLabel="@string/sc_radar_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.marketradar.app"
+            android:targetClass="com.marketradar.app.MainActivity"
+            android:data="fupanradar://tab/radar" />
+    </shortcut>
+</shortcuts>

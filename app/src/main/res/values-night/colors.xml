@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_bg">#000000</color>
+    <color name="app_bg">#000000</color>
+    <color name="widget_bg">#1C1C1E</color>
+    <color name="widget_border">#24FFFFFF</color>
+    <color name="widget_subcard">#2C2C2E</color>
+    <color name="widget_title">#FFFFFF</color>
+    <color name="widget_muted">#B8EBEBF5</color>
+    <color name="widget_accent">#5CB0FF</color>
+    <color name="widget_up">#FF7B72</color>
+    <color name="widget_down">#4CD964</color>
+</resources>

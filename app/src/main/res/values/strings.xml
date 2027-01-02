@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">复盘雷达</string>
+    <string name="widget_name">复盘雷达 · 大盘速览</string>
+    <string name="widget_desc">桌面上实时查看 A 股市场定调、建议仓位、上证指数与涨停封板率</string>
+    <string name="sc_overview_short">今日速览</string>
+    <string name="sc_overview_long">打开今日复盘与大盘定调</string>
+    <string name="sc_portfolio_short">实盘持仓</string>
+    <string name="sc_portfolio_long">打开实盘持仓与止损监控</string>
+    <string name="sc_briefs_short">每日简报</string>
+    <string name="sc_briefs_long">阅读每日早报与尾盘哨兵</string>
+    <string name="sc_radar_short">实时雷达</string>
+    <string name="sc_radar_long">打开零跨域涨停与人气雷达</string>
+</resources>

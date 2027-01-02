@@ -27,38 +27,40 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Generate Release Signing Keystore
+      - name: Prepare Permanent Release Signing Keystore
+        env:
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
         run: |
-          keytool -genkeypair -v \
-            -keystore release.keystore \
-            -storepass RadarSign2026! \
-            -alias fupanradar \
-            -keypass RadarSign2026! \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=FupanRadar, OU=Personal, O=MarketRadar, L=CN, S=CN, C=CN"
+          if [ -z "$APK_KEYSTORE_B64" ] || [ -z "$APK_KEYSTORE_PASS" ]; then
+            echo "ERROR: APK_KEYSTORE_B64 or APK_KEYSTORE_PASS secret missing!" >&2
+            exit 1
+          fi
+          echo "$APK_KEYSTORE_B64" | base64 -d > release.p12
+          keytool -list -keystore release.p12 -storetype PKCS12 -storepass "$APK_KEYSTORE_PASS" | head -n 10
 
       - name: Build Signed Release APK
         env:
-          KEYSTORE_FILE: ${{ github.workspace }}/release.keystore
-          KEYSTORE_PASS: RadarSign2026!
+          KEYSTORE_FILE: ${{ github.workspace }}/release.p12
+          KEYSTORE_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
           KEY_ALIAS: fupanradar
-          KEY_PASS: RadarSign2026!
+          KEY_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
         run: |
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk fupan-radar-v2.apk
-          ls -lh fupan-radar-v2.apk
+          cp app/build/outputs/apk/release/app-release.apk fupan-radar-v3.apk
+          ls -lh fupan-radar-v3.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fupan-radar-apk-v2
-          path: fupan-radar-v2.apk
+          name: fupan-radar-apk-v3
+          path: fupan-radar-v3.apk
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete apk-v2 --yes --cleanup-tag || true
-          gh release create apk-v2 fupan-radar-v2.apk \
-            --title "复盘雷达 Android APK v2.0.0" \
-            --notes "复盘雷达安卓原生外壳 v2（加载香港节点 https://yystock.me/m/ Apple HIG 4-Tab 移动端，支持实时零跨域行情/雷达与本地 AES-256-GCM 加密解锁）"
+          gh release delete apk-v3 --yes --cleanup-tag || true
+          gh release create apk-v3 fupan-radar-v3.apk \
+            --title "复盘雷达 Android APK v3.0.0" \
+            --notes "复盘雷达正式版 v3.0.0：固定长期正式签名（后续升级免卸载直接覆盖）、原生启动屏与 Apple Stocks 极简自适应图标、硬件级指纹/面容解锁、深浅色状态栏联动与触感震动、4-Tab 桌面长按快捷入口、系统原生分享、应用内检查更新（OTA）与 4x2 桌面实时行情小组件。"
