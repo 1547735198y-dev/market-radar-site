@@ -26,6 +26,7 @@ import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.splashscreen.SplashScreen;
@@ -87,6 +88,9 @@ public class MainActivity extends AppCompatActivity {
                 right = insets.getSystemWindowInsetRight();
             }
             v.setPadding(left, top, right, bottom);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                return WindowInsets.CONSUMED;
+            }
             return insets;
         });
 
@@ -236,6 +240,14 @@ public class MainActivity extends AppCompatActivity {
             webView.loadUrl(startUrl);
         }
 
+        // Android 13-15+ compatible edge-swipe back handler (never exits while stock sheet is open)
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                handleSmartBack();
+            }
+        });
+
         // Keep Home Screen Widget fresh whenever app is launched
         RadarWidgetProvider.enqueueImmediateRefresh(this);
     }
@@ -266,13 +278,27 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
+    private void handleSmartBack() {
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "(function(){try{return (typeof window.__handleNativeBack==='function'&&window.__handleNativeBack())?'1':'0';}catch(e){return '0';}})()",
+                    val -> {
+                        if ("\"1\"".equals(val) || "1".equals(val)) {
+                            return;
+                        }
+                        if (webView != null && webView.canGoBack()) {
+                            webView.goBack();
+                            return;
+                        }
+                        handleDoubleBackExit();
+                    }
+            );
             return;
         }
+        handleDoubleBackExit();
+    }
+
+    private void handleDoubleBackExit() {
         long now = SystemClock.uptimeMillis();
         if (now - lastBackPressMs < 2000L) {
             finish();

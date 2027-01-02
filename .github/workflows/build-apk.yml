@@ -47,20 +47,20 @@ jobs:
           KEY_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
         run: |
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk zuixin-zixun-v3.1.0.apk
-          ls -lh zuixin-zixun-v3.1.0.apk
+          cp app/build/outputs/apk/release/app-release.apk zuixin-zixun-v3.2.0.apk
+          ls -lh zuixin-zixun-v3.2.0.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zuixin-zixun-apk-v3.1.0
-          path: zuixin-zixun-v3.1.0.apk
+          name: zuixin-zixun-apk-v3.2.0
+          path: zuixin-zixun-v3.2.0.apk
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete apk-v3.1.0 --yes --cleanup-tag || true
-          gh release create apk-v3.1.0 zuixin-zixun-v3.1.0.apk \
-            --title "最新资讯 Android APK v3.1.0" \
-            --notes "正式更名为「最新资讯」（同步更新应用名、桌面小组件、快捷方式与移动端标题），使用与 v3.0.0 一致的永久签名证书，支持从 v3.0.0 应用内检查更新一键覆盖升级。"
+          gh release delete apk-v3.2.0 --yes --cleanup-tag || true
+          gh release create apk-v3.2.0 zuixin-zixun-v3.2.0.apk \
+            --title "最新资讯 Android APK v3.2.0" \
+            --notes "修复 Android 15 全面屏边缘左滑返回直接退出应用的问题（升级为 OnBackPressedDispatcher，看图弹窗左滑直接关闭返回上一层、子页面左滑回首页、首页双击返回退出）；同步原生消费状态栏与手势条安全区防双倍留白。永久签名一致，支持 v3.1.0 应用内一键覆盖升级。"
